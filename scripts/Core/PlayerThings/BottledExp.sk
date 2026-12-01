@@ -41,7 +41,7 @@ on right click with experience bottle:
     else:
         set item amount of player's tool to ({_have} - 1)
     set player's total experience to (player's total experience + {_s})
-    send "{@prefix} &aHai ottenuto &e%{_s}% EXP &ada un'ampolla d'esperienza."
+    send "{@prefix} &aHai ottenuto &e%{_s}% EXP &ada un'ampolla d'esperienza." to player
     play sound "{@giving_exp}" with volume 1 at player for player
 
 

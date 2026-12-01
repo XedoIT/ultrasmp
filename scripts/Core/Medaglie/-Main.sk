@@ -1,0 +1,459 @@
+# ==========================================================
+#  MEDAGLIE - CORE (dati, funzioni, assegnazione e rimozione)
+#  Richiede: SkBee (nbt degli oggetti)
+#  Usa da altri script: regex() (Fama), {genre.%player%}, {fama::%player%}
+# ==========================================================
+#  VARIABILI (persistenti)
+#   {medals::%player%::<id>::done}        true = medaglia ottenuta
+#   {medals::%player%::<id>::count}       progresso totale
+#   {medals::%player%::<id>::sub::<voce>} progresso di una sotto-voce (legno, seme, pesce...)
+#   {medals::%player%::<id>::when}        data di ottenimento
+#   {medals::%player%::total}             numero di medaglie ottenute
+#   {medals::%player%::last}              id dell'ultima medaglia ottenuta
+# ==========================================================
+options:
+    prefix: &8[&e&lMEDAGLIE&8]
+    medals_sound: entity.player.levelup
+    tool_flags: "{unbreakable:{},tooltip_display:{hide_tooltip:false,hidden_components:[""unbreakable"",""attribute_modifiers""]},enchantment_glint_override:true}"
+
+# ---------- DEFINIZIONI ----------
+function medalIds() :: strings:
+    return "mining", "mobkiller", "carpenter", "building", "farmer", "fishing", "taming", "chatter", "murderer", "suicide", "forestboss", "skylover", "netherboss", "dragontrainer" and "wardenboss"
+
+function medalFemale(p: offlineplayer) :: boolean:
+    if {genre.%{_p}%} is "%{-server.genre.female}%":
+        return true
+    return false
+
+function medalName(id: text, p: offlineplayer) :: text:
+    set {_f} to medalFemale({_p})
+    if {_id} is "mining":
+        return "Estrazione"
+    else if {_id} is "mobkiller":
+        return "Mobicida"
+    else if {_id} is "carpenter":
+        return "Falegname"
+    else if {_id} is "building":
+        return "Costruzione"
+    else if {_id} is "farmer":
+        if {_f} is true:
+            return "Contadina"
+        return "Contadino"
+    else if {_id} is "fishing":
+        return "Pesca"
+    else if {_id} is "taming":
+        if {_f} is true:
+            return "Addestratrice"
+        return "Addestratore"
+    else if {_id} is "chatter":
+        if {_f} is true:
+            return "Chiacchierona"
+        return "Chiacchierone"
+    else if {_id} is "murderer":
+        return "Omicida"
+    else if {_id} is "suicide":
+        return "Suicida"
+    else if {_id} is "forestboss":
+        if {_f} is true:
+            return "Regina della Foresta"
+        return "Re della Foresta"
+    else if {_id} is "skylover":
+        return "Amante dei Cieli"
+    else if {_id} is "netherboss":
+        if {_f} is true:
+            return "Regina degli Inferi"
+        return "Re degli Inferi"
+    else if {_id} is "dragontrainer":
+        if {_f} is true:
+            return "Domatrice di Draghi"
+        return "Domatore di Draghi"
+    else if {_id} is "wardenboss":
+        if {_f} is true:
+            return "Devastatrice di Sorveglianti"
+        return "Devastatore di Sorveglianti"
+    return "?"
+
+# Obiettivo numerico (il "building" è in alto perché viene chiamata a ogni blocco rotto)
+function medalGoal(id: text) :: number:
+    if {_id} is "building":
+        return 10000000
+    else if {_id} is "mining":
+        return 50000
+    else if {_id} is "mobkiller":
+        return 5000
+    else if {_id} is "carpenter":
+        return 55000
+    else if {_id} is "farmer":
+        return 8000
+    else if {_id} is "fishing":
+        return 4
+    else if {_id} is "taming":
+        return 7
+    else if {_id} is "chatter":
+        return 100000
+    else if {_id} is "murderer":
+        return 100
+    else if {_id} is "suicide":
+        return 200
+    else if {_id} is "forestboss":
+        return 6000
+    else if {_id} is "skylover":
+        return 50
+    else if {_id} is "netherboss":
+        return 50
+    else if {_id} is "dragontrainer":
+        return 50
+    else if {_id} is "wardenboss":
+        return 10
+    return 0
+
+function medalFame(id: text) :: number:
+    if {_id} is "mining" or "carpenter":
+        return 350
+    else if {_id} is "mobkiller":
+        return 200
+    else if {_id} is "building" or "murderer" or "suicide":
+        return 500
+    else if {_id} is "farmer" or "taming":
+        return 150
+    else if {_id} is "fishing":
+        return 50
+    else if {_id} is "chatter" or "forestboss":
+        return 400
+    else if {_id} is "skylover" or "netherboss":
+        return 800
+    else if {_id} is "dragontrainer":
+        return 1000
+    else if {_id} is "wardenboss":
+        return 1200
+    return 0
+
+# Sotto-voci di una medaglia (vuota se la medaglia ha solo un contatore)
+function medalSubs(id: text) :: strings:
+    if {_id} is "carpenter":
+        return "oak", "birch", "dark_oak", "spruce", "acacia", "jungle", "mangrove", "cherry", "pale_oak", "crimson" and "warped"
+    else if {_id} is "forestboss":
+        return "oak" and "birch"
+    else if {_id} is "farmer":
+        return "wheat", "beetroot", "potato", "carrot", "pumpkin", "melon", "cocoa" and "nether_wart"
+    else if {_id} is "fishing":
+        return "cod", "salmon", "pufferfish" and "tropical"
+    else if {_id} is "taming":
+        return "wolf", "cat", "parrot", "llama", "horse", "mule" and "donkey"
+    return {_none::*}
+
+# Quanto serve per completare ogni sotto-voce
+function medalSubCap(id: text) :: number:
+    if {_id} is "carpenter":
+        return 5000
+    else if {_id} is "forestboss":
+        return 3000
+    else if {_id} is "farmer":
+        return 1000
+    else if {_id} is "fishing" or "taming":
+        return 1
+    return 0
+
+function medalSubLabel(sub: text) :: text:
+    if {_sub} is "oak":
+        return "Tronco di quercia"
+    else if {_sub} is "birch":
+        return "Tronco di betulla"
+    else if {_sub} is "dark_oak":
+        return "Tronco di quercia scura"
+    else if {_sub} is "spruce":
+        return "Tronco di abete"
+    else if {_sub} is "acacia":
+        return "Tronco di acacia"
+    else if {_sub} is "jungle":
+        return "Tronco della giungla"
+    else if {_sub} is "mangrove":
+        return "Tronco di mangrovia"
+    else if {_sub} is "cherry":
+        return "Tronco di ciliegio"
+    else if {_sub} is "pale_oak":
+        return "Tronco di legno pallido"
+    else if {_sub} is "crimson":
+        return "Gambo cremisi"
+    else if {_sub} is "warped":
+        return "Gambo distorto"
+    else if {_sub} is "wheat":
+        return "Semi di grano"
+    else if {_sub} is "beetroot":
+        return "Semi di barbabietola"
+    else if {_sub} is "potato":
+        return "Patate"
+    else if {_sub} is "carrot":
+        return "Carote"
+    else if {_sub} is "pumpkin":
+        return "Semi di zucca"
+    else if {_sub} is "melon":
+        return "Semi di anguria"
+    else if {_sub} is "cocoa":
+        return "Fave di cacao"
+    else if {_sub} is "nether_wart":
+        return "Verruca del Nether"
+    else if {_sub} is "cod":
+        return "Merluzzo"
+    else if {_sub} is "salmon":
+        return "Salmone"
+    else if {_sub} is "pufferfish":
+        return "Pesce palla"
+    else if {_sub} is "tropical":
+        return "Pesce tropicale"
+    else if {_sub} is "wolf":
+        return "Lupo"
+    else if {_sub} is "cat":
+        return "Gatto"
+    else if {_sub} is "parrot":
+        return "Pappagallo"
+    else if {_sub} is "llama":
+        return "Lama"
+    else if {_sub} is "horse":
+        return "Cavallo"
+    else if {_sub} is "mule":
+        return "Mulo"
+    else if {_sub} is "donkey":
+        return "Asino"
+    return {_sub}
+
+# Ricompense (stesse righe usate in chat e nella GUI)
+function medalRewardLines(id: text) :: strings:
+    set {_l::*} to "&a+%regex(medalFame({_id}))% Fama"
+    if {_id} is "mining":
+        add "&a+1 &5MineKinetor" to {_l::*}
+    else if {_id} is "mobkiller":
+        add "&a+2 minuti di &4Forza V" to {_l::*}
+    else if {_id} is "carpenter":
+        add "&a+1 &5TreeKinetor Plus" to {_l::*}
+    else if {_id} is "building":
+        add "&a+6 ore di &e/fly" to {_l::*}
+    else if {_id} is "farmer":
+        add "&a+2 ore di &bEroe del villaggio" to {_l::*}
+    else if {_id} is "fishing":
+        add "&a+3 ore di &bRespirazione acquatica" to {_l::*}
+    else if {_id} is "taming":
+        add "&a+1 ora di &6Rigenerazione" to {_l::*}
+    else if {_id} is "murderer":
+        add "&a+4 ore di &4Forza III" to {_l::*}
+        add "&a+1 ora di &bVelocità I" to {_l::*}
+    else if {_id} is "forestboss":
+        add "&a+1 &5TreeKinetor" to {_l::*}
+    else if {_id} is "skylover":
+        add "&a+6 ore di &eCaduta lenta" to {_l::*}
+    else if {_id} is "netherboss":
+        add "&a+6 ore di &6Resistenza al fuoco" to {_l::*}
+        add "&a+1 disco musicale (&6Pigstep&a)" to {_l::*}
+    else if {_id} is "dragontrainer":
+        add "&a+1 &duovo di drago" to {_l::*}
+    else if {_id} is "wardenboss":
+        add "&a+24 ore di &4Forza V" to {_l::*}
+        add "&a+24 ore di &9Resistenza V" to {_l::*}
+        add "&a+24 ore di &6Rigenerazione V" to {_l::*}
+        add "&a+24 ore di &bVisione notturna" to {_l::*}
+    return {_l::*}
+
+# ---------- UTILITÀ PER GLI EVENTI ----------
+function medalKey(b: block) :: text:
+    return "%world of {_b}%_%x-coordinate of {_b}%_%y-coordinate of {_b}%_%z-coordinate of {_b}%"
+
+# Tipo di tronco naturale ("" se non è un tronco contato)
+function medalLogType(b: block) :: text:
+    if {_b} is oak log:
+        return "oak"
+    else if {_b} is birch log:
+        return "birch"
+    else if {_b} is dark oak log:
+        return "dark_oak"
+    else if {_b} is spruce log:
+        return "spruce"
+    else if {_b} is acacia log:
+        return "acacia"
+    else if {_b} is jungle log:
+        return "jungle"
+    else if {_b} is mangrove log:
+        return "mangrove"
+    else if {_b} is cherry log:
+        return "cherry"
+    else if {_b} is pale oak log:
+        return "pale_oak"
+    else if {_b} is crimson stem:
+        return "crimson"
+    else if {_b} is warped stem:
+        return "warped"
+    return ""
+
+# Blocco "di legno" per la telecinesi del TreeKinetor Plus
+function medalIsWood(b: block) :: boolean:
+    if medalLogType({_b}) is not "":
+        return true
+    set {_s} to "%type of {_b}%"
+    if {_s} contains "log" or "planks" or " wood" or "hyphae" or "crimson stem" or "warped stem":
+        return true
+    return false
+
+# Riconosce gli attrezzi delle medaglie dal nome e dal tipo (restituisce l'id della medaglia)
+function medalItemId(i: itemtype) :: text:
+    set {_n} to name of {_i}
+    if {_n} is not set:
+        return ""
+    set {_n} to uncolored {_n}
+    if {_n} is "MineKinetor":
+        if {_i} is diamond pickaxe:
+            return "mining"
+    else if {_n} is "TreeKinetor Plus":
+        if {_i} is diamond axe:
+            return "carpenter"
+    else if {_n} is "TreeKinetor":
+        if {_i} is iron axe:
+            return "forestboss"
+    return ""
+
+# ---------- OGGETTI ----------
+function medalItem(id: text, p: offlineplayer) :: itemtype:
+    if {_id} is "mining":
+        return diamond pickaxe with nbt from {@tool_flags} named "&5MineKinetor" with lore "&dI minerali che scaverai finiranno", "&ddirettamente nel tuo inventario.", "", "&aIndistruttibilità", " &2Quest'oggetto non può rompersi mai!", "", "&bTelecinesi", " &9Raccoglierai istantaneamente i drop", " &9degli oggetti che distruggerai.", "", " &6● &2Ottenuto con &eEstrazione" and ""
+    else if {_id} is "carpenter":
+        return diamond axe with nbt from {@tool_flags} named "&5TreeKinetor Plus" with lore "&dTutti i blocchi di legno che scaverai", "&dfiniranno direttamente nel tuo inventario.", "", "&aIndistruttibilità", " &2Quest'oggetto non può rompersi mai!", "", "&bTelecinesi", " &9Raccoglierai istantaneamente i drop", " &9degli oggetti che distruggerai.", "", " &6● &2Ottenuto con &eFalegname" and ""
+    else if {_id} is "forestboss":
+        if medalFemale({_p}) is true:
+            return iron axe with nbt from {@tool_flags} named "&5TreeKinetor" with lore "&dTutti i blocchi di legno grezzo che scaverai", "&dfiniranno direttamente nel tuo inventario.", "", "&aIndistruttibilità", " &2Quest'oggetto non può rompersi mai!", "", "&bTelecinesi", " &9Raccoglierai istantaneamente i drop", " &9degli oggetti che distruggerai.", "", " &6● &2Ottenuto con &eRegina della Foresta" and ""
+        return iron axe with nbt from {@tool_flags} named "&5TreeKinetor" with lore "&dTutti i blocchi di legno grezzo che scaverai", "&dfiniranno direttamente nel tuo inventario.", "", "&aIndistruttibilità", " &2Quest'oggetto non può rompersi mai!", "", "&bTelecinesi", " &9Raccoglierai istantaneamente i drop", " &9degli oggetti che distruggerai.", "", " &6● &2Ottenuto con &eRe della Foresta" and ""
+    else if {_id} is "netherboss":
+        if medalFemale({_p}) is true:
+            return music disc pigstep named "&bDisco musicale" with lore "", "&7Il disco musicale più ascoltato dalla", "&7popolazione del sottosopra.", "", " &6● &2Ottenuto con &eRegina degli Inferi", "" and "&5Copia personale di &d%{_p}%"
+        return music disc pigstep named "&bDisco musicale" with lore "", "&7Il disco musicale più ascoltato dalla", "&7popolazione del sottosopra.", "", " &6● &2Ottenuto con &eRe degli Inferi", "" and "&9Copia personale di &b%{_p}%"
+    else if {_id} is "dragontrainer":
+        if medalFemale({_p}) is true:
+            return dragon egg named "&dUovo di drago" with lore "&7Le leggende narrano che questo sia", "&7l'ultimo uovo di drago rimasto in", "&7circolazione.", "", " &6● &2Ottenuto con &eDomatrice di Draghi", "" and "&5Quest'uovo appartiene a &d%{_p}%"
+        return dragon egg named "&dUovo di drago" with lore "&7Le leggende narrano che questo sia", "&7l'ultimo uovo di drago rimasto in", "&7circolazione.", "", " &6● &2Ottenuto con &eDomatore di Draghi", "" and "&9Quest'uovo appartiene a &b%{_p}%"
+    return air
+
+# ---------- PROGRESSO ----------
+function medalCount(p: offlineplayer, id: text) :: number:
+    if {medals::%{_p}%::%{_id}%::count} is not set:
+        return 0
+    return {medals::%{_p}%::%{_id}%::count}
+
+# Aggiunge progresso a una medaglia a contatore semplice
+function medalAdd(p: player, id: text, n: number = 1):
+    if {medals::%{_p}%::%{_id}%::done} is true:
+        stop
+    add {_n} to {medals::%{_p}%::%{_id}%::count}
+    if {medals::%{_p}%::%{_id}%::count} >= medalGoal({_id}):
+        medalGrant({_p}, {_id})
+
+# Aggiunge 1 a una sotto-voce (fino al suo massimo). Se msg è valorizzato, lo invia al completamento della voce
+function medalAddSub(p: player, id: text, sub: text, cap: number, msg: text = ""):
+    if {medals::%{_p}%::%{_id}%::done} is true:
+        stop
+    if {medals::%{_p}%::%{_id}%::sub::%{_sub}%} >= {_cap}:
+        stop
+    add 1 to {medals::%{_p}%::%{_id}%::sub::%{_sub}%}
+    add 1 to {medals::%{_p}%::%{_id}%::count}
+    if {medals::%{_p}%::%{_id}%::sub::%{_sub}%} >= {_cap}:
+        if {_msg} is not "":
+            send "{@prefix} %{_msg}%" to {_p}
+            play sound "{@medals_sound}" with volume 1 and pitch 2 at {_p} for {_p}
+    if {medals::%{_p}%::%{_id}%::count} >= medalGoal({_id}):
+        medalGrant({_p}, {_id})
+
+# ---------- ASSEGNAZIONE ----------
+function medalGrant(p: player, id: text, silent: boolean = false):
+    if {medals::%{_p}%::%{_id}%::done} is true:
+        stop
+    set {medals::%{_p}%::%{_id}%::done} to true
+    set {medals::%{_p}%::%{_id}%::when} to now formatted as "dd/MM/yyyy"
+    set {medals::%{_p}%::%{_id}%::count} to medalGoal({_id})
+    loop medalSubs({_id}):
+        set {medals::%{_p}%::%{_id}%::sub::%loop-value%} to medalSubCap({_id})
+    add 1 to {medals::%{_p}%::total}
+    set {medals::%{_p}%::last} to {_id}
+    add medalFame({_id}) to {fama::%{_p}%}
+    medalReward({_p}, {_id})
+    if {_silent} is not true:
+        medalAnnounce({_p}, {_id})
+
+function medalAnnounce(p: player, id: text):
+    play sound "{@medals_sound}" with volume 5 and pitch 2 at {_p} for {_p}
+    send "&6&m----------------------------------------" to {_p}
+    send " &b&k0 &eMedaglia ottenuta! &b&k0  &a&l%medalName({_id}, {_p})%" to {_p}
+    send "" to {_p}
+    send " &9Ricompense sbloccate:" to {_p}
+    loop medalRewardLines({_id}):
+        send "  %loop-value%" to {_p}
+    send "&6&m----------------------------------------" to {_p}
+
+function medalReward(p: player, id: text):
+    if {_id} is "mining":
+        give medalItem("mining", {_p}) to {_p}
+    else if {_id} is "mobkiller":
+        apply an ambient potion effect of strength 5 to {_p} for 2 minutes:
+            hide the particles
+            hide the icon
+    else if {_id} is "carpenter":
+        give medalItem("carpenter", {_p}) to {_p}
+    else if {_id} is "building":
+        execute console command "/lp user %{_p}% permission settemp admin.fly.toggle true 6h"
+        execute console command "/lp user %{_p}% permission settemp admin.fly.keep true 6h"
+    else if {_id} is "farmer":
+        apply an ambient potion effect of hero of the village to {_p} for 2 hours:
+            hide the particles
+            hide the icon
+    else if {_id} is "fishing":
+        apply an ambient potion effect of water breathing to {_p} for 3 hours:
+            hide the particles
+            hide the icon
+    else if {_id} is "taming":
+        apply an ambient potion effect of regeneration to {_p} for 1 hour:
+            hide the particles
+            hide the icon
+    else if {_id} is "murderer":
+        apply an ambient potion effect of strength 3 to {_p} for 4 hours:
+            hide the particles
+            hide the icon
+        apply an ambient potion effect of speed to {_p} for 1 hour:
+            hide the particles
+            hide the icon
+    else if {_id} is "forestboss":
+        give medalItem("forestboss", {_p}) to {_p}
+    else if {_id} is "skylover":
+        apply an ambient potion effect of slow falling to {_p} for 6 hours:
+            hide the particles
+            hide the icon
+    else if {_id} is "netherboss":
+        apply an ambient potion effect of fire resistance to {_p} for 6 hours:
+            hide the particles
+            hide the icon
+        give medalItem("netherboss", {_p}) to {_p}
+    else if {_id} is "dragontrainer":
+        give medalItem("dragontrainer", {_p}) to {_p}
+    else if {_id} is "wardenboss":
+        apply an ambient potion effect of strength 5 to {_p} for 24 hours:
+            hide the particles
+            hide the icon
+        apply an ambient potion effect of resistance 5 to {_p} for 24 hours:
+            hide the particles
+            hide the icon
+        apply an ambient potion effect of regeneration 5 to {_p} for 24 hours:
+            hide the particles
+            hide the icon
+        apply an ambient potion effect of night vision to {_p} for 24 hours:
+            hide the particles
+            hide the icon
+
+# ---------- RIMOZIONE ----------
+function medalRevoke(p: player, id: text):
+    if {medals::%{_p}%::%{_id}%::done} is not true:
+        stop
+    delete {medals::%{_p}%::%{_id}%::*}
+    subtract 1 from {medals::%{_p}%::total}
+    if {medals::%{_p}%::last} is {_id}:
+        delete {medals::%{_p}%::last}
+    subtract medalFame({_id}) from {fama::%{_p}%}
+    if {_id} is "building":
+        execute console command "/lp user %{_p}% permission unsettemp admin.fly.toggle"
+        execute console command "/lp user %{_p}% permission unsettemp admin.fly.keep"
+    loop items in {_p}'s inventory:
+        if medalItemId(loop-item) is {_id}:
+            remove loop-item from {_p}'s inventory

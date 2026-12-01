@@ -1,44 +1,107 @@
 options:
+    max_distance: 8 # blocchi dopo i quali la GUI si chiude
+
     glinted: "{enchantment_glint_override:true}"
     no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
 
     no_available: &cQuesta funzionalità non è ancora disponibile.
     requires_progress_update: &6Disponibile con il &eProgress Update&6.
 
-    gui_background: {settings.personalization.gui_background::%{_p}%}
+    gui_background: {settings.customization.gui_background::%{_p}%}
 
     genre: {genre.%{_e}%}
 
-    can_view_other_profiles: {settings.personalization.view_other_profiles::%player%}
+    can_view_other_profiles: {settings.customization.view_other_profiles::%player%}
     can_others_view_self_profile: {settings.privacy.can_others_view_self_profile::%event-entity%}
+    can_others_view_self_profile_e: {settings.privacy.can_others_view_self_profile::%{_e}%}
+    can_receive_others_duels_requests_e: {settings.privacy.can_receive_others_duels_requests::%{_e}%}
+    can_receive_trade_requests_e: {settings.privacy.can_receive_trade_requests::%{_e}%}
 
 on right click on player:
     player's tool is air
     if player's offhand is shield:
         cancel event
-    if {@can_view_other_profiles} is not true:
-        set {_reason} to "Hai disattivato ""&fProfilo giocatori&c"" dalle tue Impostazioni di Personalizzazione."
-    else if {@can_others_view_self_profile} is not true:
-        set {_reason} to "Ha disattivato la possibilità di farlo per chiunque."
-    if {_reason} is set:
-        send "%{-server.prefix.main}% &cNon puoi consultare il profilo di &6%event-entity%&c!" and "%{-server.prefix.main}% &c%{_reason}%" to player
-        play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+    if isDuelOpponents(player, event-entity) is true:
         stop
+    if arenaFight(player, event-entity) is true:
+        stop
+    if player does not have permission "profiles.view.bypass":
+        if {@can_view_other_profiles} is not true:
+            set {_reason} to "Hai disattivato ""&fProfilo giocatori&c"" dalle tue Impostazioni di Personalizzazione."
+        else if {@can_others_view_self_profile} is not true:
+            set {_reason} to "Ha disattivato la possibilità di farlo per chiunque."
+        if {_reason} is set:
+            send "%{-server.prefix::main}% &cNon puoi consultare il profilo di &6%event-entity%&c!" and "%{-server.prefix::main}% &c%{_reason}%" to player
+            play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+            stop
     PlayersInformation(player, event-entity)
             
 function PlayersInformation(p: player, e: entity):
-    set metadata tag "PlayersInformationGUI" of {_p} to a new chest inventory with 6 rows named "&rProfilo di %{_e}%"
+    if {@can_others_view_self_profile_e} is not true:
+        set metadata tag "PlayersInformationGUI" of {_p} to a new chest inventory with 6 rows named "&4🔒 &rProfilo di %{_e}%"
+    else:
+        set metadata tag "PlayersInformationGUI" of {_p} to a new chest inventory with 6 rows named "&rProfilo di %{_e}%"
     if {@gui_background} is true:
-        set slot 0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of metadata tag "PlayersInformationGUI" of {_p} to black stained glass pane named "&r"
-        set slot 10, 12, 13, 14, 16, 22, 27, 28, 30, 31, 32, 34, 37, 39, 40, 41, 42 and 43 of metadata tag "PlayersInformationGUI" of {_p} to gray stained glass pane named "&r"
-    set slot 23 of metadata tag "PlayersInformationGUI" of {_p} to brewing stand named "&fLivelli SMP" with lore "&7Sali di livello giocando all'interno", "&7dell'%{-server.name}%, sbloccando nuovi", "&7cosmetici, vantaggi e funzionalità", "&7che amplieranno la tua esperienza", "&7di gioco.", "", "&c&oFunzionalità non disponibile.", "&c&oRiprova più tardi.", "" and "{@requires_progress_update}"
-    set slot 33 of metadata tag "PlayersInformationGUI" of {_p} to diamond with nbt from {@glinted} named "&aObiettivi SMP" with lore "&7Visualizza gli obiettivi", "&7ottenibili dell'SMP.", "", "&c&oFunzionalità non disponibile.", "&c&oRiprova più tardi.", "" and "{@requires_progress_update}"
-    set slot 48 of metadata tag "PlayersInformationGUI" of {_p} to paper named "&bInfo" with lore "&7I valori tra parentesi sono quelli" and "&7delle tue statistiche."
+        set slot 0, 1, 4, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of metadata tag "PlayersInformationGUI" of {_p} to black stained glass pane named "&r"
+        set slot 10, 12, 13, 14, 15, 16, 22, 23, 25, 28, 30, 31, 32, 34, 37, 39, 40, 41, 42 and 43 of metadata tag "PlayersInformationGUI" of {_p} to gray stained glass pane named "&r"
+    UpdateProfileDuelButton({_p}, {_e})
+    UpdateProfileTradeButton({_p}, {_e})
+    set slot 48 of metadata tag "PlayersInformationGUI" of {_p} to paper named "&bInformazioni" with lore "&7I valori tra parentesi" and "&7sono le tue statistiche."
     set slot 49 of metadata tag "PlayersInformationGUI" of {_p} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
+    if {@can_others_view_self_profile_e} is not true:
+        set slot 50 of metadata tag "PlayersInformationGUI" of {_p} to comparator named "&c🔒 Bypass amministratore" with lore "&7Stai consultando un profilo" and "&7bloccato per tutti."
     UpdateProfileEquipment({_p}, {_e})
     UpdateProfileStats({_p}, {_e})
+    set metadata tag "PlayersInformationLocked" of {_p} to false
+    if {@can_others_view_self_profile_e} is not true:
+        set metadata tag "PlayersInformationLocked" of {_p} to true
     set metadata tag "PlayersInformationTarget" of {_p} to {_e}
     open metadata tag "PlayersInformationGUI" of {_p} to {_p}
+
+function UpdateProfileDuelButton(p: player, e: entity):
+    set {_gui} to metadata tag "PlayersInformationGUI" of {_p}
+    set {_show} to false
+    if {@can_receive_others_duels_requests_e} is true:
+        if {duel.blacklist::%{_e}%::*} does not contain {_p}:
+            set {_show} to true
+    if {_show} is true:
+        set {_item} to iron sword with nbt from {@no_flags} named "&cSfida a duello" with lore "&7Chiedi a &e%{_e}% &7di affrontarti" and "&7in un duello &6uno contro uno&7."
+    else if {@gui_background} is true:
+        set {_item} to red stained glass pane named "&cDuelli disattivati" with lore "&e%{_e}% &7non può duellare."
+    else:
+        set {_item} to air
+    setGuiSlot({_gui}, 5, {_item})
+
+function UpdateProfileTradeButton(p: player, e: entity):
+    set {_gui} to metadata tag "PlayersInformationGUI" of {_p}
+    set {_show} to false
+    if {@can_receive_trade_requests_e} is true:
+        set {_item} to emerald named "&aScambia" with lore "&7Chiedi a &b%{_e}% &7di avviare" and "&7una sessione di scambio."
+    else if {@gui_background} is true:
+        set {_item} to red stained glass pane named "&cScambi disattivati" with lore "&e%{_e}% &7non può scambiare."
+    else:
+        set {_item} to air
+    setGuiSlot({_gui}, 6, {_item})
+
+function UpdateProfileLockButton(p: player, e: entity):
+    set {_gui} to metadata tag "PlayersInformationGUI" of {_p}
+    set {_locked} to false
+    if {@can_others_view_self_profile_e} is not true:
+        set {_locked} to true
+        set {_item} to comparator named "&c🔒 Bypass amministratore" with lore "&7Stai consultando un profilo" and "&7bloccato per tutti."
+    else if {@gui_background} is true:
+        set {_item} to black stained glass pane named "&r"
+    else:
+        set {_item} to air
+    setGuiSlot({_gui}, 50, {_item})
+    if metadata tag "PlayersInformationLocked" of {_p} is not {_locked}:
+        set metadata tag "PlayersInformationLocked" of {_p} to {_locked}
+        if {_locked} is true:
+            set {_title} to "&4🔒 &rProfilo di %{_e}%"
+        else:
+            set {_title} to "&rProfilo di %{_e}%"
+        replace all "&" with "§" in {_title}
+        {_p}.getOpenInventory().setTitle({_title})
 
 function UpdateProfileEquipment(p: player, e: entity):
     set {_gui} to metadata tag "PlayersInformationGUI" of {_p}
@@ -75,57 +138,146 @@ function UpdateProfileEquipment(p: player, e: entity):
 
 function UpdateProfileStats(p: player, e: entity):
     set {_gui} to metadata tag "PlayersInformationGUI" of {_p}
-    set {_player_xp} to placeholder "player_current_exp" from {_e}
-    set {_player_xp_level} to placeholder "player_level" from {_e}
-    set {_player_inventory} to 0
+    set {_broken_e} to {stats.blocks.destroyed::%{_e}%}
+    add {-stats.pending_broken::%{_e}%} to {_broken_e}
+    set {_broken_p} to {stats.blocks.destroyed::%{_p}%}
+    add {-stats.pending_broken::%{_p}%} to {_broken_p}
+    set {_placed_e} to {stats.blocks.placed::%{_e}%}
+    add {-stats.pending_placed::%{_e}%} to {_placed_e}
+    set {_placed_p} to {stats.blocks.placed::%{_p}%}
+    add {-stats.pending_placed::%{_p}%} to {_placed_p}
+    set {_genre} to {@genre}
+    if {_genre} is "%{-server.genre.male}%":
+        set {_c} to "&9[&b♂&9] "
+    else:
+        set {_c} to "&5[&d♀&5] "
+    if {_e}'s ping is between 0 and 100:
+        set {_e_ping} to "&a%{_e}'s ping%"
+    else if {_e}'s ping is between 101 and 150:
+        set {_e_ping} to "&e%{_e}'s ping%"
+    else if {_e}'s ping is between 151 and 200:
+        set {_e_ping} to "&6%{_e}'s ping%"
+    else:
+        set {_e_ping} to "&c%{_e}'s ping%"
+    if {_p}'s ping is between 0 and 100:
+        set {_p_ping} to "&a%{_p}'s ping%"
+    else if {_p}'s ping is between 101 and 150:
+        set {_p_ping} to "&e%{_p}'s ping%"
+    else if {_p}'s ping is between 151 and 200:
+        set {_p_ping} to "&6%{_p}'s ping%"
+    else:
+        set {_p_ping} to "&c%{_p}'s ping%"
+    set {_e_hp} to placeholder "auraskills_hp" from {_e}
+    set {_p_hp} to placeholder "auraskills_hp" from {_p}
+    set {_e_hp_max} to placeholder "auraskills_hp_max" from {_e}
+    set {_p_hp_max} to placeholder "auraskills_hp_max" from {_p}
+    set {_e_food} to ({_e}'s food level * 2)
+    set {_p_food} to ({_p}'s food level * 2)
+    set {_e_xp} to placeholder "player_current_exp" from {_e}
+    set {_p_xp} to placeholder "player_current_exp" from {_p}
+    set {_e_xp_level} to placeholder "player_level" from {_e}
+    set {_p_xp_level} to placeholder "player_level" from {_p}
+    set {_e_biome} to placeholder "player_biome_capitalized" from {_e}
+    if {_e_biome} contains ":":
+        set {_e_biome} to last element of split {_e_biome} at ":"
+        if {_e_biome} contains "/":
+            set {_e_biome} to last element of split {_e_biome} at "/"
+        set {_e_biome} to "%first character of {_e_biome} in upper case%%last (length of {_e_biome} - 1) characters of {_e_biome}%"
+    set {_p_biome} to placeholder "player_biome_capitalized" from {_p}
+    if {_p_biome} contains ":":
+        set {_p_biome} to last element of split {_p_biome} at ":"
+        if {_p_biome} contains "/":
+            set {_p_biome} to last element of split {_p_biome} at "/"
+        set {_p_biome} to "%first character of {_p_biome} in upper case%%last (length of {_p_biome} - 1) characters of {_p_biome}%"
+    set {_e_inventory} to 0
     loop integers from 0 to 35:
         if loop-integer is not 8:
             if slot loop-integer of {_e}'s inventory is air:
-                add 1 to {_player_inventory}
-    set {_player_biome} to placeholder "player_biome_capitalized" from {_e}
-    if {_player_biome} contains ":":
-        set {_player_biome} to last element of split {_player_biome} at ":"
-        replace all "_" with " " in {_player_biome}
-        set {_player_biome} to "%first character of {_player_biome} in upper case%%last (length of {_player_biome} - 1) characters of {_player_biome}%"
-    set {_player_luck} to placeholder "auraskills_luck" from {_e}
-    set {_player_health} to placeholder "auraskills_health" from {_e}
-    set {_player_wisdom} to placeholder "auraskills_wisdom" from {_e}
-    set {_player_strength} to placeholder "auraskills_strength" from {_e}
-    set {_player_regeneration} to placeholder "auraskills_regeneration" from {_e}
-    set {_player_toughness} to placeholder "auraskills_toughness" from {_e}
-    set {_player_crit_chance} to placeholder "auraskills_crit_chance" from {_e}
-    set {_player_crit_damage} to placeholder "auraskills_crit_damage" from {_e}
-    set {_player_speed} to placeholder "auraskills_speed" from {_e}
-    set {_player_xp_self} to placeholder "player_current_exp" from {_p}
-    set {_player_xp_level_self} to placeholder "player_level" from {_p}
-    set {_player_luck_self} to placeholder "auraskills_luck" from {_p}
-    set {_player_health_self} to placeholder "auraskills_health" from {_p}
-    set {_player_wisdom_self} to placeholder "auraskills_wisdom" from {_p}
-    set {_player_strength_self} to placeholder "auraskills_strength" from {_p}
-    set {_player_regeneration_self} to placeholder "auraskills_regeneration" from {_p}
-    set {_player_toughness_self} to placeholder "auraskills_toughness" from {_p}
-    set {_player_crit_chance_self} to placeholder "auraskills_crit_chance" from {_p}
-    set {_player_crit_damage_self} to placeholder "auraskills_crit_damage" from {_p}
-    set {_player_speed_self} to placeholder "auraskills_speed" from {_p}
-    set {_genre} to {@genre}
-    if {_genre} is "%{-server.genre.male}%":
-        set {_color} to "&9"
-    else:
-        set {_color} to "&d"
-    set {_ratio_e} to "0"
-    set {_ratio_p} to "0"
+                add 1 to {_e_inventory}
+    set {_p_inventory} to 0
+    loop integers from 0 to 35:
+        if loop-integer is not 8:
+            if slot loop-integer of {_p}'s inventory is air:
+                add 1 to {_p_inventory}
+    set {_e_health} to placeholder "auraskills_health" from {_e}
+    set {_p_health} to placeholder "auraskills_health" from {_p}
+    set {_e_wisdom} to placeholder "auraskills_wisdom" from {_e}
+    set {_p_wisdom} to placeholder "auraskills_wisdom" from {_p}
+    set {_e_speed} to placeholder "auraskills_speed" from {_e}
+    set {_p_speed} to placeholder "auraskills_speed" from {_p}
+    set {_e_bug} to {stats.reported_bugs::%{_e}%}
+    set {_p_bug} to {stats.reported_bugs::%{_p}%}
+    set {_e_feedback} to {stats.feedback_sent::%{_e}%}
+    set {_p_feedback} to {stats.feedback_sent::%{_p}%}
+    set {_e_first_login} to {playtime.first_login.%{_e}%}
+    set {_p_first_login} to {playtime.first_login.%{_p}%}
+    set {_item} to {_e}'s skull named "%{_c}%%{_e}% &7(&e%{_e_ping}% ms&7) &8(%{_p_ping}% ms&8)" with lore " &e➹ Bug segnalati&7: &f%{_e_bug}% &8(%{_p_bug}%)", " &6★ Feedback inviati&7: &f%{_e_feedback}% &8(%{_p_feedback}%)", "", " &c❤ Vita&7: &f%regex({_e_hp})%/%regex({_e_hp_max})% &8(%regex({_p_hp})%/%regex({_p_hp_max})%)", " &6🍖 Sazietà&7: &f%regex({_e_food})%/20 &8(%regex({_p_food})%/20)", " &a❉ EXP&7: &2%regex({_e_xp_level})% livelli (&a%regex({_e_xp})% punti&2) &8(%regex({_p_xp_level})% - %regex({_p_xp})%)", "", " &b🌅 Bioma&7: &f%{_e_biome}% &8(%{_p_biome}%)", " &e₪ Inventario&7: &f%{_e_inventory}%/35 liberi &8(%{_p_inventory}%/35)", "", " &c❣ &cVita aggiuntiva&7: &f+%regex({_e_health})% &8(+%regex({_p_health})%)", " &9✿ Saggezza&7: &f+%regex({_e_wisdom})% &8(+%regex({_p_wisdom})%)" and " &f➤ Velocità&7: &f+%regex({_e_speed})% &8(+%regex({_p_speed})%)", "", " &7⌚ Prima volta nel server:" and "     &f%{_e_first_login}% &8(%{_p_first_login}%)"
+    setGuiSlot({_gui}, 2, {_item})
+    set {_e_fama} to {fama::%{_e}%}
+    set {_p_fama} to {fama::%{_p}%}
+    set {_e_rank} to {rank.%{_e}%}
+    set {_p_rank} to {rank.%{_p}%}
+    set {_item} to emerald named "&bFama & Reputazione" with lore " &d✦ Fama&7: &f%regex({_e_fama})% &8(%regex({_p_fama})%)", " &a✪ Reputazione&7: &f%{_e_rank}% &8(%{_p_rank}%&8)"
+    setGuiSlot({_gui}, 3, {_item})
+    set {_e_strength} to placeholder "auraskills_strength" from {_e}
+    set {_p_strength} to placeholder "auraskills_strength" from {_p}
+    set {_e_regeneration} to placeholder "auraskills_regeneration" from {_e}
+    set {_p_regeneration} to placeholder "auraskills_regeneration" from {_p}
+    set {_e_toughness} to placeholder "auraskills_toughness" from {_e}
+    set {_p_toughness} to placeholder "auraskills_toughness" from {_p}
+    set {_e_crit_chance} to placeholder "auraskills_crit_chance" from {_e}
+    set {_p_crit_chance} to placeholder "auraskills_crit_chance" from {_p}
+    set {_e_crit_damage} to placeholder "auraskills_crit_damage" from {_e}
+    set {_p_crit_damage} to placeholder "auraskills_crit_damage" from {_p}
+    set {_e_kills} to {stats.kills::%{_e}%}
+    set {_p_kills} to {stats.kills::%{_p}%}
+    set {_e_deaths} to {stats.deaths::%{_e}%}
+    set {_p_deaths} to {stats.deaths::%{_p}%}
     if {stats.deaths::%{_e}%} != 0:
-        set {_ratio_e} to regex({stats.kills::%{_e}%}/{stats.deaths::%{_e}%})
+        set {_e_kd} to regex({stats.kills::%{_e}%}/{stats.deaths::%{_e}%})
+    else:
+        set {_e_kd} to "0"
     if {stats.deaths::%{_p}%} != 0:
-        set {_ratio_p} to regex({stats.kills::%{_p}%}/{stats.deaths::%{_p}%})
-    set {_item} to {_e}'s skull named "%{_color}%%{_e}%" with lore " &e➹ Bug segnalati&7: &f%{stats.reported_bugs::%{_e}%}% &8(%{stats.reported_bugs::%{_p}%}%)", " &6★ Feedback inviati&7: &f%{stats.feedback_sent::%{_e}%}% &8(%{stats.feedback_sent::%{_p}%}%)", "", " &a❉ EXP&7: &2%{_player_xp_level}% livelli (&a%regex({_player_xp})% punti&2) &8(%{_player_xp_level_self}% (%regex({_player_xp_self})%))", "" and " &7⌚ Prima volta nel server:" and "     &f%{playtime.first_login.%{_e}%}%"
-    setGuiSlot({_gui}, 4, {_item})
-    set {_item} to writable book named "&bInformazioni" with lore " &9✎ Nome&7: &f%{_e}%", " &a✧ Sesso&7: &f%{_genre}%", " &e₪ Inventario&7: &f%{_player_inventory}%/35 slot liberi", " &b🌅 Bioma&7: &f%{_player_biome}%", " &3ℹ Ping&7: &f%{_e}'s ping% ms &8(%{_p}'s ping% ms)", " &d✦ Fama&7: &f%regex({fama::%{_e}%})% &8(%regex({fama::%{_p}%})%)", " &a✪ Reputazione&7: &f%{rank.%{_e}%}% &8(%{rank.%{_p}%}%&8)", " &2☘ Fortuna&7: &f+%{_player_luck}% &8(+%{_player_luck_self}%)", " &c❣ &cIncremento salute&7: &f+%regex({_player_health})% &8(+%regex({_player_health_self})%)", " &9✿ Saggezza&7: &f+%regex({_player_wisdom})% &8(+%regex({_player_wisdom_self})%)" and " &f➤ Velocità&7: &f+%regex({_player_speed})% &8(+%regex({_player_speed_self})%)"
-    setGuiSlot({_gui}, 15, {_item})
-    set {_item} to diamond sword with nbt from {@no_flags} named "&aStatistiche sanguinarie" with lore " &c🗡 Uccisioni&7: &f%regex({stats.kills::%{_e}%})% &8(%regex({stats.kills::%{_p}%})%)", " &c☠ Morti&7: &f%regex({stats.deaths::%{_e}%})% &8(%regex({stats.deaths::%{_p}%})%)", " &c🔥 Rapporto U/M&7: &f%{_ratio_e}% &8(%{_ratio_p}%)", " &6🗡 Danni inflitti&7: &f%regex({stats.infldamage::%{_e}%})% &8(%regex({stats.infldamage::%{_p}%})%)", " &6☄ Danni subiti&7: &f%regex({stats.suffdamage::%{_e}%})% &8(%regex({stats.suffdamage::%{_p}%})%)", " &e&l⚡ &eSerie di uccisioni&7: &f%regex({stats.killstreak::%{_e}%})%/%regex({stats.killstreak_max.%{_e}%})% &8(%regex({stats.killstreak::%{_p}%})%/%regex({stats.killstreak_max.%{_p}%})%)", " &4➽ Forza&7: &f+%regex({_player_strength})% &8(+%regex({_player_strength_self})%)", " &6❥ Rigenerazione&7: &f+%regex({_player_regeneration})% &8(+%regex({_player_regeneration_self})%)", " &5✦ Tenacia&7: &f+%regex({_player_toughness})% &8(+%regex({_player_toughness_self})%)", " &a⌘ Probab. critico&7: &f+%regex({_player_crit_chance})%%% &8(+%regex({_player_crit_chance_self})%%%)" and " &3&l💧 &3Danni da critico&7: &f+%regex({_player_crit_damage})%%% &8(+%regex({_player_crit_damage_self})%%%)"
+        set {_p_kd} to regex({stats.kills::%{_p}%}/{stats.deaths::%{_p}%})
+    else:
+        set {_p_kd} to "0"
+    set {_e_killstreak} to {stats.killstreak::%{_e}%}
+    set {_p_killstreak} to {stats.killstreak::%{_p}%}
+    set {_e_killstreak_max} to {stats.killstreak_max::%{_e}%}
+    set {_p_killstreak_max} to {stats.killstreak_max::%{_p}%}
+    set {_e_damage_inflicted} to {stats.damage.inflicted::%{_e}%}
+    add {-stats.pending_infl::%{_e}%} to {_e_damage_inflicted}
+    set {_p_damage_inflicted} to {stats.damage.inflicted::%{_p}%}
+    add {-stats.pending_infl::%{_p}%} to {_p_damage_inflicted}
+    set {_e_damage_suffered} to {stats.damage.suffered::%{_e}%}
+    add {-stats.pending_suff::%{_e}%} to {_e_damage_suffered}
+    set {_p_damage_suffered} to {stats.damage.suffered::%{_p}%}
+    add {-stats.pending_suff::%{_p}%} to {_p_damage_suffered}
+    set {_e_arena_wins} to {stats.arena_wins::%{_e}%}
+    set {_p_arena_wins} to {stats.arena_wins::%{_p}%}
+    set {_e_arena_assists} to {stats.arena_assists::%{_e}%}
+    set {_p_arena_assists} to {stats.arena_assists::%{_p}%}
+    set {_e_duels_wins} to {stats.duels_wins::%{_e}%}
+    set {_p_duels_wins} to {stats.duels_wins::%{_p}%}
+    set {_e_duels_losses} to {stats.duels_losses::%{_e}%}
+    set {_p_duels_losses} to {stats.duels_losses::%{_p}%}
+    if ({stats.duels_losses::%{_e}%} ? 0) != 0:
+        set {_e_wl} to {stats.duels_wins::%{_e}%} / {stats.duels_losses::%{_e}%}
+    else:
+        set {_e_wl} to "0"
+    if ({stats.duels_losses::%{_p}%} ? 0) != 0:
+        set {_p_wl} to {stats.duels_wins::%{_p}%} / {stats.duels_losses::%{_p}%}
+    else:
+        set {_p_wl} to "0"
+    set {_item} to diamond sword with nbt from {@no_flags} named "&aStatistiche sanguinarie" with lore " &c🗡 Uccisioni&7: &f%regex({_e_kills})% &8(%regex({_p_kills})%)", " &c☠ Morti&7: &f%regex({_e_deaths})% &8(%regex({_p_deaths})%)", " &c🔥 Rapporto U/M&7: &f%{_e_kd}% &8(%{_p_kd}%)", " &6🗡 Danni inflitti&7: &f%regex({_e_damage_inflicted})% &8(%regex({_p_damage_inflicted})%)", " &6☄ Danni subiti&7: &f%regex({_e_damage_suffered})% &8(%regex({_p_damage_suffered})%)", " &e&l⚡ &eSerie di uccisioni&7: &f%regex({_e_killstreak})%/%regex({_e_killstreak_max})% &8(%regex({_p_killstreak})%/%regex({_p_killstreak_max})%)", "", " &6&l🏆 &6Arene vinte&7: &f%regex({_e_arena_wins})% &8(%regex({_p_arena_wins})%)", " &e🗡 Assist&7: &f%regex({_e_arena_assists})% &8(%regex({_p_arena_assists})%)", "", " &a⚔ Duelli vinti&7: &f%regex({_e_duels_wins})% &8(%regex({_p_duels_wins})%)", " &c⚔ Duelli persi&7: &f%regex({_e_duels_losses})% &8(%regex({_p_duels_losses})%)", " &6🔥 Rapporto V/S&7: &f%regex({_e_wl})% &8(%regex({_p_wl})%)", "", " &4➽ Forza&7: &f+%regex({_e_strength})% &8(+%regex({_p_strength})%)", " &6❥ Rigenerazione&7: &f+%regex({_e_regeneration})% &8(+%regex({_p_regeneration})%)", " &5✦ Tenacia&7: &f+%regex({_e_toughness})% &8(+%regex({_p_toughness})%)", " &a⌘ Probab. critico&7: &f+%regex({_e_crit_chance})%%% &8(+%regex({_p_crit_chance})%%%)" and " &3&l💧 &3Danni da critico&7: &f+%regex({_e_crit_damage})%%% &8(+%regex({_p_crit_damage})%%%)"
     setGuiSlot({_gui}, 24, {_item})
-    set {_item} to iron pickaxe with nbt from {@no_flags} named "&aStatistiche di raccolta" with lore " &c⛏ Blocchi distrutti&7: &f%regex({stats.broken_blocks::%{_e}%})% &8(%regex({stats.broken_blocks::%{_p}%})%)", " &b🧱 Blocchi piazzati&7: &f%regex({stats.placed_blocks::%{_e}%})% &8(%regex({stats.placed_blocks::%{_p}%})%)", " &9🪝 Loot pescati&7: &f%regex({stats.fished_loot::%{_e}%})% &8(%regex({stats.fished_loot::%{_p}%})%)" and " &2☘ Fortuna&7: &f+%{_player_luck}% &8(+%{_player_luck_self}%)"
-    setGuiSlot({_gui}, 25, {_item})
+    set {_e_total_loot} to {stats.fished_loot::%{_e}%}
+    set {_p_total_loot} to {stats.fished_loot::%{_p}%}
+    set {_e_luck} to placeholder "auraskills_luck" from {_e}
+    set {_p_luck} to placeholder "auraskills_luck" from {_p}
+    set {_item} to iron pickaxe with nbt from {@no_flags} named "&aStatistiche di raccolta" with lore " &c⛏ Blocchi distrutti&7: &f%regex({_broken_e})% &8(%regex({_broken_p})%)", " &b🧱 Blocchi piazzati&7: &f%regex({_placed_e})% &8(%regex({_placed_p})%)", "", " &9🪝 Loot pescati&7: &f%regex({_e_total_loot})% &8(%regex({_p_total_loot})%)", "" and " &2☘ Fortuna&7: &f+%regex({_e_luck})% &8(+%regex({_p_luck})%)"
+    setGuiSlot({_gui}, 33, {_item})
+
 
 every 2 ticks:
     loop all players:
@@ -134,7 +286,35 @@ every 2 ticks:
             if loop-player's current inventory is {_gui}:
                 set {_t} to metadata tag "PlayersInformationTarget" of loop-player
                 if {_t} is online:
-                    UpdateProfileEquipment(loop-player, {_t})
+                    delete {_far}
+                    if loop-player does not have permission "profiles.view.bypass":
+                        if world of loop-player is not world of {_t}:
+                            set {_far} to true
+                        else if distance between loop-player and {_t} is greater than {@max_distance}:
+                            set {_far} to true
+                    if {_far} is true:
+                        close loop-player's inventory
+                        if {genre.%{_t}%} is "%{-server.genre.male}%":
+                            send "%{-server.prefix::main}% &6%{_t}% &csi è allontanato troppo: il suo profilo è stato chiuso." to loop-player
+                        else:
+                            send "%{-server.prefix::main}% &6%{_t}% &csi è allontanata troppo: il suo profilo è stato chiuso." to loop-player
+                        play sound "entity.enderman.teleport" with volume 1 and pitch 0 at loop-player for loop-player
+                        continue
+                    if {settings.privacy.can_others_view_self_profile::%{_t}%} is not true:
+                        if loop-player does not have permission "profiles.view.bypass":
+                            close loop-player's inventory
+                            send "%{-server.prefix::main}% &cNon puoi più consultare il profilo di &6%{_t}%&c!" and "%{-server.prefix::main}% &cHa disattivato la possibilità di farlo per chiunque." to loop-player
+                            play sound "entity.enderman.teleport" with volume 1 and pitch 0 at loop-player for loop-player
+                        else:
+                            UpdateProfileEquipment(loop-player, {_t})
+                            UpdateProfileDuelButton(loop-player, {_t})
+                            UpdateProfileTradeButton(loop-player, {_t})
+                            UpdateProfileLockButton(loop-player, {_t})
+                    else:
+                        UpdateProfileEquipment(loop-player, {_t})
+                        UpdateProfileDuelButton(loop-player, {_t})
+                        UpdateProfileTradeButton(loop-player, {_t})
+                        UpdateProfileLockButton(loop-player, {_t})
                 else:
                     close loop-player's inventory
 
@@ -150,16 +330,24 @@ every 10 ticks:
 on inventory click:
     if event-inventory is (metadata tag "PlayersInformationGUI" of player):
         if type of event-inventory is chest inventory:
-            if index of event-slot is not 49:
-                cancel event
-            else:
-                if click type is left mouse button:
-                    cancel event
+            cancel event
+            if click type is left mouse button:
+                if index of event-slot is 5:
+                    set {_t} to metadata tag "PlayersInformationTarget" of player
+                    if {settings.privacy.can_receive_others_duels_requests::%{_t}%} is true:
+                        if {duel.blacklist::%{_t}%::*} does not contain player:
+                            close player's inventory
+                            make player execute command "duel %{_t}%"
+                else if index of event-slot is 6:
+                    set {_t} to metadata tag "PlayersInformationTarget" of player
+                    if {settings.privacy.can_receive_trade_requests::%{_t}%} is true:
+                        close player's inventory
+                        make player execute command "trade %{_t}%"
+                else if index of event-slot is 49:
                     close player's inventory
-                else:
-                    cancel event
 
 on inventory close:
     if event-inventory is (metadata tag "PlayersInformationGUI" of player):
         delete metadata tag "PlayersInformationGUI" of player
         delete metadata tag "PlayersInformationTarget" of player
+        delete metadata tag "PlayersInformationLocked" of player

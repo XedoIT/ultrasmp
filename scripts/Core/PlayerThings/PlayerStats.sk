@@ -1,29 +1,99 @@
 options:
-    fight: &a● &a&lPvP abilitato &a●
-
     genre: {genre.%victim%}
-    god: {playerinfo.god.%victim%}
+    god: {playerinfo.god::%victim%}
+    freeze: {playerinfo.freeze::%victim%}
+    freeze_a: {playerinfo.freeze::%attacker%}
+
+# Migrazione dei dati dalle vecchie variabili alle nuove
+function MigrateStats(p: player):
+    if {stats.killstreak_max.%{_p}%} is set:
+        set {stats.killstreak_max::%{_p}%} to {stats.killstreak_max.%{_p}%}
+        delete {stats.killstreak_max.%{_p}%}
+    if {stats.infldamage::%{_p}%} is set:
+        set {stats.damage.inflicted::%{_p}%} to {stats.infldamage::%{_p}%}
+        delete {stats.infldamage::%{_p}%}
+    if {stats.suffdamage::%{_p}%} is set:
+        set {stats.damage.suffered::%{_p}%} to {stats.suffdamage::%{_p}%}
+        delete {stats.suffdamage::%{_p}%}
+    if {stats.broken_blocks::%{_p}%} is set:
+        set {stats.blocks.destroyed::%{_p}%} to {stats.broken_blocks::%{_p}%}
+        delete {stats.broken_blocks::%{_p}%}
+    if {stats.placed_blocks::%{_p}%} is set:
+        set {stats.blocks.placed::%{_p}%} to {stats.placed_blocks::%{_p}%}
+        delete {stats.placed_blocks::%{_p}%}
+
+on load:
+    loop all players:
+        MigrateStats(loop-player)
 
 on join:
-    if {stats.kills::%player%}, {stats.deaths::%player%}, {stats.killstreak::%player%}, {stats.killstreak_max.%player%}, {stats.infldamage::%player%} and {stats.suffdamage::%player%} is not set:
-        set {stats.kills::%player%}, {stats.deaths::%player%}, {stats.killstreak::%player%}, {stats.killstreak_max.%player%}, {stats.infldamage::%player%} and {stats.suffdamage::%player%} to 0
-    if {stats.broken_blocks::%player%}, {stats.placed_blocks::%player%} and {stats.fished_loot::%player%} is not set:
-        set {stats.broken_blocks::%player%}, {stats.placed_blocks::%player%} and {stats.fished_loot::%player%} to 0
+    MigrateStats(player)
+    if {stats.kills::%player%}, {stats.deaths::%player%}, {stats.killstreak::%player%}, {stats.killstreak_max::%player%}, {stats.damage.inflicted::%player%} and {stats.damage.suffered::%player%} is not set:
+        set {stats.kills::%player%}, {stats.deaths::%player%}, {stats.killstreak::%player%}, {stats.killstreak_max::%player%}, {stats.damage.inflicted::%player%} and {stats.damage.suffered::%player%} to 0
+    if {stats.blocks.destroyed::%player%}, {stats.blocks.placed::%player%} and {stats.fished_loot::%player%} is not set:
+        set {stats.blocks.destroyed::%player%}, {stats.blocks.placed::%player%} and {stats.fished_loot::%player%} to 0
     if {stats.reported_bugs::%player%} and {stats.feedback_sent::%player%} is not set:
         set {stats.reported_bugs::%player%} and {stats.feedback_sent::%player%} to 0
 
+# SCARICO DEI CONTATORI IN RAM SULLE VARIABILI PERSISTENTI
+function StatsFlush(p: player):
+    if {-stats.pending_broken::%{_p}%} is set:
+        add {-stats.pending_broken::%{_p}%} to {stats.blocks.destroyed::%{_p}%}
+        delete {-stats.pending_broken::%{_p}%}
+    if {-stats.pending_placed::%{_p}%} is set:
+        add {-stats.pending_placed::%{_p}%} to {stats.blocks.placed::%{_p}%}
+        delete {-stats.pending_placed::%{_p}%}
+    if {-stats.pending_infl::%{_p}%} is set:
+        add {-stats.pending_infl::%{_p}%} to {stats.damage.inflicted::%{_p}%}
+        delete {-stats.pending_infl::%{_p}%}
+    if {-stats.pending_suff::%{_p}%} is set:
+        add {-stats.pending_suff::%{_p}%} to {stats.damage.suffered::%{_p}%}
+        delete {-stats.pending_suff::%{_p}%}
+
+# Gestione dei danni inflitti e subiti globali
+function DamageInflicted(i: number, p: player):
+    if {difficulty.info.hardcore_death::%{_p}%} is not true:
+        if gamemode of {_p} is not creative or spectator:
+            if {pvp.status} is true:
+                add {_i} to {-stats.pending_infl::%{_p}%}
+
+function DamageSuffered(i: number, p: player):
+    if {difficulty.info.hardcore_death::%{_p}%} is not true:
+        if gamemode of {_p} is not creative or spectator:
+            if {pvp.status} is true:
+                add {_i} to {-stats.pending_suff::%{_p}%}
+
+every 5 seconds:
+    loop all players:
+        StatsFlush(loop-player)
+
+on quit:
+    StatsFlush(player)
+
+on unload:
+    loop all players:
+        StatsFlush(loop-player)
+
 # DANNI INFLITTI E DANNI SUBITI
 on damage:
-    if {arenacombat} is true:
+    if arenaFight(attacker, victim) is true:
         stop
     if attacker is a player:
+        if {@freeze_a} is true:
+            stop
+    if victim is a player:
+        if attacker is a player:
+            if isDuelOpponents(attacker, victim) is true:
+                if duelCountsStats() is false:
+                    stop
+    if attacker is a player:
         if victim is a player:
-            if {pvp} is "{@fight}":
+            if {pvp.status} is true:
                 if {@god} is not true:
-                    if {difficulty.info.hardcore_death::%victim%} is not true:
-                        if {difficulty.info.hardcore_death::%attacker%} is not true:
+                    if {difficulty.info.hardcore_death::%victim%} and {difficulty.info.hardcore_death::%attacker%} is not true:
+                        if attacker is not victim:
                             DamageInflicted(damage,attacker)
-                            DamageSuffered(damage,victim)
+                        DamageSuffered(damage,victim)
         else if victim is not a player, a fireball, a boat, an armor stand or an item frame:
             if victim is a creaking:
                 if victim.getHome() is set:
@@ -36,22 +106,12 @@ on damage:
                 if {difficulty.info.hardcore_death::%victim%} is not true:
                     DamageSuffered(damage,victim)
 
-function DamageInflicted(i: number, p: player):
-    if {arenacombat} is not true:
-        if {difficulty.info.hardcore_death::%{_p}%} is not true:
-            if gamemode of {_p} is not creative or spectator:
-                add {_i} to {stats.infldamage::%{_p}%}
-
-function DamageSuffered(i: number, p: player):
-    if {arenacombat} is not true:
-        if {difficulty.info.hardcore_death::%{_p}%} is not true:
-            if gamemode of {_p} is not creative or spectator:
-                add {_i} to {stats.suffdamage::%{_p}%}
-
 # UCCISIONI, MORTI E SERIE DI UCCISIONI
 on death:
-    if {arenacombat} is true:
-        stop
+    if attacker is a player:
+        if victim is a player:
+            if arenaFight(attacker, victim) is true:
+                stop
     if attacker is a player:
         add 1 to {stats.kills::%attacker%}
         add 1 to {stats.killstreak::%attacker%}
@@ -66,24 +126,23 @@ on death:
                 send "&4&k00 &cSei morta con &e%regex({stats.killstreak::%victim%})% uccisioni&c! &4&k00" to victim
             send "&e&k00 &6La tua serie di uccisioni è stata azzerata! &e&k00" to victim
             send "" to victim
-            if {stats.killstreak::%victim%} > {stats.killstreak_max.%victim%}:
-                set {stats.killstreak_max_old.%victim%} to {stats.killstreak_max.%victim%}
-                set {stats.killstreak_max.%victim%} to {stats.killstreak::%victim%}
-                send "&e&k0&6&k0 &aHai stabilito un nuovo record di serie di uccisioni! &f(&3%regex({stats.killstreak_max_old.%victim%})%➜&b&l%regex({stats.killstreak_max.%victim%})%&f) &e&k0&6&k0" to victim
+            if {stats.killstreak::%victim%} > {stats.killstreak_max::%victim%}:
+                set {_old_max} to {stats.killstreak_max::%victim%}
+                set {stats.killstreak_max::%victim%} to {stats.killstreak::%victim%}
+                send "&e&k0&6&k0 &aHai stabilito un nuovo record di serie di uccisioni! &f(&3%regex({_old_max})%➜&b&l%regex({stats.killstreak_max::%victim%})%&f) &e&k0&6&k0" to victim
             send "" to victim
-            delete {stats.killstreak_max_old.%victim%}
             set {stats.killstreak::%victim%} to 0
 
 # BLOCCHI DISTRUTTI, BLOCCHI PIAZZATI E LOOT PESCATI
 on place:
     if player's gamemode is survival or adventure:
         if {difficulty.info.hardcore_death::%player%} is not true:
-            add 1 to {stats.placed_blocks::%player%}
+            add 1 to {-stats.pending_placed::%player%}
 
 on break:
     if player's gamemode is survival or adventure:
         if {difficulty.info.hardcore_death::%player%} is not true:
-            add 1 to {stats.broken_blocks::%player%}
+            add 1 to {-stats.pending_broken::%player%}
 
 on fish catch:
     if fishing state is caught fish:
@@ -91,28 +150,42 @@ on fish catch:
             if {difficulty.info.hardcore_death::%player%} is not true:
                 add 1 to {stats.fished_loot::%player%}
 
+
 # ZONA DEBUG
-command /resetminingstats:
+command /resetbloodstats [<target: offline player>]:
     permission: debug.commands
     trigger:
-        set {stats.placed_blocks::%player%} to 0
-        set {stats.broken_blocks::%player%} to 0
-        set {stats.fished_loot::%player%} to 0
+        if {_target} is not set:
+            set {_target} to player
+        set {stats.kills::%{_target}%} to 0
+        set {stats.deaths::%{_target}%} to 0
+        set {stats.killstreak::%{_target}%} to 0
+        set {stats.killstreak_max::%{_target}%} to 0
+        set {stats.arena_wins::%{_target}%} to 0
+        set {stats.arena_assists::%{_target}%} to 0
+        set {stats.duels_wins::%{_target}%} to 0
+        set {stats.duels_losses::%{_target}%} to 0
+        send "%{-server.prefix::debug}% &fStatistiche sanguinarie azzerate per %{_target}%" to player
 
-command /resetinfdamage:
+command /resetlootingstats [<target: offline player>]:
     permission: debug.commands
     trigger:
-        set {stats.infldamage::%player%} to 0
+        if {_target} is not set:
+            set {_target} to player
+        delete {-stats.pending_placed::%{_target}%}
+        delete {-stats.pending_broken::%{_target}%}
+        set {stats.blocks.placed::%{_target}%} to 0
+        set {stats.blocks.destroyed::%{_target}%} to 0
+        set {stats.fished_loot::%{_target}%} to 0
+        send "%{-server.prefix::debug}% &fStatistiche di raccolta azzerate per %{_target}%" to player
 
-command /resetsufdamage:
+command /resetdamages [<target: offline player>]:
     permission: debug.commands
     trigger:
-        set {stats.suffdamage::%player%} to 0
-
-command /resetbloodstats:
-    permission: debug.commands
-    trigger:
-        set {stats.kills::%player%} to 0
-        set {stats.killstreak::%player%} to 0
-        set {stats.killstreak_max.%player%} to 0
-        set {stats.deaths::%player%} to 0
+        if {_target} is not set:
+            set {_target} to player
+        delete {-stats.pending_infl::%{_target}%}
+        set {stats.damage.inflicted::%{_target}%} to 0
+        delete {-stats.pending_suff::%{_target}%}
+        set {stats.damage.suffered::%{_target}%} to 0
+        send "%{-server.prefix::debug}% &fDanni azzerati per %{_target}%" to player

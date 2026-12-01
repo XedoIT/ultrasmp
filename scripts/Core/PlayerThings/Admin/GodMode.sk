@@ -12,23 +12,73 @@ options:
     god_v: {playerinfo.god::%victim%}
     god_ab: {settings.actionbar.godmode.%loop-player%}
 
-on join:
-    wait 5 ticks
-    CheckGodOnLogin(player)
+# ---------- FUNZIONI ----------
 
-on respawn:
-    wait 1 tick
-    if {@god} is true:
-        make player invulnerable
+function ApplyGodState(p: player):
+    if {@god_p} is true:
+        make {_p} invulnerable
 
-on food level change:
-    if {@god} is true:
-        cancel event
+function CheckGodOnLogin(p: player):
+    if {@god_p} is true:
+        if {_p}'s gamemode is survival or adventure:
+            if {_p} does not have permission "admin.god.keep" or "admin.god.*":
+                make {_p} vulnerable
+                delete {@god_p}
+                set {_m} to "{@warn} &7Prima di uscire dal server eri immortale. Adesso non lo sei più. {@warn}"
+            else:
+                make {_p} invulnerable
+                set {_m} to "{@prefix_enabled} &aSei ancora immortale!"
+            wait 2 seconds
+            send "" and {_m} and "" to {_p}
+            
+function ToggleGodSelf(p: player):
+    if {_p}'s gamemode is creative or spectator:
+        send "{@prefix_error} &cIn questa modalità di gioco sei già immune ai danni." to {_p}
+        {@error_sound} at {_p} for {_p}
+        stop
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        send "{@prefix_error} &cNon puoi gestire la tua immortalità finché sei un fantasma." to {_p}
+        stop
+    if {@god_p} is true:
+        make {_p} vulnerable
+        delete {@god_p}
+        send "{@prefix_disabled} &cModalità Dio disattivata! &6I mob potranno ferirti." to {_p}
+    else:
+        make {_p} invulnerable
+        set {@god_p} to true
+        heal {_p}
+        feed {_p}
+        send "{@prefix_enabled} &aModalità Dio attivata! &bI mob ti ignoreranno." to {_p}
 
-on damage:
-    if victim is a player:
-        if {@god_v} is true:
-            cancel event
+function ToggleGodOthers(s: commandsender, p: player):
+    if {_s} doesn't have permission "admin.god.toggle.other" or "admin.god.*":
+        send "{@prefix_error} &cNon hai il permesso per farlo!" to {_s}
+        stop
+    set {_who_off} to "&cLa &6console"
+    set {_who_on} to "&aLa &econsole"
+    if {_s} is a player:
+        set {_who_off} to "&6%{_s}%"
+        set {_who_on} to "&e%{_s}%"
+    if {_p}'s gamemode is creative or spectator:
+        send "{@prefix_error} &6%{_p}% &cè già immune ai danni in questa modalità di gioco." to {_s}
+        stop
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        send "{@prefix_error} &cNon puoi gestire l'immortalità di &6%{_p}% &cfinché è un fantasma." to {_s}
+        stop
+    if {_p} is invulnerable:
+        make {_p} vulnerable
+        delete {@god_p}
+        send "{@prefix_disabled} &cHai tolto l'immortalità a &6%{_p}%&c." to {_s}
+        send "{@prefix_disabled} %{_who_off}% &cti ha tolto l'immortalità! &6I mob potranno ferirti." to {_p}
+    else:
+        make {_p} invulnerable
+        set {@god_p} to true
+        heal {_p}
+        feed {_p}
+        send "{@prefix_enabled} &aHai reso &e%{_p}% &aimmortale." to {_s}
+        send "{@prefix_enabled} %{_who_on}% &ati ha reso immortale! &bI mob ti ignoreranno." to {_p}
+
+# ---------- COMANDO ----------
 
 command /god [<target: offline player>]:
     description: "I pericoli per te non sono più un problema!"
@@ -50,52 +100,25 @@ command /god [<target: offline player>]:
             stop
         ToggleGodOthers(sender, {_target})
 
-function CheckGodOnLogin(p: player):
-    if {@god_p} is true:
-        if {_p}'s gamemode is survival or adventure:
-            if {_p} does not have permission "admin.god.keep" or "admin.god.*":
-                make {_p} vulnerable
-                delete {@god_p}
-                set {_m} to "{@warn} &7Prima di uscire dal server eri immortale. Adesso non lo sei più. {@warn}"
-            else:
-                make {_p} invulnerable
-                set {_m} to "{@prefix_enabled} &aSei ancora immortale!"
-            wait 2 seconds
-            send "" and {_m} and "" to {_p}
+# ---------- EVENTI ----------
 
-function ToggleGodSelf(p: player):
-    if {@god_p} is true:
-        make {_p} vulnerable
-        delete {@god_p}
-        send "{@prefix_disabled} &cModalità Dio disattivata! &6I mob potranno ferirti." to {_p}
-    else:
-        make {_p} invulnerable
-        set {@god_p} to true
-        heal {_p}
-        feed {_p}
-        send "{@prefix_enabled} &aModalità Dio attivata! &bI mob ti ignoreranno." to {_p}
+on join:
+    wait 5 ticks
+    CheckGodOnLogin(player)
 
-function ToggleGodOthers(s: commandsender, p: player):
-    if {_s} doesn't have permission "admin.god.toggle.other" or "admin.god.*":
-        send "{@prefix_error} &cNon hai il permesso per farlo!" to {_s}
-        stop
-    set {_who_off} to "&cLa &6console"
-    set {_who_on} to "&aLa &econsole"
-    if {_s} is a player:
-        set {_who_off} to "&6%{_s}%"
-        set {_who_on} to "&e%{_s}%"
-    if {@god_p} is true:
-        make {_p} vulnerable
-        delete {@god_p}
-        send "{@prefix_disabled} &cHai tolto l'immortalità a &6%{_p}%&c." to {_s}
-        send "{@prefix_disabled} %{_who_off}% &cti ha tolto l'immortalità! &6I mob potranno ferirti." to {_p}
-    else:
-        make {_p} invulnerable
-        set {@god_p} to true
-        heal {_p}
-        feed {_p}
-        send "{@prefix_enabled} &aHai reso &e%{_p}% &aimmortale." to {_s}
-        send "{@prefix_enabled} %{_who_on}% &ati ha reso immortale! &bI mob ti ignoreranno." to {_p}
+on respawn:
+    wait 1 tick
+    if {@god} is true:
+        make player invulnerable
+
+on food level change:
+    if {@god} is true:
+        cancel event
+
+on damage:
+    if victim is a player:
+        if {@god_v} is true:
+            cancel event
 
 every second:
     loop all players:
@@ -103,3 +126,13 @@ every second:
             if {@god_lp} is true:
                 if gamemode of loop-player is not creative or spectator:
                     send action bar "&aFormidabile! &bNon subirai più danni!" to loop-player
+
+# ZONA DEBUG
+#every second:
+    #loop all players:
+        #if loop-player has permission "debug.commands":
+            #if loop-player is invulnerable:
+                #set {_inv} to "true"
+            #else:
+                #set {_inv} to "false"
+            #send action bar "God: %{playerinfo.god::%loop-player%}% | Invulnerabile: %{_inv}%" to loop-player

@@ -11,6 +11,10 @@ on right click:
     if player is holding a nether star named "{@profile_item_name}":
         if player's offhand is not air:
             cancel event
+        if arenaIn(player) is true:
+            stop
+        if isInDuel(player) is true:
+            stop
         set {_b} to "%type of event-block%"
         # --- BLOCCHI INTERAGIBILI (la GUI non si apre) ---
         if {_b} contains "door" or "gate" or "button" or "lever" or "repeater" or "comparator" or "daylight detector":
@@ -29,6 +33,12 @@ on inventory click:
     if type of event-inventory is player inventory:
         if index of event-slot is 8:
             cancel event
+            if {-trade::%player%::gui} is set:
+                stop
+            if arenaIn(player) is true:
+                stop
+            if isInDuel(player) is true:
+                stop
             openProfileGui(player) # disattivare se richiesto dai giocatori
         else if event-item is nether star named "{@profile_item_name}":
             clear event-slot
@@ -51,6 +61,9 @@ on inventory click:
 on drop:
     if event-item is nether star named "{@profile_item_name}":
         cancel event
+
+on death of player:
+    remove all nether stars named "{@profile_item_name}" from drops
 
 on swap hand items:
     if event-player's tool is nether star named "{@profile_item_name}":

@@ -1,9 +1,15 @@
+import:
+    org.bukkit.Color as BukkitColor
+
 options:
     animation_speed: 0.001
 
     wait: 20
 
     marker_y_offset: 1.975
+
+    opacity: 225
+    background_alpha: 96
 
     random_x_mob: -0.7 and 0.9
     random_y_mob: -0.7 and -0.8
@@ -12,42 +18,148 @@ options:
     random_y_player: -0.3 and -0.9
     random_z_player: -0.7 and 0.3
 
-    lowest_damage: 1.99
+    lowest_damage: 2
     lowest_damage_color: &7
-    low_damage: 2 and 4.99
+    low_damage: 5
     low_damage_color: &a
-    medium_damage: 5 and 6.99
-    medium_damage_color: &e
-    high_damage: 7 and 9.99
+    medium_damage: 9
+    medium_damage_color: "<##ff5a1a>"
+    high_damage: 14
     high_damage_color: &c
-    critical_damage: 10
-    critical_damage_color: &4
+    max_damage_color: &4
+    
+    crit_color: "<##ffd700>"
 
-    fight: &a● &a&lPvP abilitato &a●
+    fire_color: "<##ff8c1a>"
+    explosion_color: "<##ff5a36>"
+    wither_color: "<##9a6bff>"
+    magic_color: "<##ff7ad9>"
+    poison_color: "<##7ddc3a>"
+    drowning_color: "<##4da6ff>"
+    freezing_color: "<##8fe8ff>"
+    lightning_color: "<##fff7b0>"
+    fall_color: &f
+    contact_color: "<##3fb06a>"
+    projectile_color: "<##e0c080>"
+    suffocation_color: "<##d2b48c>"
+    starvation_color: "<##b5651d>"
+    void_color: "<##5b3fd1>"
+    dragon_breath_color: "<##c026d3>"
+    sonic_boom_color: "<##2dd4bf>"
+    wind_color: "<##d6f5f0>"
+    mace_color: "<##b0b7c3>"
 
-    god: {playerinfo.god.%victim%}
+    god: {playerinfo.god::%victim%}
 
-function DamageIndicatorColor(i: number) :: text:
-    if {_i} <= {@lowest_damage}:
+    blacklist: a player or a fireball or a boat or an armor stand or an item frame
+
+function DamageIndicatorColor(i: number, k: text = "") :: text:
+    if {_k} is not "":
+        return {_k}
+    if {_i} < {@lowest_damage}:
         return "{@lowest_damage_color}"
-    else if {_i} is between {@low_damage}:
+    if {_i} < {@low_damage}:
         return "{@low_damage_color}"
-    else if {_i} is between {@medium_damage}:
-        return "{@medium_damage_color}"
-    else if {_i} is between {@high_damage}:
+    if {_i} < {@medium_damage}:
+        return {@medium_damage_color}
+    if {_i} < {@high_damage}:
         return "{@high_damage_color}"
-    else if {_i} >= {@critical_damage}:
-        return "{@critical_damage_color}"
+    return "{@max_damage_color}"
 
-function DamageIndicatorAnimate(l: location, name: text, t: text):
-    spawn (armor stand) at {_l} ~ vector(0,{@marker_y_offset},0):
-        set int tag "Invisible" of nbt of entity to 100
-        set int tag "NoGravity" of nbt of entity to 100
-        set byte tag "Marker" of nbt of entity to 1
-    set {_a} to (last spawned armor stand)
-    set (display name of {_a}) to {_name}
+function DamageIndicatorCauseColor(c: text) :: text:
+    if {_c} is "on_fire" or "in_fire" or "lava" or "campfire" or "hot_floor" or "sulfur_cube_hot":
+        return {@fire_color}
+    if {_c} is "explosion" or "player_explosion" or "fireball" or "unattributed_fireball" or "fireworks" or "bad_respawn_point":
+        return {@explosion_color}
+    if {_c} is "wither" or "wither_skull":
+        return {@wither_color}
+    if {_c} is "magic" or "indirect_magic":
+        return {@magic_color}
+    if {_c} is "poison" or "sting":
+        return {@poison_color}
+    if {_c} is "drown" or "dry_out":
+        return {@drowning_color}
+    if {_c} is "freeze":
+        return {@freezing_color}
+    if {_c} is "lightning_bolt":
+        return {@lightning_color}
+    if {_c} is "fall" or "fly_into_wall" or "stalagmite" or "falling_stalactite" or "falling_anvil" or "falling_block" or "ender_pearl":
+        return "{@fall_color}"
+    if {_c} is "cactus" or "sweet_berry_bush" or "thorns":
+        return {@contact_color}
+    if {_c} is "arrow" or "trident" or "thrown" or "mob_projectile" or "spit":
+        return {@projectile_color}
+    if {_c} is "in_wall" or "cramming":
+        return {@suffocation_color}
+    if {_c} is "starve":
+        return {@starvation_color}
+    if {_c} is "out_of_world" or "outside_border" or "generic_kill":
+        return {@void_color}
+    if {_c} is "dragon_breath":
+        return {@dragon_breath_color}
+    if {_c} is "sonic_boom":
+        return {@sonic_boom_color}
+    if {_c} is "wind_charge":
+        return {@wind_color}
+    if {_c} is "mace_smash":
+        return {@mace_color}
+    return ""
+
+function DamageIndicatorCauseIcon(c: text) :: text:
+    if {_c} is "on_fire" or "in_fire" or "lava" or "campfire" or "hot_floor" or "sulfur_cube_hot":
+        return "🔥"
+    if {_c} is "explosion" or "player_explosion" or "fireball" or "unattributed_fireball" or "fireworks" or "bad_respawn_point":
+        return "💥"
+    if {_c} is "wither" or "wither_skull":
+        return "☠"
+    if {_c} is "magic" or "indirect_magic":
+        return "✨"
+    if {_c} is "sting":
+        return "🐝"
+    if {_c} is "poison":
+        return "🧪"
+    if {_c} is "drown" or "dry_out":
+        return "💧"
+    if {_c} is "freeze":
+        return "❄"
+    if {_c} is "lightning_bolt":
+        return "⚡"
+    if {_c} is "fall" or "fly_into_wall" or "stalagmite" or "falling_stalactite" or "falling_anvil" or "falling_block" or "ender_pearl":
+        return "⬇"
+    if {_c} is "cactus" or "sweet_berry_bush" or "thorns":
+        return "🌵"
+    if {_c} is "trident":
+        return "🔱"
+    if {_c} is "arrow" or "thrown" or "mob_projectile" or "spit":
+        return "🏹"
+    if {_c} is "in_wall" or "cramming":
+        return "🧱"
+    if {_c} is "starve":
+        return "🍖"
+    if {_c} is "out_of_world" or "outside_border" or "generic_kill":
+        return "🌀"
+    if {_c} is "dragon_breath":
+        return "🐉"
+    if {_c} is "sonic_boom":
+        return "🔊"
+    if {_c} is "wind_charge":
+        return "🌪"
+    if {_c} is "mace_smash":
+        return "🔨"
+    return ""
+
+function DamageIndicatorAnimate(l: location, name: text, t: text, h: text = ""):
+    spawn 1 text display at {_l} ~ vector(0,{@marker_y_offset},0)
+    set {_a} to last spawned entity
+    set billboard of {_a} to center
+    set text of {_a} to {_name}
+    set text opacity of {_a} to {@opacity}
+    force {_a} to be visible through walls
+    {_a}.setBackgroundColor(BukkitColor.fromARGB({@background_alpha},0,0,0))
     loop all players:
-        if {settings.personalization.damage_indicator_%{_t}%::%loop-player%} is not true:
+        if "%loop-player's uuid%" is {_h}:
+            hide {_a} from loop-player
+        else if {settings.customization.damage_indicator_%{_t}%::%loop-player%} is not true:
             hide {_a} from loop-player
     wait 1 tick
     loop {@wait} times:
@@ -55,38 +167,75 @@ function DamageIndicatorAnimate(l: location, name: text, t: text):
         wait 1 tick
     delete ({_a}'s uuid parsed as entity)
 
-function DamageIndicatorPlayers(e: location, i: number, p: player):
-    set {_c} to DamageIndicatorColor({_i})
-    if {_c} is set:
-        set {_x} to (random number between {@random_x_player})
-        set {_y} to (random number between {@random_y_player})
-        set {_z} to (random number between {@random_z_player})
-        DamageIndicatorAnimate({_e} ~ vector({_x},{_y},{_z}), "%{_c}%%regex({_i})%", "players")
-
-function DamageIndicatorMobs(e: location, i: number, p: player):
-    set {_c} to DamageIndicatorColor({_i})
+function DamageIndicatorMobs(e: location, i: number, p: player, k: text = "", ic: text = "", crit: boolean = false):
+    set {_c} to DamageIndicatorColor({_i}, {_k})
     if {_c} is set:
         set {_x} to (random number between {@random_x_mob})
         set {_y} to (random number between {@random_y_mob})
         set {_z} to (random number between {@random_z_mob})
-        DamageIndicatorAnimate({_e} ~ vector({_x},{_y},{_z}), "%{_c}%🗡 +%regex({_i})%", "mobs")
+        if {_ic} is "":
+            set {_ic} to "🗡"
+        set {_txt} to "%{_c}%%{_ic}% +%regex({_i})%"
+        if {_crit} is true:
+            set {_c} to {@crit_color}
+            set {_txt} to "&d✦ %{_c}%+%regex({_i})%&r&d ✦"
+        DamageIndicatorAnimate({_e} ~ vector({_x},{_y},{_z}), {_txt}, "mobs")
+
+function DamageIndicatorPlayers(e: location, i: number, p: player, k: text = "", h: text = "", ic: text = "", d: text = "", crit: boolean = false):
+    set {_c} to DamageIndicatorColor({_i}, {_k})
+    if {_c} is set:
+        set {_x} to (random number between {@random_x_player})
+        set {_y} to (random number between {@random_y_player})
+        set {_z} to (random number between {@random_z_player})
+        if {_ic} is "":
+            set {_ic} to {_d}
+        set {_pre} to ""
+        if {_ic} is not "":
+            set {_pre} to "%{_ic}% "
+        set {_txt} to "%{_c}%%{_pre}%%regex({_i})%"
+        if {_crit} is true:
+            set {_c} to {@crit_color}
+            set {_txt} to "&d✦ %{_c}%%regex({_i})%&r&d ✦"
+        DamageIndicatorAnimate({_e} ~ vector({_x},{_y},{_z}), {_txt}, "players", {_h})
 
 on damage:
-    if victim is not a player, a fireball, a boat, an armor stand or an item frame:
+    set {_type} to "%event.getDamageSource().getDamageType().getKey().getKey()%"
+    if damage cause is poison:
+        set {_type} to "poison"
+    set {_crit} to false
+    set {_icon} to DamageIndicatorCauseIcon({_type})
+    if {_type} is "player_attack":
+        if event.isCritical() is true:
+            set {_crit} to true
+    if victim is not {@blacklist}:
         if attacker is a player:
-            if {difficulty.info.hardcore_death::%attacker%} is not true:
-                DamageIndicatorMobs((location of victim),damage,attacker)
-    else if victim is a player:
-        if {pvp} is "{@fight}":
-            if {@god} is not true:
+            if attacker's gamemode is survival or adventure:
                 if {difficulty.info.hardcore_death::%attacker%} is not true:
-                    DamageIndicatorPlayers((location of victim),damage,attacker)
-                    if damage cause is projectile:
-                        if gamemode of victim is survival or adventure:
-                            if victim is not attacker:
-                                if attacker's tool is a bow or a crossbow:
-                                    wait 1 tick
-                                    send "&8[&6🏹&8] &c%victim% &aha &c%placeholder "auraskills_hp" from victim% ❤" to attacker
-                                else if attacker's tool is trident:
-                                    wait 1 tick
-                                    send "&8[&b🔱&8] &c%victim% &aha &c%placeholder "auraskills_hp" from victim% ❤" to attacker
+                    DamageIndicatorMobs((location of victim),damage,attacker,DamageIndicatorCauseColor({_type}),{_icon},{_crit})
+    else if victim is a player:
+        if attacker is a player:
+            if {pvp.status} is true:
+                if {@god} is not true:
+                    if {difficulty.info.hardcore_death::%attacker%} is not true:
+                        if arenaIn(attacker) is not true:
+                            if isDuelOpponents(attacker, victim) is not true:
+                                if arenaFight(attacker, victim) is not true:
+                                    if attacker's gamemode is survival or adventure:
+                                        DamageIndicatorPlayers((location of victim),damage,attacker,DamageIndicatorCauseColor({_type}),"%victim's uuid%",{_icon},"⚔",{_crit})
+                                        if damage cause is projectile:
+                                            if gamemode of victim is survival or adventure:
+                                                if victim is not attacker:
+                                                    if attacker's tool is a bow or a crossbow:
+                                                        wait 1 tick
+                                                        set {_hp} to placeholder "auraskills_hp" from victim
+                                                        send "&8[&6🏹&8] &c%victim% &aha &c%{_hp}% ❤" to attacker
+                                                    else if attacker's tool is trident:
+                                                        wait 1 tick
+                                                        set {_hp} to placeholder "auraskills_hp" from victim
+                                                        send "&8[&b🔱&8] &c%victim% &aha &c%{_hp}% ❤" to attacker
+        else:
+            if {@god} is not true:
+                set {_d} to ""
+                if attacker is set:
+                    set {_d} to "🐾"
+                DamageIndicatorPlayers((location of victim),damage,victim,DamageIndicatorCauseColor({_type}),"%victim's uuid%",DamageIndicatorCauseIcon({_type}),{_d})

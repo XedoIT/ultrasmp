@@ -19,7 +19,7 @@ options:
     4_hint_2: &cCiò significa che non puoi permetterti di morire, altrimenti...
 
     difficulty_changed: &7La difficoltà dell'SMP è stata impostata su %{-difficulty.info}%&7
-    already_set: %{-server.prefix.main}% &cLa difficoltà del server è già impostata su %{-difficulty.info}%&c!
+    already_set: %{-server.prefix::main}% &cLa difficoltà del server è già impostata su %{-difficulty.info}%&c!
 
 on load:
     set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
@@ -78,14 +78,14 @@ command /difficulty:
 # FUNZIONI DIFFICOLTÀ
 function DifficultyHelpList(s: commandsender):
     send "" to {_s}
-    send "%{-server.prefix.main}% &fAttualmente il server è in %{-difficulty.info}%&f." to {_s}
+    send "%{-server.prefix::main}% &fAttualmente il server è in %{-difficulty.info}%&f." to {_s}
     send "" to {_s}
-    send "%{-server.prefix.main}% &6Comandi per cambiare difficoltà:" to {_s}
-    send "%{-server.prefix.main}% &7/difficulty &fpeaceful" to {_s}
-    send "%{-server.prefix.main}% &7/difficulty &aeasy" to {_s}
-    send "%{-server.prefix.main}% &7/difficulty &enormal" to {_s}
-    send "%{-server.prefix.main}% &7/difficulty &6&lhard" to {_s}
-    send "%{-server.prefix.main}% &7/difficulty &4&lhardcore" to {_s}
+    send "%{-server.prefix::main}% &6Comandi per cambiare difficoltà:" to {_s}
+    send "%{-server.prefix::main}% &7/difficulty &fpeaceful" to {_s}
+    send "%{-server.prefix::main}% &7/difficulty &aeasy" to {_s}
+    send "%{-server.prefix::main}% &7/difficulty &enormal" to {_s}
+    send "%{-server.prefix::main}% &7/difficulty &6&lhard" to {_s}
+    send "%{-server.prefix::main}% &7/difficulty &4&lhardcore" to {_s}
     send "" to {_s}
 
 function SetPeacefulDifficulty(s: commandsender):
@@ -101,8 +101,8 @@ function SetPeacefulDifficulty(s: commandsender):
     delete {difficulty.hardcore_mode}
     if {_s} is a player:
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix.main}% {@difficulty_changed}."
-    send "%{-server.prefix.main}% {@0_hint}" to all players
+    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
+    send "%{-server.prefix::main}% {@0_hint}" to all players
 
 function SetEasyDifficulty(s: commandsender):
     if difficulty of all worlds is easy:
@@ -117,8 +117,8 @@ function SetEasyDifficulty(s: commandsender):
     delete {difficulty.hardcore_mode}
     if {_s} is a player:
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix.main}% {@difficulty_changed}."
-    send "%{-server.prefix.main}% {@1_hint}" to all players
+    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
+    send "%{-server.prefix::main}% {@1_hint}" to all players
 
 function SetNormalDifficulty(s: commandsender):
     if difficulty of all worlds is normal:
@@ -133,8 +133,8 @@ function SetNormalDifficulty(s: commandsender):
     delete {difficulty.hardcore_mode}
     if {_s} is a player:
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix.main}% {@difficulty_changed}."
-    send "%{-server.prefix.main}% {@2_hint}" to all players
+    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
+    send "%{-server.prefix::main}% {@2_hint}" to all players
 
 function SetHardDifficulty(s: commandsender):
     if {difficulty.hardcore_mode} is not set:
@@ -150,8 +150,8 @@ function SetHardDifficulty(s: commandsender):
     delete {difficulty.hardcore_mode}
     if {_s} is a player:
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix.main}% {@difficulty_changed}."
-    send "%{-server.prefix.main}% {@3_hint}" to all players
+    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
+    send "%{-server.prefix::main}% {@3_hint}" to all players
 
 function SetHardcoreDifficulty(s: commandsender):
     if {difficulty.hardcore_mode} is set:
@@ -166,8 +166,8 @@ function SetHardcoreDifficulty(s: commandsender):
     set {difficulty.hardcore_mode} to true
     if {_s} is a player:
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix.main}% {@difficulty_changed}."
-    send "%{-server.prefix.main}% {@4_hint_1}" to all players
-    send "%{-server.prefix.main}% {@4_hint_2}" to all players
+    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
+    send "%{-server.prefix::main}% {@4_hint_1}" to all players
+    send "%{-server.prefix::main}% {@4_hint_2}" to all players
     send all players title "&c&k☠ &4&lHARDCORE MODE &c&k☠" with subtitle "&cOgni tua mossa sbagliata sarà fatale!" for 8 seconds with 0.5 seconds fade in and 1 seconds fade out
     play sound "entity.wither.spawn" with volume 1 and pitch 0 at all players

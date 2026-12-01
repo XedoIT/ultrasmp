@@ -69,7 +69,7 @@ command /goldrush:
                 {@stop_sound} at player for player
                 stop
         else:
-            send "%{-server.prefix.main}% &cSolo i giocatori possono eseguire questo comando."
+            send "%{-server.prefix::main}% &cSolo i giocatori possono eseguire questo comando."
             stop
 
 command /goldrushgold [<offline player>]:
@@ -77,14 +77,14 @@ command /goldrushgold [<offline player>]:
     executable by: player and console
     trigger:
         if arg-1 is not set:
-            send "%{-server.prefix.main}% &cSpecifica il nome di un giocatore."
+            send "%{-server.prefix::main}% &cSpecifica il nome di un giocatore."
             stop
         else if arg-1 has played before:
-            send "%{-server.prefix.main}% &b%arg-1% &aha raccolto &e%{event.goldrush.gold::%arg-1%}% pepite d'oro&a."
+            send "%{-server.prefix::main}% &b%arg-1% &aha raccolto &e%{event.goldrush.gold::%arg-1%}% pepite d'oro&a."
             stop
         else:
-            send "%{-server.prefix.main}% &cNon ho trovato dati per &6%arg-1%&c."
-            send "%{-server.prefix.main}% &cProbabilmente non ha mai partecipato a quest'evento."
+            send "%{-server.prefix::main}% &cNon ho trovato dati per &6%arg-1%&c."
+            send "%{-server.prefix::main}% &cProbabilmente non ha mai partecipato a quest'evento."
             stop
 
 on damage:
@@ -121,7 +121,7 @@ on drop:
     if {event.goldrush} is not true:
         if event-item is gold nugget named {@gold_nugget_title} with lore "", {@gold_nugget_lore_1} and {@gold_nugget_lore_2}:
             cancel event
-            send "%{-server.prefix.main}% {@cant_drop}" to player
+            send "%{-server.prefix::main}% {@cant_drop}" to player
             {@error_sound} at player for player
 
 every 18 seconds:

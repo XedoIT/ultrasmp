@@ -1,55 +1,534 @@
-# VERSIONE 1.0.2 
-# NOVITÀ v1.0.2: MODIFICA NOME DEL SISTEMA E DELLE VARIABILI
 #
 # PERMESSI
 #
 # et.admin.homes
-# et.admin.homeinfo # NON ANCORA USATO
+# et.admin.homeinfo
 # debug.commands
 #
+
+import:
+    java.io.File
+    java.io.FileWriter
+    java.net.URLEncoder
+    java.nio.charset.StandardCharsets
+    java.util.Arrays
+    org.bukkit.Bukkit
+    org.bukkit.Location
+    org.bukkit.configuration.file.YamlConfiguration
+
 options:
     prefix: &4[&6&lH&e&lO&6&lM&e&lE&6&lS&4]
-    
-    genre: {genre.%player%}
+    dir: plugins/EssentialTeleport/Homes
 
-every 5 seconds:
-    loop all players:
-        if loop-player's bed exists:
-            if {et.homes_name::%loop-player%::*} does not contain "letto":
-                set {et.homes_loc::%loop-player%::bed} to loop-player's bed location
-                add "letto" to {et.homes_name::%loop-player%::*}
-                add 1 to {et.homes::%loop-player%}
-                set {et.homes_whenset::%loop-player%::bed} to now
+# ---------------------- FUNZIONI DI SUPPORTO ----------------------
+
+# Chiave di una casa: minuscola e codificata (sicura per nomi di file e per gli indici delle variabili)
+function hKey(n: text) :: text:
+    set {_t} to {_n}.toLowerCase()
+    set {_t} to URLEncoder.encode({_t}, "UTF-8")
+    replace "*" in {_t} with "%%2A"
+    replace "." in {_t} with "%%2E"
+    return {_t}
+
+function hDir(u: text) :: object:
+    return new File("{@dir}/%{_u}%")
+
+function hFile(u: text, n: text) :: object:
+    return new File("{@dir}/%{_u}%/%hKey({_n})%.yml")
+
+# Rende un testo sicuro per YAML: lo lascia com'è se è "semplice", altrimenti lo mette tra apici
+function hYaml(s: text) :: text:
+    set {_res::*} to "true", "false", "yes", "no", "on", "off", "null", "y", "n"
+    if {_s} matches "^[A-Za-z_][A-Za-z0-9_-]*$":
+        if {_res::*} does not contain {_s}:
+            return {_s}
+    set {_t} to {_s}
+    replace "'" in {_t} with "''"
+    return "'%{_t}%'"
+
+# Nome valido: solo lettere, numeri, "-" e "_" (max 32 caratteri)
+function hValidName(s: commandsender, n: text) :: boolean:
+    if {_n} contains " ":
+        send "{@prefix} &cIl nome della casa non può contenere spazi! Riprova." to {_s}
+        return false
+    if {_n} does not match "^[A-Za-z0-9_-]+$":
+        send "{@prefix} &cIl nome della casa che hai inserito contiene caratteri non supportati. Riprova." to {_s}
+        send "{@prefix} &cPuoi usare soltanto lettere &nNON&c accentate, numeri, trattini e trattini bassi." to {_s}
+        return false
+    if length of {_n} > 32:
+        send "{@prefix} &cIl nome della casa non può contenere più di 32 caratteri! Riprova." to {_s}
+        return false
+    return true
+    
+# Numero con max 2 decimali e almeno ".0" (es. 15 -> "15.0")
+function hNum(n: number) :: text:
+    set {_r} to round({_n} * 100) / 100
+    set {_t} to "%{_r}%"
+    if {_t} does not contain ".":
+        return "%{_t}%.0"
+    return {_t}
+
+function hCoords(l: location) :: text:
+    set {_x} to {_l}.getX()
+    set {_y} to {_l}.getY()
+    set {_z} to {_l}.getZ()
+    set {_yaw} to {_l}.getYaw()
+    set {_pitch} to {_l}.getPitch()
+    return "%hNum({_x})%, %hNum({_y})%, %hNum({_z})% (%hNum({_yaw})% - %hNum({_pitch})%)"
+
+function hPutLoc(c: object, l: location):
+    {_c}.set("world", {_l}.getWorld().getName())
+    {_c}.set("coordinates", hCoords({_l}))
+
+# Posizione della casa (non impostata se il mondo non è caricato)
+function hGetLoc(c: object) :: object:
+    set {_wn} to {_c}.getString("world")
+    set {_cs} to {_c}.getString("coordinates")
+    if {_wn} is set:
+        if {_cs} is set:
+            set {_w} to Bukkit.getWorld({_wn})
+            if {_w} is set:
+                set {_t} to {_cs}
+                replace " (" in {_t} with ", "
+                replace ")" in {_t} with ""
+                set {_p::*} to {_t} split at ", "
+                set {_yp::*} to {_p::4} split at " - "
+                return new Location({_w}, ({_p::1} parsed as number), ({_p::2} parsed as number), ({_p::3} parsed as number), ({_yp::1} parsed as number), ({_yp::2} parsed as number))
+
+# Testo "XYZ: x / y / z (mondo)" ricavato dal file (funziona anche se il mondo non è caricato)
+function hPos(c: object) :: text:
+    set {_w} to {_c}.getString("world")
+    set {_t} to {_c}.getString("coordinates")
+    replace " (" in {_t} with ", "
+    replace ")" in {_t} with ""
+    set {_p::*} to {_t} split at ", "
+    set {_x} to floor({_p::1} parsed as number)
+    set {_y} to floor({_p::2} parsed as number)
+    set {_z} to floor({_p::3} parsed as number)
+    return "XYZ: %{_x}% / %{_y}% / %{_z}% (&7%{_w}%&e)"
+
+# Separa "uuid (nome)" in due chiavi: owner = uuid, ownername = nome
+function hNormOwner(c: object):
+    set {_o} to {_c}.getString("owner")
+    if {_o} is set:
+        set {_p::*} to {_o} split at " "
+        {_c}.set("owner", {_p::1})
+        if {_p::2} is set:
+            set {_n} to {_o}
+            replace "%{_p::1}% (" in {_n} with ""
+            replace ")" in {_n} with ""
+            if {_n} is not {_p::1}:
+                {_c}.set("ownername", {_n})
+
+# Legge il file di una casa (se non esiste restituisce una config vuota: {_c}.contains("name") è false)
+function hRead(u: text, n: text) :: object:
+    set {_f} to hFile({_u}, {_n})
+    set {_c} to YamlConfiguration.loadConfiguration({_f})
+    hNormOwner({_c})
+    return {_c}
+
+# Scrive il file della casa a mano e aggiorna le cache
+function hWrite(u: text, c: object):
+    set {_nm} to {_c}.getString("name")
+    set {_f} to hFile({_u}, {_nm})
+    {_f}.getParentFile().mkdirs()
+    set {_wo} to {_c}.getString("world")
+    set {_co} to {_c}.getString("coordinates")
+    set {_ow} to {_c}.getString("owner")
+    set {_on} to {_c}.getString("ownername")
+    set {_cr} to {_c}.getString("created")
+    set {_mn} to {_c}.getBoolean("main")
+    set {_fv} to {_c}.getBoolean("favorite")
+    set {_lu} to {_c}.getString("lastused")
+    set {_pm} to {-homemain::%{_u}%}
+    set {_ol} to {_ow}
+    if {_on} is set:
+        set {_ol} to "%{_ow}% (%{_on}%)"
+    set {_t} to "name: %hYaml({_nm})%%nl%world: %hYaml({_wo})%%nl%coordinates: %{_co}%%nl%%nl%owner: %{_ol}%%nl%created: %{_cr}%%nl%%nl%main: %{_mn}%%nl%favorite: %{_fv}%"
+    if {_lu} is set:
+        set {_t} to "%{_t}%%nl%lastused: %{_lu}%"
+    set {_w} to new FileWriter({_f}, StandardCharsets.UTF_8)
+    {_w}.write("%{_t}%%nl%")
+    {_w}.close()
+    set {_k} to hKey({_nm})
+    set {-homes::%{_u}%::%{_k}%} to {_nm}
+    if {_mn} is true:
+        set {-homemain::%{_u}%} to {_k}
+        # se prima era principale un'altra casa (es. il letto), le toglie il flag
+        if {_pm} is set:
+            if {_pm} is not {_k}:
+                set {_pn} to {-homes::%{_u}%::%{_pm}%}
+                if {_pn} is set:
+                    set {_pc} to hRead({_u}, {_pn})
+                    {_pc}.set("main", false)
+                    hWrite({_u}, {_pc})
+    else if {-homemain::%{_u}%} is {_k}:
+        delete {-homemain::%{_u}%}
+    add 1 to {-homegui.version}
+
+# Crea una casa. d = data già formattata, m = true se è la casa principale. Restituisce false se esiste già
+function hCreate(u: text, n: text, l: location, d: text, m: boolean) :: boolean:
+    if {_n} does not match "^[A-Za-z0-9_-]+$":
+        return false
+    set {_f} to hFile({_u}, {_n})
+    if {_f}.exists() is true:
+        return false
+    set {_c} to new YamlConfiguration()
+    {_c}.set("name", {_n})
+    hPutLoc({_c}, {_l})
+    {_c}.set("owner", {_u})
+    set {_op} to {_u} parsed as offlineplayer
+    set {_on} to {_op}.getName()
+    if {_on} is set:
+        {_c}.set("ownername", {_on})
+    {_c}.set("created", {_d})
+    set {_m2} to {_m}
+    if {_n} is "Letto":
+        if {-homemain::%{_u}%} is not set:
+            set {_m2} to true
+    {_c}.set("main", {_m2})
+    {_c}.set("favorite", false)
+    hWrite({_u}, {_c})
+    return true
+
+function hDelete(u: text, n: text):
+    set {_f} to hFile({_u}, {_n})
+    {_f}.delete()
+    set {_k} to hKey({_n})
+    delete {-homes::%{_u}%::%{_k}%}
+    if {-homemain::%{_u}%} is {_k}:
+        delete {-homemain::%{_u}%}
+    set {_d} to hDir({_u})
+    {_d}.delete()
+    hEnsureLetto({_u})
+    add 1 to {-homegui.version}
+
+# Rinomina: c = config già letta della vecchia casa. Scrive il nuovo file, poi elimina il vecchio (se la chiave cambia)
+function hRename(u: text, c: object, old: text, new: text):
+    set {_ko} to hKey({_old})
+    set {_kn} to hKey({_new})
+    if {_ko} is not {_kn}:
+        set {_f} to hFile({_u}, {_old})
+        {_f}.delete()
+        delete {-homes::%{_u}%::%{_ko}%}
+        if {-homemain::%{_u}%} is {_ko}:
+            delete {-homemain::%{_u}%}
+    {_c}.set("name", {_new})
+    hWrite({_u}, {_c})
+
+# Imposta una casa come principale (toglie il flag alla precedente)
+function hSetMain(u: text, n: text):
+    set {_mk} to {-homemain::%{_u}%}
+    if {_mk} is set:
+        set {_pn} to {-homes::%{_u}%::%{_mk}%}
+        set {_pc} to hRead({_u}, {_pn})
+        {_pc}.set("main", false)
+        hWrite({_u}, {_pc})
+    set {_c} to hRead({_u}, {_n})
+    {_c}.set("main", true)
+    hWrite({_u}, {_c})
+
+# Se il letto esiste e nessuna casa è principale, rende principale il letto
+function hEnsureLetto(u: text):
+    if {-homes::%{_u}%::Letto} is not set:
+        stop
+    if {-homemain::%{_u}%} is set:
+        stop
+    set {_c} to hRead({_u}, "Letto")
+    {_c}.set("main", true)
+    hWrite({_u}, {_c})
+
+# Aggiunge/toglie la casa dai preferiti. Restituisce true se ora è preferita
+function hToggleFav(u: text, n: text) :: boolean:
+    set {_c} to hRead({_u}, {_n})
+    set {_r} to true
+    if {_c}.getBoolean("favorite") is true:
+        set {_r} to false
+    {_c}.set("favorite", {_r})
+    hWrite({_u}, {_c})
+    return {_r}
+
+# Segna la casa come appena usata (c = config già letta della casa)
+function hMarkUsed(u: text, c: object):
+    set {_d} to now formatted as "dd/MM/yyyy, HH:mm:ss"
+    {_c}.set("lastused", {_d})
+    hWrite({_u}, {_c})
+
+# Teletrasporta il giocatore alla casa. Restituisce false se il mondo non è caricato
+function hGo(p: player, n: text) :: boolean:
+    set {_c} to hRead("%uuid of {_p}%", {_n})
+    set {_loc} to hGetLoc({_c})
+    if {_loc} is not set:
+        send "{@prefix} &cIl mondo di questa casa non è caricato!" to {_p}
+        return false
+    etTeleport({_p}, {_loc})
+    hMarkUsed("%uuid of {_p}%", {_c})
+    return true
+
+function hPortato(p: player) :: text:
+    if {genre.%{_p}%} is "%{-server.genre.female}%":
+        return "portata"
+    return "portato"
+
+# Elenca le case di un altro giocatore (per admin e console)
+function hListOther(s: commandsender, u: text, n: text):
+    set {_c} to size of {-homes::%{_u}%::*}
+    if {_c} = 0:
+        send "{@prefix} &6%{_n}% &cnon possiede case." to {_s}
+        stop
+    set {_names} to join {-homes::%{_u}%::*} with ", "
+    if {_c} = 1:
+        send "{@prefix} &c%{_n}% &6possiede &e%{_c}% &6casa: &f%{_names}%" to {_s}
+    else:
+        send "{@prefix} &c%{_n}% &6possiede &e%{_c}% &6case: &f%{_names}%" to {_s}
+
+# true se la posizione (mondo + X/Y/Z, a 2 decimali) coincide con quella salvata nella casa
+function hSamePos(c: object, l: location) :: boolean:
+    set {_w} to {_l}.getWorld().getName()
+    set {_ow} to {_c}.getString("world")
+    if {_w} is not {_ow}:
+        return false
+    set {_cs} to {_c}.getString("coordinates")
+    set {_p::*} to {_cs} split at " ("
+    set {_x} to {_l}.getX()
+    set {_y} to {_l}.getY()
+    set {_z} to {_l}.getZ()
+    set {_now} to "%hNum({_x})%, %hNum({_y})%, %hNum({_z})%"
+    if {_now} is {_p::1}:
+        return true
+    return false
+
+function hIsKnown(t: object) :: boolean:
+    if {_t}.isOnline() is true:
+        return true
+    if {_t}.hasPlayedBefore() is true:
+        return true
+    return false
+
+# Suggerimenti per il primo argomento di /homeinfo: i giocatori per chi ha il permesso, altrimenti le proprie case
+function hInfoNames(s: commandsender) :: objects:
+    if {_s} has permission "et.admin.homeinfo":
+        loop {players::*}:
+            add "%loop-value%" to {_l::*}
+    else if {_s} is a player:
+        loop {-homes::%uuid of {_s}%::*}:
+            add "%loop-value%" to {_l::*}
+    return {_l::*}
+
+# Suggerimenti per il secondo argomento di /homeinfo: le case del giocatore scritto nel primo
+# (solo per chi ha il permesso, oppure se il giocatore è chi sta scrivendo)
+function hHomesOf(s: commandsender, n: text) :: objects:
+    set {_t} to {_n} parsed as offlineplayer
+    if {_t} is set:
+        set {_tu} to "%uuid of {_t}%"
+        set {_ok} to false
+        if {_s} has permission "et.admin.homeinfo":
+            set {_ok} to true
+        else if {_s} is a player:
+            if {_tu} is "%uuid of {_s}%":
+                set {_ok} to true
+        if {_ok} is true:
+            loop {-homes::%{_tu}%::*}:
+                add "%loop-value%" to {_l::*}
+    return {_l::*}
+
+# Mostra le informazioni di una casa. own = true se chi scrive guarda le proprie case
+function hInfo(s: commandsender, u: text, pn: text, home: text, own: boolean):
+    set {_k} to hKey({_home})
+    if {-homes::%{_u}%::%{_k}%} is not set:
+        if {_home} is "Letto":
+            if {_own} is true:
+                send "{@prefix} &cNon hai ancora un letto!" to {_s}
+            else:
+                send "{@prefix} &6%{_pn}% &cnon ha ancora un letto!" to {_s}
         else:
-            if {et.homes_name::%loop-player%::*} contains "letto":
-                delete {et.homes_loc::%loop-player%::bed}
-                remove "letto" from {et.homes_name::%loop-player%::*}
-                subtract 1 from {et.homes::%loop-player%}
-                delete {et.homes_whenset::%loop-player%::bed}
+            if {_own} is true:
+                send "{@prefix} &cNon possiedi una casa con quel nome!" to {_s}
+            else:
+                send "{@prefix} &6%{_pn}% &cnon possiede una casa con quel nome!" to {_s}
+        stop
+    set {_name} to {-homes::%{_u}%::%{_k}%}
+    set {_c} to hRead({_u}, {_name})
+    set {_cr} to {_c}.getString("created")
+    set {_label} to {_name}
+    set {_main} to false
+    if {-homemain::%{_u}%} is {_k}:
+        set {_main} to true
+    if {_k} is "Letto":
+        set {_label} to "%{_name}% (&7AUTOMATICA&c)"
+    send "&6----------- &c&lINFO CASA &6-----------" to {_s}
+    if {_own} is false:
+        send " &fProprietario: &6%{_pn}%" to {_s}
+    send " &fNome: &c%{_label}%" to {_s}
+    send " &fPosizione: &e%hPos({_c})%" to {_s}
+    send " &fData creazione: &3%{_cr}%" to {_s}
+    set {_lu} to {_c}.getString("lastused")
+    if {_lu} is not set:
+        set {_lu} to "Mai"
+    send " &fUltimo utilizzo: &3%{_lu}%" to {_s}
+    if {_main} is true:
+        send " &fPrincipale: &aSì" to {_s}
+    else:
+        send " &fPrincipale: &cNo" to {_s}
+    send "&6---------------------------------" to {_s}
+
+# Ricostruisce le cache leggendo i file. Restituisce il numero di case caricate
+function hCacheLoad() :: number:
+    delete {-homes::*}
+    delete {-homemain::*}
+    set {_n} to 0
+    set {_d} to new File("{@dir}")
+    if {_d}.exists() is true:
+        set {_dl} to Arrays.asList({_d}.listFiles())
+        if {_dl}.size() > 0:
+            loop integers from 0 to {_dl}.size() - 1:
+                set {_pd} to {_dl}.get(loop-value)
+                if {_pd}.isDirectory() is true:
+                    set {_u} to {_pd}.getName()
+                    set {_fl} to Arrays.asList({_pd}.listFiles())
+                    if {_fl}.size() > 0:
+                        loop integers from 0 to {_fl}.size() - 1:
+                            set {_c} to YamlConfiguration.loadConfiguration({_fl}.get(loop-value-2))
+                            set {_nm} to {_c}.getString("name")
+                            if {_nm} is set:
+                                set {_k} to hKey({_nm})
+                                set {-homes::%{_u}%::%{_k}%} to {_nm}
+                                if {_c}.getBoolean("main") is true:
+                                    set {-homemain::%{_u}%} to {_k}
+                    hEnsureLetto({_u})
+                    add 1 to {_n}
+    add 1 to {-homegui.version}
+    return {_n}
+
+# Elimina una cartella con tutti i file al suo interno
+function hDeleteDir(d: object):
+    if {_d}.exists() is true:
+        if {_d}.isDirectory() is true:
+            set {_fl} to Arrays.asList({_d}.listFiles())
+            if {_fl}.size() > 0:
+                loop integers from 0 to {_fl}.size() - 1:
+                    set {_f} to {_fl}.get(loop-value)
+                    {_f}.delete()
+        {_d}.delete()
+
+# Se il giocatore ha cambiato nome, aggiorna il nome scritto nelle sue case
+function hSyncOwner(p: player):
+    set {_u} to "%uuid of {_p}%"
+    set {_nm} to {_p}.getName()
+    loop {-homes::%{_u}%::*}:
+        set {_c} to hRead({_u}, loop-value)
+        set {_old} to {_c}.getString("ownername")
+        set {_chg} to true
+        if {_old} is set:
+            if {_nm}.equals({_old}) is true:
+                set {_chg} to false
+        if {_chg} is true:
+            {_c}.set("ownername", {_nm})
+            hWrite({_u}, {_c})
+    hEnsureLetto({_u})
+
+# MIGRAZIONE di un giocatore dalle vecchie variabili {et.homes_*}. Gli spazi nei nomi diventano "_". Restituisce il numero di case migrate
+function hMigrate(s: commandsender, u: text) :: number:
+    set {_n} to 0
+    set {_mn} to {et.homes_main_name.%{_u}%}
+    if {_mn} is set:
+        replace " " in {_mn} with "_"
+    loop {et.homes_name::%{_u}%::*}:
+        set {_h} to loop-value
+        set {_nn} to {_h}
+        replace " " in {_nn} with "_"
+        set {_loc} to {et.homes_loc::%{_u}%::%{_h}%}
+        set {_when} to {et.homes_whenset::%{_u}%::%{_h}%}
+        if {_h} is "letto":
+            set {_loc} to {et.homes_loc::%{_u}%::bed}
+            set {_when} to {et.homes_whenset::%{_u}%::bed}
+        if {_when} is not set:
+            set {_when} to now
+        set {_date} to {_when} formatted as "dd/MM/yyyy, HH:mm"
+        set {_main} to false
+        if {_mn} is set:
+            if {_nn} is {_mn}:
+                set {_main} to true
+        set {_ok} to false
+        if {_loc} is set:
+            if world of {_loc} is set:
+                set {_ok} to hCreate({_u}, {_nn}, {_loc}, {_date}, {_main})
+        if {_ok} is true:
+            add 1 to {_n}
+            if {_nn} is not {_h}:
+                send "&e&l[Debug] &fRinominata: &c%{_h}% &fin &c%{_nn}%&f." to {_s}
+        else:
+            send "&e&l[Debug] &fSaltata (variabili): &c%{_h}% &f(nome o posizione non validi, oppure già presente)." to {_s}
+    return {_n}
+
+on load:
+    set {_n} to hCacheLoad()
+
+on join:
+    hSyncOwner(player)
+
+# ---------------------- LETTO (CASA AUTOMATICA) ----------------------
+
+every 3 seconds:
+    loop all players:
+        set {_p} to loop-player
+        set {_u} to "%uuid of {_p}%"
+        if loop-player's bed exists:
+            if {-homes::%{_u}%::Letto} is not set:
+                set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
+                set {_ok} to hCreate({_u}, "Letto", loop-player's bed location, {_date}, false)
+        else:
+            if {-homes::%{_u}%::Letto} is set:
+                hDelete({_u}, "Letto")
 
 on bed leave:
-    if player's bed location is not {et.homes_loc::%player%::bed}:
-        set {et.homes_loc::%player%::bed} to player's bed location
+    if player's bed exists:
+        set {_u} to "%uuid of player%"
+        set {_bl} to player's bed location
+        if {-homes::%{_u}%::Letto} is not set:
+            set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
+            set {_ok} to hCreate({_u}, "Letto", {_bl}, {_date}, false)
+        else:
+            set {_c} to hRead({_u}, "Letto")
+            set {_oc} to {_c}.getString("coordinates")
+            set {_ow} to {_c}.getString("world")
+            set {_nc} to hCoords({_bl})
+            set {_nw} to {_bl}.getWorld().getName()
+            set {_chg} to false
+            if {_nc} is not {_oc}:
+                set {_chg} to true
+            if {_nw} is not {_ow}:
+                set {_chg} to true
+            if {_chg} is true:
+                hPutLoc({_c}, {_bl})
+                hWrite({_u}, {_c})
+
+# ---------------------- COMANDI ----------------------
 
 command /sethome <home: text>:
     usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/sethome <&ecasa&6>&c.
     description: Crea una casa alla tua posizione.
     executable by: player
     trigger:
-        if {_home} is not "letto":
-            if {et.homes_name::%player%::*} does not contain {_home}:
-                set {et.homes_loc::%player%::%{_home}%} to player's location
-                add {_home} to {et.homes_name::%player%::*}
-                add 1 to {et.homes::%player%}
-                set {et.homes_whenset::%player%::%{_home}%} to now
-                send "{@prefix} &cHai creato la casa &6%{_home}%&c!"
+        set {_u} to "%uuid of player%"
+        if hValidName(sender, {_home}) is false:
+            stop
+        set {_k} to hKey({_home})
+        if {_home} is not "Letto":
+            if {-homes::%{_u}%::%{_k}%} is not set:
+                set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
+                set {_ok} to hCreate({_u}, {_home}, player's location, {_date}, false)
+                if {_ok} is true:
+                    send "{@prefix} &cHai creato la casa &6%{_home}%&c!"
+                else:
+                    send "{@prefix} &cNon è stato possibile creare la casa. Riprova."
                 stop
             else:
                 send "{@prefix} &cHai già una casa con quel nome!"
                 stop
         else:
-            if {et.homes_name::%player%::*} does not contain {_home}:
-                send "{@prefix} &cNon puoi usare il nome ""&6bed&c"" dato che verrà utilizzato non appena imposterai il tuo spawn su un letto!"
+            if {-homes::%{_u}%::Letto} is not set:
+                send "{@prefix} &cNon puoi usare il nome ""&6%{_home}%&c"": verrà utilizzato non appena imposterai il tuo spawn su un letto!"
                 stop
             else:
                 send "{@prefix} &cHai già una casa con quel nome!"
@@ -60,18 +539,15 @@ command /delhome <home: text>:
     description: Elimina una delle tue case.
     executable by: player
     suggestions:
-        set the suggestions for the text argument to {et.homes_name::%player%::*}
+        set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
-        if {_home} is not "letto":
-            if {et.homes_name::%player%::*} contains {_home}:
-                delete {et.homes_loc::%player%::%{_home}%}
-                remove {_home} from {et.homes_name::%player%::*}
-                subtract 1 from {et.homes::%player%}
-                delete {et.homes_whenset::%player%::%{_home}%}
-                if {_home} is {et.homes_main_name.%player%}:
-                    delete {et.homes_main_name.%player%}
-                    delete {et.homes_main_loc.%player%}
-                send "{@prefix} &cHai eliminato la casa &6%{_home}%&c."
+        set {_u} to "%uuid of player%"
+        set {_k} to hKey({_home})
+        if {_home} is not "Letto":
+            if {-homes::%{_u}%::%{_k}%} is set:
+                set {_name} to {-homes::%{_u}%::%{_k}%}
+                hDelete({_u}, {_name})
+                send "{@prefix} &cHai eliminato la casa &6%{_name}%&c."
                 stop
             else:
                 send "{@prefix} &cNon possiedi una casa con quel nome!"
@@ -85,28 +561,24 @@ command /home [<home: text>]:
     description: Vai in una delle tue case.
     executable by: player
     suggestions:
-        set the suggestions for the text argument to {et.homes_name::%player%::*}
+        set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
+        set {_u} to "%uuid of player%"
         if {_home} is not set:
-            if {et.homes::%player%} > 0:
-                if {et.homes_main_loc.%player%} is set:
-                    etTeleport(player, {et.homes_main_loc.%player%})
-                    set {_genre} to {@genre}
-                    if {_genre} is "%{-server.genre.female}%":
-                        send "{@prefix} &6Ti ho portata alla tua casa principale &c%{et.homes_main_name.%player%}%&6."
-                        stop
-                    else:
-                        send "{@prefix} &6Ti ho portato alla tua casa principale &c%{et.homes_main_name.%player%}%&6."
-                        stop
-                else if {et.homes_loc::%player%::bed} is set:
-                    etTeleport(player, {et.homes_loc::%player%::bed})
-                    set {_genre} to {@genre}
-                    if {_genre} is "%{-server.genre.female}%":
-                        send "{@prefix} &6Ti ho portata al tuo letto."
-                        stop
-                    else:
-                        send "{@prefix} &6Ti ho portato al tuo letto."
-                        stop
+            if size of {-homes::%{_u}%::*} > 0:
+                set {_mk} to {-homemain::%{_u}%}
+                if {_mk} is set:
+                    set {_mname} to {-homes::%{_u}%::%{_mk}%}
+                    if hGo(player, {_mname}) is true:
+                        if {_mname} is "Letto":
+                            send "{@prefix} &6Ti ho %hPortato(player)% al tuo letto."
+                        else:
+                            send "{@prefix} &6Ti ho %hPortato(player)% alla tua casa principale &c%{_mname}%&6."
+                    stop
+                else if {-homes::%{_u}%::Letto} is set:
+                    if hGo(player, "Letto") is true:
+                        send "{@prefix} &6Ti ho %hPortato(player)% al tuo letto."
+                    stop
                 else:
                     send "{@prefix} &cSpecifica il nome di una casa!"
                     stop
@@ -114,29 +586,21 @@ command /home [<home: text>]:
                 send formatted "{@prefix} &cNon possiedi case. Creane una con <click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&ecasa&6>&c."
                 stop
         else:
-            if {_home} is not "letto":
-                if {et.homes_name::%player%::*} contains {_home}:
-                    etTeleport(player, {et.homes_loc::%player%::%{_home}%})
-                    set {_genre} to {@genre}
-                    if {_genre} is "%{-server.genre.female}%":
-                        send "{@prefix} &6Ti ho portata alla casa &c%{_home}%&6."
-                        stop
-                    else:
-                        send "{@prefix} &6Ti ho portato alla casa &c%{_home}%&6."
-                        stop
+            set {_k} to hKey({_home})
+            if {_home} is not "Letto":
+                if {-homes::%{_u}%::%{_k}%} is set:
+                    set {_name} to {-homes::%{_u}%::%{_k}%}
+                    if hGo(player, {_name}) is true:
+                        send "{@prefix} &6Ti ho %hPortato(player)% alla casa &c%{_name}%&6."
+                    stop
                 else:
                     send "{@prefix} &cNon possiedi una casa con quel nome!"
                     stop
             else:
-                if {et.homes_loc::%player%::bed} is set:
-                    etTeleport(player, {et.homes_loc::%player%::bed})
-                    set {_genre} to {@genre}
-                    if {_genre} is "%{-server.genre.female}%":
-                        send "{@prefix} &6Ti ho portata al tuo letto."
-                        stop
-                    else:
-                        send "{@prefix} &6Ti ho portato al tuo letto."
-                        stop
+                if {-homes::%{_u}%::Letto} is set:
+                    if hGo(player, "Letto") is true:
+                        send "{@prefix} &6Ti ho %hPortato(player)% al tuo letto."
+                    stop
                 else:
                     send "{@prefix} &cNon hai ancora un letto!"
                     stop
@@ -146,18 +610,21 @@ command /movehome <home: text>:
     description: Sposta una delle tue case alla tua posizione.
     executable by: player
     suggestions:
-        set the suggestions for the text argument to {et.homes_name::%player%::*}
+        set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
-        if {_home} is not "letto":
-            if {et.homes_name::%player%::*} contains {_home}:
-                if player's location is {et.homes_loc::%player%::%{_home}%}:
+        set {_u} to "%uuid of player%"
+        set {_k} to hKey({_home})
+        if {_home} is not "Letto":
+            if {-homes::%{_u}%::%{_k}%} is set:
+                set {_name} to {-homes::%{_u}%::%{_k}%}
+                set {_c} to hRead({_u}, {_name})
+                if hSamePos({_c}, player's location) is true:
                     send "{@prefix} &cLa tua posizione coincide con quella della casa che stai cercando di spostare!"
-                else:
-                    set {et.homes_loc::%player%::%{_home}%} to player's location
-                    if {_home} is {et.homes_main_name.%player%}:
-                        set {et.homes_main_loc.%player%} to player's location
-                    send "{@prefix} &cLa casa &6%{_home}% &cè stata spostata alla tua posizione."
                     stop
+                hPutLoc({_c}, player's location)
+                hWrite({_u}, {_c})
+                send "{@prefix} &cLa casa &6%{_name}% &cè stata spostata alla tua posizione."
+                stop
             else:
                 send "{@prefix} &cNon possiedi una casa con quel nome!"
                 stop
@@ -165,29 +632,69 @@ command /movehome <home: text>:
             send "{@prefix} &cNon puoi spostare la posizione del tuo letto!"
             stop
 
+command /renhome <home: text> <newname: text>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/renhome <&ecasa&6> <&enuovo nome&6>&c.
+    description: Rinomina una delle tue case.
+    executable by: player
+    suggestions:
+        set arg-1's suggestions to {-homes::%player%::*}
+    trigger:
+        set {_u} to "%uuid of player%"
+        if hValidName(sender, {_newname}) is false:
+            stop
+        set {_k} to hKey({_home})
+        if {_home} is "Letto":
+            send "{@prefix} &cNon puoi rinominare la posizione del tuo letto!"
+            stop
+        if {-homes::%{_u}%::%{_k}%} is not set:
+            send "{@prefix} &cNon possiedi una casa con quel nome!"
+            stop
+        set {_old} to {-homes::%{_u}%::%{_k}%}
+        if {_newname}.equals({_old}) is true:
+            send "{@prefix} &cInserisci un nome diverso da quello della casa che vuoi rinominare!"
+            stop
+        set {_kn} to hKey({_newname})
+        if {_kn} is "Letto":
+            if {-homes::%{_u}%::Letto} is set:
+                send "{@prefix} &cHai già una casa con quel nome!"
+            else:
+                send "{@prefix} &cNon puoi usare il nome ""&6%{_home}%&c"": verrà utilizzato non appena imposterai il tuo spawn su un letto!"
+            stop
+        if {_kn} is not {_k}:
+            if {-homes::%{_u}%::%{_kn}%} is set:
+                send "{@prefix} &cHai già una casa con quel nome!"
+                stop
+        set {_c} to hRead({_u}, {_old})
+        hRename({_u}, {_c}, {_old}, {_newname})
+        send "{@prefix} &cHai rinominato la casa &6%{_old}% &cin &6%{_newname}%&c."
+
 command /setmainhome <home: text>:
     usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/setmainhome <&ecasa&6>&c.
     description: Imposta come principale una delle tue case.
     executable by: player
     suggestions:
-        set the suggestions for the text argument to {et.homes_name::%player%::*}
+        set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
-        if {_home} is not "letto":
-            if {et.homes_name::%player%::*} contains {_home}:
-                if {_home} is not {et.homes_main_name.%player%}:
-                    set {et.homes_main_name.%player%} to {_home}
-                    set {et.homes_main_loc.%player%} to {et.homes_loc::%player%::%{_home}%}
-                    send "{@prefix} &6Hai impostato come principale la casa &c%{_home}%&6."
-                    stop
-                else:
-                    send "{@prefix} &cLa casa &6%{_home}% &cè già la tua casa principale!"
-                    stop
+        set {_u} to "%uuid of player%"
+        set {_k} to hKey({_home})
+        if {-homes::%{_u}%::%{_k}%} is not set:
+            if {_k} is "Letto":
+                send "{@prefix} &cNon hai ancora un letto!"
             else:
                 send "{@prefix} &cNon possiedi una casa con quel nome!"
-                stop
-        else:
-            send "{@prefix} &cNon puoi impostare il tuo letto come casa principale!"
             stop
+        set {_name} to {-homes::%{_u}%::%{_k}%}
+        if {-homemain::%{_u}%} is {_k}:
+            if {_k} is "Letto":
+                send "{@prefix} &cIl tuo letto è già la tua casa principale!"
+            else:
+                send "{@prefix} &cLa casa &6%{_name}% &cè già la tua casa principale!"
+            stop
+        hSetMain({_u}, {_name})
+        if {_k} is "Letto":
+            send "{@prefix} &6Hai impostato come principale il tuo &cletto&6."
+        else:
+            send "{@prefix} &6Hai impostato come principale la casa &c%{_name}%&6."
 
 command /homes [<target: offline player>]:
     usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/homes&c.
@@ -200,109 +707,68 @@ command /homes [<target: offline player>]:
             set the suggestions for the offline player argument to ""
     trigger:
         if sender is player:
-            if {et.homes::%player%} is not set:
-                set {et.homes::%player%} to 0
-            if {_target} is not set:
-                if {et.homes::%player%} = 0:
-                    send formatted "{@prefix} &cNon possiedi case. Creane una con <click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&ecasa&6>&c."
-                    stop
-                set {_names} to join {et.homes_name::%player%::*} with ", "
-                if {et.homes::%player%} = 1:
-                    send "{@prefix} &6Possiedi &e%{et.homes::%player%}% &6casa: &f%{_names}%"
-                    stop
-                if {et.homes::%player%} > 1:
-                    send "{@prefix} &6Possiedi &e%{et.homes::%player%}% &6case: &f%{_names}%"
-                    stop
-            else:
+            set {_u} to "%uuid of player%"
+            if {_target} is set:
                 if player has permission "et.admin.homes":
-                    if {et.homes::%{_target}%} is set:
-                        if {_target} is not player:
-                            if {et.homes::%{_target}%} = 0:
-                                send "{@prefix} &6%{_target}% &cnon possiede case."
-                                stop
-                            set {_names} to join {et.homes_name::%{_target}%::*} with ", "
-                            if {et.homes::%{_target}%} = 1:
-                                send "{@prefix} &c%{_target}% &6possiede &e%{et.homes::%{_target}%}% &6casa: &f%{_names}%"
-                                stop
-                            if {et.homes::%{_target}%} > 1:
-                                send "{@prefix} &c%{_target}% &6possiede &e%{et.homes::%{_target}%}% &6case: &f%{_names}%"
-                                stop
-                        else:
-                            execute player command "/homes"
-                            stop
-                    else:
-                        send "{@prefix} &6%{_target}% &cnon possiede case."
+                    if {_target} is player:
+                        execute player command "/homes"
                         stop
+                    hListOther(sender, "%uuid of {_target}%", "%{_target}%")
+                    stop
+            set {_count} to size of {-homes::%{_u}%::*}
+            if {_count} = 0:
+                if {_target} is not set:
+                    send formatted "{@prefix} &cNon possiedi case. Creane una con <click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&ecasa&6>&c."
                 else:
-                    if {et.homes::%player%} = 0:
-                        send "{@prefix} &cNon possiedi case. Creane una con &6/sethome <&ecasa&6>&c."
-                        stop
-                    set {_names} to join {et.homes_name::%player%::*} with ", "
-                    if {et.homes::%player%} = 1:
-                        send "{@prefix} &6Possiedi &e%{et.homes::%player%}% &6casa: &f%{_names}%"
-                        stop
-                    if {et.homes::%player%} > 1:
-                        send "{@prefix} &6Possiedi &e%{et.homes::%player%}% &6case: &f%{_names}%"
-                        stop
+                    send "{@prefix} &cNon possiedi case. Creane una con &6/sethome <&ecasa&6>&c."
+                stop
+            set {_names} to join {-homes::%{_u}%::*} with ", "
+            if {_count} = 1:
+                send "{@prefix} &6Possiedi &e%{_count}% &6casa: &f%{_names}%"
+                stop
+            if {_count} > 1:
+                send "{@prefix} &6Possiedi &e%{_count}% &6case: &f%{_names}%"
+                stop
         else:
             if {_target} is not set:
                 send "{@prefix} &cSpecifica il nome di un giocatore!"
                 stop
             else:
-                if {et.homes::%{_target}%} is set:
-                    if {et.homes::%{_target}%} = 0:
-                        send "{@prefix} &6%{_target}% &cnon possiede case."
-                        stop
-                    set {_names} to join {et.homes_name::%{_target}%::*} with ", "
-                    if {et.homes::%{_target}%} = 1:
-                        send "{@prefix} &c%{_target}% &6possiede &e%{et.homes::%{_target}%}% &6casa: &f%{_names}%"
-                        stop
-                    if {et.homes::%{_target}%} > 1:
-                        send "{@prefix} &c%{_target}% &6possiede &e%{et.homes::%{_target}%}% &6case: &f%{_names}%"
-                        stop
-                else:
-                    send "{@prefix} &6%{_target}% &cnon possiede case."
-                    stop
+                hListOther(sender, "%uuid of {_target}%", "%{_target}%")
+                stop
 
-command /homeinfo <home: text>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/homeinfo <&ecasa&6>&c.
+command /homeinfo <first: text> [<second: text>]:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/homeinfo [&egiocatore&6] <&ecasa&6>&c.
     description: Mostra le informazioni di una o più case.
-    executable by: player
+    executable by: player and console
     suggestions:
-        set the suggestions for the text argument to {et.homes_name::%player%::*}
+        set arg-1's suggestions to hInfoNames(sender)
+        set arg-2's suggestions to hHomesOf(sender, arg-1)
     trigger:
-        if {_home} is not "letto":
-            if {et.homes_name::%player%::*} contains {_home}:
-                set {_loc} to {et.homes_loc::%player%::%{_home}%}
-                send "&6----------- &c&lINFO CASA &6-----------"
-                send " &fNome: &c%{_home}%"
-                send " &fPosizione: &eXYZ: %floor(x-coordinate of {_loc})% / %floor(y-coordinate of {_loc})% / %floor(z-coordinate of {_loc})% (&7%world of {_loc}%&e)"
-                send " &fData creazione: &3%{et.homes_whenset::%player%::%{_home}%}%"
-                if {_home} is {et.homes_main_name.%player%}:
-                    send " &fPrincipale: &aSì"
-                else:
-                    send " &fPrincipale: &cNo"
-                send "&6---------------------------------"
+        if {_second} is not set:
+            if sender is a player:
+                hInfo(sender, "%uuid of player%", "%player%", {_first}, true)
                 stop
-            else:
-                send "{@prefix} &cNon possiedi una casa con quel nome!"
+            send "{@prefix} &cComando incompleto."
+            send "{@prefix} &cUtilizza &6/homeinfo <&egiocatore&6> <&ecasa&6>&c."
+            stop
+        set {_t} to {_first} parsed as offlineplayer
+        if {_t} is not set:
+            send "{@prefix} &cNon conosco nessun giocatore con quel nome!"
+            stop
+        if hIsKnown({_t}) is false:
+            send "{@prefix} &cNon conosco nessun giocatore con quel nome!"
+            stop
+        set {_tn} to {_t}.getName()
+        set {_tu} to "%uuid of {_t}%"
+        if sender is a player:
+            if {_tu} is "%uuid of player%":
+                hInfo(sender, {_tu}, {_tn}, {_second}, true)
                 stop
-        else:
-            if player's bed exists:
-                set {_loc} to player's bed location
-                send "&6----------- &c&lINFO CASA &6-----------"
-                send " &fNome: &c%{_home}% (&7AUTOMATICA&c)"
-                send " &fPosizione: &eXYZ: %floor(x-coordinate of {_loc})% / %floor(y-coordinate of {_loc})% / %floor(z-coordinate of {_loc})% (&7%world of {_loc}%&e)"
-                send " &fData creazione: &3%{et.homes_whenset::%player%::bed}%"
-                if {et.homes_main_name.%player%} is not set:
-                    send " &fPrincipale: &aSì"
-                else:
-                    send " &fPrincipale: &cNo"
-                send "&6---------------------------------"
+            if player does not have permission "et.admin.homeinfo":
+                send "{@prefix} &cSoltanto il giocatore a cui appartiene questa casa può visualizzarne le informazioni!"
                 stop
-            else:
-                send "{@prefix} &cNon hai ancora un letto!"
-                stop
+        hInfo(sender, {_tu}, {_tn}, {_second}, false)
 
 command /homehelp:
     usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/homehelp&c.
@@ -315,10 +781,14 @@ command /homehelp:
             send " &f- &6/sethome <&ecasa&6> &f- &7Crea una casa."
             send " &f- &6/delhome <&ecasa&6> &f- &7Elimina una casa."
             send " &f- &6/movehome <&ecasa&6> &f- &7Sposta una casa alla tua posizione."
+            send " &f- &6/renhome <&ecasa&6> <&enuovo_nome&6> &f- &7Rinomina una casa."
             send " &f- &6/setmainhome <&ecasa&6> &f- &7Imposta come principale una delle tue case."
             send " &f- &6/home <&ecasa&6> &f- &7Vai in una delle tue case."
             send " &f- &6/homes &f- &7Mostra tutte le tue case."
-            send " &f- &6/homeinfo <&ecasa&6> &f- &7Mostra le informazioni di una casa."
+            if sender has permission "et.admin.homeinfo":
+                send " &f- &6/homeinfo [&egiocatore&6] <&ecasa&6> &f- &7Mostra le informazioni di una tua casa o di quella di un altro giocatore."
+            else:
+                send " &f- &6/homeinfo <&ecasa&6> &f- &7Mostra le informazioni di una casa."
             send " &f- &6/homehelp &f- &7Mostra questa lista."
             send ""
             stop
@@ -326,7 +796,7 @@ command /homehelp:
             send ""
             send "&cLISTA COMANDI PER LE CASE"
             send " &f- &6/homes <&egiocatore&6> &f- &7Mostra tutte le case di un giocatore."
-            #send " &f- &6/homeinfo <&ecasa&6> &f- &7Mostra le informazioni di una casa."
+            send " &f- &6/homeinfo <&egiocatore&6> <&ecasa&6> &f- &7Mostra le informazioni di una casa di un giocatore."
             send " &f- &6/homehelp &f- &7Mostra questa lista."
             send ""
             stop
@@ -351,27 +821,57 @@ function etTeleport(p: player, l: location):
             add loop-value to passengers of {_p}
 
 
-# ZONA DEBUG
+# ---------------------- ZONA DEBUG ----------------------
+
+command /reloadhomes:
+    permission: debug.commands
+    trigger:
+        set {_n} to hCacheLoad()
+        send "&e&l[Debug] &fCache delle case ricaricata: &e%{_n}% &fcase."
+
+# Senza parametro elimina le case di tutti i giocatori, altrimenti solo quelle del giocatore indicato
 command /resetallhomes [<target: offline player>]:
     permission: debug.commands
     suggestions:
         set the suggestions for the offline player argument to {players::*}
     trigger:
         if {_target} is not set:
-            delete {et.homes_loc::%player%::*}
-            delete {et.homes_name::%player%::*}
-            delete {et.homes_whenset::%player%::*}
-            delete {et.homes_main_loc.%player%}
-            delete {et.homes_main_name.%player%}
-            set {et.homes::%player%} to 0
-            send "&e&l[Debug] &fTutte le tue case e i relativi dati sono stati eliminati."
+            set {_d} to new File("{@dir}")
+            if {_d}.exists() is true:
+                set {_pl} to Arrays.asList({_d}.listFiles())
+                if {_pl}.size() > 0:
+                    loop integers from 0 to {_pl}.size() - 1:
+                        set {_pd} to {_pl}.get(loop-value)
+                        hDeleteDir({_pd})
+            delete {-homes::*}
+            delete {-homemain::*}
+            send "&e&l[Debug] &fTutte le case di tutti i giocatori sono state eliminate."
             stop
         else:
-            delete {et.homes_loc::%{_target}%::*}
-            delete {et.homes_name::%{_target}%::*}
-            delete {et.homes_whenset::%{_target}%::*}
-            delete {et.homes_main_loc.%{_target}%}
-            delete {et.homes_main_name.%{_target}%}
-            set {et.homes::%{_target}%} to 0
+            set {_u} to "%uuid of {_target}%"
+            set {_pd} to hDir({_u})
+            hDeleteDir({_pd})
+            delete {-homes::%{_u}%::*}
+            delete {-homemain::%{_u}%}
             send "&e&l[Debug] &fTutte le case e i relativi dati di %{_target}% sono stati eliminati."
             stop
+
+# MIGRAZIONE: importa dalle vecchie variabili {et.homes_*} (tutti i giocatori, oppure solo quello indicato)
+command /migratehomes [<target: offline player>]:
+    permission: debug.commands
+    suggestions:
+        set the suggestions for the offline player argument to {players::*}
+    trigger:
+        set {_t} to 0
+        set {_p} to 0
+        if {_target} is set:
+            set {_r} to hMigrate(sender, "%uuid of {_target}%")
+            add {_r} to {_t}
+            add 1 to {_p}
+        else:
+            loop {et.homes::*}:
+                set {_r} to hMigrate(sender, loop-index)
+                if {_r} > 0:
+                    add {_r} to {_t}
+                    add 1 to {_p}
+        send "&e&l[Debug] &fMigrate &e%{_t}% &fcase di &e%{_p}% &fgiocatori in {@dir}."

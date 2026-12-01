@@ -16,13 +16,13 @@ options:
     permission: debug.commands
 
 # ERRORE UTILIZZO CONSOLE PREDEFINITO (da ignorare se in uno script è richiesta una funzionalità particolare, i.e. GamemodeCommands.sk)
-    send "%{-server.prefix.main}% &cSolo i giocatori possono eseguire questo comando."
+    send "%{-server.prefix::main}% &cSolo i giocatori possono eseguire questo comando."
 
 # GIOCATORE OFFLINE
-    send "%{-server.prefix.main}% &6%player% &cè offline."
+    send "%{-server.prefix::main}% &6%player% &cè offline."
 
 # NESSUN PARAMETRO AGGIUNTIVO
-    send "%{-server.prefix.main}% &cQuesto comando non richiede parametri aggiuntivi."
+    send "%{-server.prefix::main}% &cQuesto comando non richiede parametri aggiuntivi."
 
 # SEPARATORI CATEGORIE/SEZIONE
     # [nome categoria/sezione]
@@ -37,6 +37,6 @@ options:
 
 # SISTEMA IMPEDIMENTO AVVIO SCRIPT
 on load:
-    send "%{-server.prefix.main}% &c&lÈ stato rilevato che lo script &6%script% &c&lè stato abilitato."
-    send "%{-server.prefix.main}% &cDisattivazione in corso..."
+    send "%{-server.prefix::main}% &c&lÈ stato rilevato che lo script &6%script% &c&lè stato abilitato."
+    send "%{-server.prefix::main}% &cDisattivazione in corso..."
     execute console command "/skript disable %script%"

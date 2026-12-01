@@ -182,9 +182,9 @@ command /fama:
         executable by: player and console
         trigger:
             set {_pos} to 0
-            send "&7&m----------------------------------------------"
-            send "                  &e&lTOP 5 FAMA"
-            send " "
+            send ""
+            send "&e&lTOP 5 FAMA"
+            send ""
             while {_pos} < 5:
                 delete {_max}
                 delete {_index}
@@ -220,7 +220,7 @@ command /fama:
                         send " <##cd7f32>&l%{_pos}%. &a%{_player}% <##cd7f32>&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
                     else:
                         send " &f%{_pos}%. &a%{_player}% &8&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
-            send "&7&m----------------------------------------------"
+            send ""
 
     subcommand reset [<target: offline player>]:
         usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizzo: &6/fama reset [<&egiocatore&6>]

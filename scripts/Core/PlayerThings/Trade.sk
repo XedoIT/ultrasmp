@@ -1,0 +1,630 @@
+import:
+    org.bukkit.event.inventory.InventoryDragEvent
+
+options:
+    prefix: &8[&b&lSCAMBIO&8]
+    time: 30
+
+    accept_sound: block.note_block.pling    # Accetta lo scambio
+    ready_sound: entity.villager.yes        # Mettere il pronto
+    cancel_sound: entity.villager.no        # Togliere il pronto e annullare lo scambio
+    trade_sound: entity.villager.trade      # Concludere lo scambio
+    melody_sound: entity.player.levelup     # Sinfonia di sottofondo per conclusione scambio
+    error_sound: entity.enderman.teleport   # Errore di qualsiasi tipo o di sistema
+
+# ============================================================
+#  COMANDI
+# ============================================================
+
+command /trade <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/trade <&egiocatore&6>&c.
+    description: Scambia oggetti con un giocatore, anche a distanza.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    trigger:
+        set {_a} to tradeGenre(player)
+        if {_target} is not online:
+            send "{@prefix} &6%{_target}% &cè offline."
+            stop
+        if {_target} is player:
+            send "{@prefix} &cNon puoi scambiare oggetti con te stess%{_a}%!"
+            play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+            stop
+        if {difficulty.info.hardcore_death::%player%} is true:
+            send "{@prefix} &cNon puoi scambiare oggetti finché sei un fantasma."
+            stop
+        if {difficulty.info.hardcore_death::%{_target}%} is true:
+            send "{@prefix} &6%{_target}% &cè un fantasma e non può scambiare oggetti."
+            stop
+        if {-trade::%player%::gui} is set:
+            send "{@prefix} &cSei già in uno scambio!"
+            play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+            stop
+        if {-trade::%{_target}%::gui} is set:
+            send "{@prefix} &6%{_target}% &csta già facendo uno scambio. Riprova più tardi."
+            play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+            stop
+        if {-trade.req::%{_target}%::%player%} is set:
+            send "{@prefix} &cHai già inviato una richiesta di scambio a &6%{_target}%&c!"
+            stop
+        # se l'altro giocatore ti aveva già inviato una richiesta, la accetto in automatico
+        if {-trade.req::%player%::%{_target}%} is set:
+            tradeAccept(player, {_target})
+            stop
+        set {_id} to now
+        set {-trade.req::%{_target}%::%player%} to {_id}
+        add player to {-trade.list::%{_target}%::*}
+        send "" to player
+        send "{@prefix} &6Hai inviato una richiesta di scambio a &c%{_target}%&6." to player
+        send "{@prefix} &6Ha &c{@time} secondi &6per accettare." to player
+        send "" to player
+        send formatted "{@prefix} &6Per annullare la richiesta: <click:run_command:/tradecancel %{_target}%>&c&l[ANNULLA]</click>" to player
+        send "" to player
+        send "" to {_target}
+        send "{@prefix} &c%player% &6vorrebbe scambiare degli oggetti con te. Hai &c{@time} secondi &6per accettare." to {_target}
+        send formatted "{@prefix} <hover:show_text:'&2Clicca per accettare la richiesta di &a%player%&2'><click:run_command:/tradeaccept %player%>&a&l[ACCETTA]</click></hover><reset> <hover:show_text:'&4Clicca per rifiutare la richiesta di &c%player%&4'><click:run_command:/tradedeny %player%>&c&l[RIFIUTA]</click></hover><reset>" to {_target}
+        send "" to {_target}
+        wait {@time} seconds
+        if {-trade.req::%{_target}%::%player%} is {_id}:
+            delete {-trade.req::%{_target}%::%player%}
+            remove player from {-trade.list::%{_target}%::*}
+            send "{@prefix} &6%{_target}% &cnon ha accettato la tua richiesta di scambio entro il tempo limite." to player
+            send "{@prefix} &cLa richiesta di scambio di &6%player% &cè scaduta." to {_target}
+
+command /tradeaccept <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradeaccept <&egiocatore&6>&c.
+    description: Accetta una richiesta di scambio.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to {-trade.list::%player%::*}
+    trigger:
+        if {_target} is not online:
+            send "{@prefix} &6%{_target}% &cè offline."
+            stop
+        tradeAccept(player, {_target})
+
+command /tradedeny <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradedeny <&egiocatore&6>&c.
+    description: Rifiuta una richiesta di scambio.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to {-trade.list::%player%::*}
+    trigger:
+        if {-trade.req::%player%::%{_target}%} is not set:
+            send "{@prefix} &6%{_target}% &cnon ti ha inviato richieste di scambio di recente."
+            stop
+        delete {-trade.req::%player%::%{_target}%}
+        remove {_target} from {-trade.list::%player%::*}
+        send "{@prefix} &6Hai rifiutato la richiesta di scambio di &c%{_target}%&6."
+        if {_target} is online:
+            send "{@prefix} &c%player% &6ha rifiutato la tua richiesta di scambio." to {_target}
+
+command /tradecancel <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradecancel <&egiocatore&6>&c.
+    description: Annulla la richiesta di scambio che hai inviato.
+    executable by: player
+    trigger:
+        if {-trade.req::%{_target}%::%player%} is not set:
+            send "{@prefix} &cNon hai inviato richieste di scambio a &6%{_target}% &cdi recente."
+            stop
+        delete {-trade.req::%{_target}%::%player%}
+        remove player from {-trade.list::%{_target}%::*}
+        send "{@prefix} &cHai annullato la richiesta di scambio per &6%{_target}%&c."
+        if {_target} is online:
+            send "{@prefix} &6%player% &cha annullato la richiesta di scambio che ti aveva inviato." to {_target}
+
+command /tradetoggle <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradetoggle <&egiocatore&6>&c.
+    description: Attiva o disattiva la ricezione di richieste di scambio di un giocatore.
+    executable by: console
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    trigger:
+        if {settings.privacy.can_receive_trade_requests::%{_target}%} is not true:
+            delete {settings.privacy.can_receive_trade_requests_marker::%{_target}%}
+            set {settings.privacy.can_receive_trade_requests::%{_target}%} to true
+            set {-settings.privacy.can_receive_trade_requests_marker::%{_target}%} to "&a✔"
+            send "{@prefix} &6Hai attivato la ricezione di richieste di scambio per &c%{_target}%&6."
+            if {_target} is online:
+                send "{@prefix} &6Da adesso gli altri giocatori potranno scambiare oggetti con te." to {_target}
+        else:
+            delete {settings.privacy.can_receive_trade_requests::%{_target}%}
+            set {-settings.privacy.can_receive_trade_requests_marker::%{_target}%} to "&c✘"
+            delete {settings.privacy.can_receive_trade_requests_marker::%{_target}%}
+            send "{@prefix} &cHai disattivato la ricezione di richieste di scambio per &6%{_target}%&c."
+            if {_target} is online:
+                send "{@prefix} &cDa adesso gli altri giocatori non potranno più scambiare oggetti con te." to {_target}
+
+command /tradehelp:
+    description: Mostra la lista di tutti i comandi disponibili per gli scambi.
+    executable by: player and console
+    trigger:
+        if sender is player:
+            send ""
+            send "&aLISTA COMANDI PER GLI SCAMBI"
+            send "&f- &b/trade <&egiocatore&b>&7: &oChiedi a un giocatore di avviare uno scambio."
+            send "&f- &b/tradeaccept <&egiocatore&b>&7: &oAccetta la richiesta di scambio di un giocatore."
+            send "&f- &b/tradedeny <&egiocatore&b>&7: &oRifiuta la richiesta di scambio di un giocatore."
+            send "&f- &b/tradecancel <&egiocatore&b>&7: &oAnnulla la richiesta di scambio inviata a un giocatore."
+            send "&f- &b/tradehelp&7: &oMostra questa lista."
+            send ""
+            stop
+        else:
+            send ""
+            send "&aLISTA COMANDI PER GLI SCAMBI"
+            send "&f- &b/tradetoggle <&egiocatore&b>&7: &oAttiva o disattiva la ricezione di richieste di scambio per un giocatore."
+            send "&f- &b/tradehelp&7: &oMostra questa lista."
+            send ""
+            stop
+
+# ============================================================
+#  FUNZIONI: RICHIESTE
+# ============================================================
+
+# p = chi accetta, t = chi ha inviato la richiesta
+function tradeAccept(p: player, t: player):
+    if {-trade.req::%{_p}%::%{_t}%} is not set:
+        send "{@prefix} &6%{_t}% &cnon ti ha inviato richieste di scambio di recente." to {_p}
+        stop
+    delete {-trade.req::%{_p}%::%{_t}%}
+    remove {_t} from {-trade.list::%{_p}%::*}
+    if {-trade::%{_p}%::gui} is set:
+        send "{@prefix} &cSei già in uno scambio!" to {_p}
+        stop
+    if {-trade::%{_t}%::gui} is set:
+        send "{@prefix} &6%{_t}% &csta già facendo uno scambio. Riprova più tardi." to {_p}
+        stop
+    send "{@prefix} &6Hai accettato la richiesta di &c%{_t}%&6." to {_p}
+    send "{@prefix} &c%{_p}% &6ha accettato la tua richiesta di scambio." to {_t}
+    tradeOpen({_t}, {_p})
+
+# ============================================================
+#  FUNZIONI: GUI E SLOT
+# ============================================================
+
+# Restituisce la desinenza di genere del giocatore: "o" (maschile) o "a" (femminile)
+function tradeGenre(p: player) :: text:
+    if {genre.%{_p}%} is "%{-server.genre.female}%":
+        return "a"
+    return "o"
+
+# "a" = la TUA metà (sinistra), "b" = la metà dell'ALTRO (destra, sola lettura)
+function tradeSlots(side: text) :: numbers:
+    if {_side} is "a":
+        return 0, 1, 2, 3, 9, 10, 11, 12, 18, 19, 20, 21, 27, 28, 29, 30, 36, 37, 38, 39
+    return 5, 6, 7, 8, 14, 15, 16, 17, 23, 24, 25, 26, 32, 33, 34, 35, 41, 42, 43, 44
+
+# true se lo slot è nella TUA metà (sinistra, righe 0-4)
+function tradeIsOwn(s: number) :: boolean:
+    if {_s} >= 45:
+        return false
+    if mod({_s}, 9) <= 3:
+        return true
+    return false
+
+# Legge una copia dell'oggetto in uno slot (air se vuoto)
+function tradeGet(g: inventory, s: number) :: itemtype:
+    set {_i} to {_g}.getItem({_s})
+    if {_i} is not set:
+        return air
+    return {_i}
+
+# Slot liberi nell'inventario (slot 8 escluso)
+function tradeFree(p: player) :: number:
+    set {_n} to 0
+    loop integers from 0 to 35:
+        if loop-integer is not 8:
+            if slot loop-integer of {_p}'s inventory is air:
+                add 1 to {_n}
+    return {_n}
+
+# Disegna bordi, divisore, teste e pulsante annulla (m = proprietario della GUI, o = l'altro)
+function tradeLayout(g: inventory, m: player, o: player):
+    set slot 45, 47, 51 and 53 of {_g} to black stained glass pane named "&r"
+    set slot 4, 13, 22, 31 and 40 of {_g} to gray stained glass pane named "&r"
+    set slot 46 of {_g} to {_m}'s skull named "&9La tua offerta" with lore "&7Qui ci sono gli oggetti", "&7che offrirai."
+    set slot 52 of {_g} to {_o}'s skull named "&9Offerta di %{_o}%" with lore "&7Qui ci sono gli oggetti che", "&7riceverai da &6%{_o}%&7."
+    set slot 49 of {_g} to barrier named "&cAnnulla scambio" with lore "&7Gli oggetti torneranno" and "&7ai proprietari."
+
+# a = chi ha inviato la richiesta, b = chi l'ha accettata
+function tradeOpen(a: player, b: player):
+    set {_ga} to a new chest inventory with 6 rows named "Scambio con &9%{_b}%"
+    set {_gb} to a new chest inventory with 6 rows named "Scambio con &9%{_a}%"
+    tradeLayout({_ga}, {_a}, {_b})
+    tradeLayout({_gb}, {_b}, {_a})
+    set {-trade::%{_a}%::gui} to {_ga}
+    set {-trade::%{_a}%::partner} to {_b}
+    set {-trade::%{_a}%::side} to "a"
+    set {-trade::%{_b}%::gui} to {_gb}
+    set {-trade::%{_b}%::partner} to {_a}
+    set {-trade::%{_b}%::side} to "b"
+    tradeButtons({_a})
+    open {_ga} to {_a}
+    open {_gb} to {_b}
+    play sound "{@accept_sound}" with volume 1 and pitch 2 at {_a} for {_a}
+    play sound "{@accept_sound}" with volume 1 and pitch 2 at {_b} for {_b}
+
+# Aggiorna i pulsanti di conferma di UN giocatore (48 = il tuo, 50 = quello dell'altro)
+function tradeButtonsFor(p: player):
+    set {_g} to {-trade::%{_p}%::gui}
+    if {_g} is not set:
+        stop
+    set {_o} to {-trade::%{_p}%::partner}
+    set {_gt} to tradeGenre({_p})
+    set {_gp} to tradeGenre({_o})
+    if {-trade::%{_p}%::ready} is true:
+        set slot 48 of {_g} to lime dye named "&aPront%{_gt}%" with lore "&7Fatto! Attendi che &6%{_o}%", "&7finisca e sia pront%{_gp}%.", "" and "&e&l↪ &eClicca per modificare."
+    else:
+        set slot 48 of {_g} to gray dye named "&cNon pront%{_gt}%" with lore "&7Preparati e decidi bene", "&7cosa scambiare!", "" and "&e&l↪ &eClicca per confermare."
+    if {-trade::%{_o}%::ready} is true:
+        set slot 50 of {_g} to lime dye named "&a%{_o}% è pront%{_gp}%" with lore "&6%{_o}% &7ha confermato lo", "&7scambio e sta aspettando" and "&7te per concluderlo."
+    else:
+        set slot 50 of {_g} to gray dye named "&c%{_o}% non è pront%{_gp}%" with lore "&6%{_o}% &7non ha ancora finito."
+
+# Aggiorna i pulsanti di entrambi i giocatori
+function tradeButtons(p: player):
+    tradeButtonsFor({_p})
+    set {_o} to {-trade::%{_p}%::partner}
+    if {_o} is set:
+        tradeButtonsFor({_o})
+
+# ============================================================
+#  FUNZIONI: SINCRONIZZAZIONE
+# ============================================================
+
+# Copia la metà sinistra di p nella metà destra della GUI dell'altro. Restituisce true se c'era qualcosa di diverso
+function tradeSync(p: player) :: boolean:
+    set {_g} to {-trade::%{_p}%::gui}
+    set {_o} to {-trade::%{_p}%::partner}
+    if {_g} is not set:
+        return false
+    if {_o} is not set:
+        return false
+    set {_h} to {-trade::%{_o}%::gui}
+    if {_h} is not set:
+        return false
+    set {_sa::*} to tradeSlots("a")
+    set {_sb::*} to tradeSlots("b")
+    set {_changed} to false
+    loop integers from 1 to 20:
+        set {_x} to {_g}.getItem({_sa::%loop-value%})
+        set {_y} to {_h}.getItem({_sb::%loop-value%})
+        set {_diff} to false
+        if {_x} is set:
+            if {_y} is set:
+                if {_x}.equals({_y}) is false:
+                    set {_diff} to true
+            else:
+                set {_diff} to true
+        else if {_y} is set:
+            set {_diff} to true
+        if {_diff} is true:
+            set {_changed} to true
+            if {_x} is set:
+                {_h}.setItem({_sb::%loop-value%}, {_x}.clone())
+            else:
+                set slot {_sb::%loop-value%} of {_h} to air
+    return {_changed}
+
+# Sincronizza entrambe le direzioni. Se qualcosa è cambiato azzera le conferme e restituisce true
+function tradeRefresh(p: player) :: boolean:
+    if {-trade::%{_p}%::gui} is not set:
+        return false
+    set {_o} to {-trade::%{_p}%::partner}
+    set {_ch} to false
+    if tradeSync({_p}) is true:
+        set {_ch} to true
+    if tradeSync({_o}) is true:
+        set {_ch} to true
+    if {_ch} is true:
+        tradeReset({_p})
+    return {_ch}
+
+# true se il doppio click raccoglierebbe oggetti dagli slot NON tuoi (metà dell'altro, pannelli, pulsanti)
+function tradeCollectBlocked(g: inventory, c: object) :: boolean:
+    loop integers from 0 to 53:
+        if tradeIsOwn(loop-value) is not true:
+            set {_it} to {_g}.getItem(loop-value)
+            if {_it} is set:
+                if {_it}.isSimilar({_c}) is true:
+                    return true
+    return false
+
+# ============================================================
+#  FUNZIONI: LOGICA DELLO SCAMBIO
+# ============================================================
+
+# Azzera le conferme di entrambi (avvisa solo se qualcuno aveva confermato)
+function tradeReset(p: player):
+    if {-trade::%{_p}%::gui} is not set:
+        stop
+    set {_o} to {-trade::%{_p}%::partner}
+    set {_was} to false
+    if {-trade::%{_p}%::ready} is true:
+        set {_was} to true
+    if {-trade::%{_o}%::ready} is true:
+        set {_was} to true
+    if {_was} is not true:
+        stop
+    delete {-trade::%{_p}%::ready}
+    delete {-trade::%{_o}%::ready}
+    tradeButtons({_p})
+    send action bar "&cLo scambio è stato modificato: sono stati tolti gli stati di pronto." to {_p}
+    send action bar "&cLo scambio è stato modificato: sono stati tolti gli stati di pronto." to {_o}
+    play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+    play sound "{@error_sound}" with volume 1 and pitch 0 at {_o} for {_o}
+
+# Conferma / annulla conferma
+function tradeReady(p: player):
+    if {-trade::%{_p}%::gui} is not set:
+        stop
+    set {_o} to {-trade::%{_p}%::partner}
+    set {_gt} to tradeGenre({_p})
+    set {_gp} to tradeGenre({_o})
+    # prima allineo le GUI: se l'offerta è cambiata, la conferma viene ignorata
+    if tradeRefresh({_p}) is true:
+        send action bar "&cL'offerta è cambiata: ricontrolla e conferma di nuovo lo stato di pronto." to {_p}
+        stop
+    if {-trade::%{_p}%::ready} is true:
+        delete {-trade::%{_p}%::ready}
+        tradeButtons({_p})
+        send action bar "&cNon sei più pront%{_gt}%." to {_p}
+        send action bar "&6%{_p}% &cnon è più pront%{_gt}%." to {_o}
+        play sound "{@cancel_sound}" with volume 1 and pitch 1.3 at {_p} for {_p}
+        stop
+    set {-trade::%{_p}%::ready} to true
+    tradeButtons({_p})
+    if {-trade::%{_o}%::ready} is true:
+        tradeComplete({_p})
+    else:
+        play sound "{@ready_sound}" with volume 1 and pitch 1.3 at {_p} for {_p}
+        send action bar "&aSei pront%{_gt}%. In attesa di &6%{_o}%&a..." to {_p}
+        send action bar "&6%{_p}% &aè pront%{_gt}% e ti sta aspettando." to {_o}
+
+# Blocca il completamento e azzera le conferme. mp = messaggio per p, mo = messaggio per l'altro giocatore
+function tradeBlock(p: player, mp: text, mo: text):
+    set {_o} to {-trade::%{_p}%::partner}
+    delete {-trade::%{_p}%::ready}
+    delete {-trade::%{_o}%::ready}
+    tradeButtons({_p})
+    send "{@prefix} %{_mp}%" to {_p}
+    send "{@prefix} %{_mo}%" to {_o}
+    play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+    play sound "{@error_sound}" with volume 1 and pitch 0 at {_o} for {_o}
+
+# Esegue lo scambio (entrambi hanno confermato)
+function tradeComplete(p: player):
+    set {_a} to {_p}
+    set {_b} to {-trade::%{_p}%::partner}
+    set {_ga} to {-trade::%{_a}%::gui}
+    set {_gb} to {-trade::%{_b}%::gui}
+    if {_ga} is not set:
+        stop
+    if {_gb} is not set:
+        stop
+    set {_s::*} to tradeSlots("a")
+    set {_na} to 0
+    set {_nb} to 0
+    loop {_s::*}:
+        if tradeGet({_ga}, loop-value) is not air:
+            add 1 to {_na}
+        if tradeGet({_gb}, loop-value) is not air:
+            add 1 to {_nb}
+    if {_na} = 0:
+        if {_nb} = 0:
+            tradeBlock({_p}, "&cNon è stato possibile concludere lo scambio: nessuno ha offerto nulla.", "&cNon è stato possibile concludere lo scambio: nessuno ha offerto nulla.")
+            stop
+    if {_na} > tradeFree({_b}):
+        tradeBlock({_b}, "&cIl tuo inventario non ha abbastanza spazio: libera almeno &6%{_na}% &cslot e riprova.", "&6%{_b}% &cnon ha abbastanza spazio nell'inventario per ricevere gli oggetti.")
+        stop
+    if {_nb} > tradeFree({_a}):
+        tradeBlock({_a}, "&cIl tuo inventario non ha abbastanza spazio: libera almeno &6%{_nb}% &cslot e riprova.", "&6%{_a}% &cnon ha abbastanza spazio nell'inventario per ricevere gli oggetti.")
+        stop
+    # trasferimento: l'offerta di A va a B, quella di B va ad A
+    loop {_s::*}:
+        set {_it} to tradeGet({_ga}, loop-value)
+        if {_it} is not air:
+            give {_it} to {_b}
+            add "%{_it}%" to {_la::*}
+        set slot loop-value of {_ga} to air
+        set {_it} to tradeGet({_gb}, loop-value)
+        if {_it} is not air:
+            give {_it} to {_a}
+            add "%{_it}%" to {_lb::*}
+        set slot loop-value of {_gb} to air
+    set {_ta} to "niente"
+    set {_tb} to "niente"
+    if {_la::*} is set:
+        set {_ta} to join {_la::*} with ", "
+    if {_lb::*} is set:
+        set {_tb} to join {_lb::*} with ", "
+    log "[TRADE] %{_a}% ha dato: %{_ta}% | %{_b}% ha dato: %{_tb}%" to "trade.log"
+    delete {-trade::%{_a}%::*}
+    delete {-trade::%{_b}%::*}
+    close {_a}'s inventory
+    close {_b}'s inventory
+    send "{@prefix} &aScambio con &b%{_b}% &aconcluso!" to {_a}
+    send "{@prefix} &aScambio con &b%{_a}% &aconcluso!" to {_b}
+    play sound "{@trade_sound}" with volume 1 at {_a} for {_a}
+    play sound "{@melody_sound}" with volume 1 and pitch 2 at {_a} for {_a}
+    play sound "{@trade_sound}" with volume 1 at {_b} for {_b}
+    play sound "{@melody_sound}" with volume 1 and pitch 2 at {_b} for {_b}
+
+# Restituisce al proprietario gli oggetti della sua offerta (se non c'è spazio li droppa ai suoi piedi).
+# Restituisce true se almeno un oggetto è stato lasciato a terra
+function tradeReturn(g: inventory, p: player) :: boolean:
+    set {_dropped} to false
+    loop tradeSlots("a"):
+        set {_it} to tradeGet({_g}, loop-value)
+        if {_it} is not air:
+            if {_p} can hold {_it}:
+                give {_it} to {_p}
+            else:
+                drop {_it} at {_p}'s location
+                set {_dropped} to true
+        set slot loop-value of {_g} to air
+    return {_dropped}
+
+# Annulla lo scambio: m = messaggio per l'altro giocatore
+function tradeCancel(p: player, m: text):
+    set {_g} to {-trade::%{_p}%::gui}
+    if {_g} is not set:
+        stop
+    set {_o} to {-trade::%{_p}%::partner}
+    set {_go} to {-trade::%{_o}%::gui}
+    # conto quanti oggetti ha ciascuno nella propria offerta, prima di restituirli
+    set {_np} to 0
+    set {_no} to 0
+    loop tradeSlots("a"):
+        if tradeGet({_g}, loop-value) is not air:
+            add 1 to {_np}
+        if tradeGet({_go}, loop-value) is not air:
+            add 1 to {_no}
+    # prima elimino la sessione, così la chiusura della GUI non richiama questa funzione
+    delete {-trade::%{_p}%::*}
+    delete {-trade::%{_o}%::*}
+    set {_dp} to tradeReturn({_g}, {_p})
+    set {_do} to tradeReturn({_go}, {_o})
+    close {_p}'s inventory
+    close {_o}'s inventory
+    if {_np} = 0:
+        send "{@prefix} &cHai annullato lo scambio." to {_p}
+    else if {_dp} is true:
+        send "{@prefix} &cHai annullato lo scambio. Il tuo inventario era pieno: alcuni oggetti sono stati lasciati a terra ai tuoi piedi!" to {_p}
+    else:
+        send "{@prefix} &cHai annullato lo scambio. I tuoi oggetti sono ritornati nell'inventario." to {_p}
+    if {_no} = 0:
+        send "{@prefix} %{_m}%" to {_o}
+    else if {_do} is true:
+        send "{@prefix} %{_m}% &7Il tuo inventario era pieno: alcuni oggetti sono stati lasciati a terra ai tuoi piedi!" to {_o}
+    else:
+        send "{@prefix} %{_m}% &7I tuoi oggetti sono ritornati nell'inventario." to {_o}
+    play sound "{@cancel_sound}" with volume 1 at {_p} for {_p}
+    play sound "{@cancel_sound}" with volume 1 at {_o} for {_o}
+
+# ============================================================
+#  EVENTI
+# ============================================================
+
+on inventory click:
+    set {_g} to {-trade::%player%::gui}
+    if {_g} is not set:
+        stop
+    set {_an} to event-inventoryaction.name()
+    # --- click nella GUI dello scambio (parte alta) ---
+    if event-inventory is {_g}:
+        set {_s} to index of event-slot
+        if {_s} is 49:
+            cancel event
+            if click type is left mouse button:
+                wait 1 tick
+                tradeCancel(player, "&6%player% &cha annullato lo scambio.")
+            stop
+        if {_s} is 48:
+            cancel event
+            if click type is left mouse button:
+                tradeReady(player)
+            stop
+        # metà dell'altro, pulsante dell'altro, divisore, bordi: intoccabili
+        if tradeIsOwn({_s}) is not true:
+            cancel event
+            stop
+        # creativa: niente clonazione di oggetti
+        if {_an} is "CLONE_STACK":
+            cancel event
+            stop
+        # tasto 9 = stella del Profilo: non può finire nello scambio
+        if {_an} is "HOTBAR_SWAP" or "HOTBAR_MOVE_AND_READD":
+            if event.getHotbarButton() is 8:
+                cancel event
+                stop
+        # doppio click: consentito solo se non raccoglierebbe oggetti dagli slot altrui
+        if {_an} is "COLLECT_TO_CURSOR":
+            if event.getCursor() is set:
+                if tradeCollectBlocked({_g}, event.getCursor()) is true:
+                    cancel event
+                    stop
+    # --- click nel proprio inventario (parte bassa) ---
+    else:
+        if {_an} is "MOVE_TO_OTHER_INVENTORY":
+            # shift-click: sposto l'oggetto nel primo slot libero della mia metà
+            cancel event
+            set {_s} to index of event-slot
+            if {_s} is 8:
+                stop
+            set {_it} to event-item
+            if {_it} is air:
+                stop
+            loop tradeSlots("a"):
+                if tradeGet({_g}, loop-value) is air:
+                    tradeReset(player)
+                    set slot loop-value of {_g} to {_it}
+                    clear event-slot
+                    exit 1 loop
+        else if {_an} is "COLLECT_TO_CURSOR":
+            if event.getCursor() is set:
+                if tradeCollectBlocked({_g}, event.getCursor()) is true:
+                    cancel event
+                    stop
+    # dopo il click allineo le due GUI e, se l'offerta è cambiata, azzero le conferme
+    wait 1 tick
+    tradeRefresh(player)
+
+# Il trascinamento (drag) è bloccato solo se tocca la GUI dello scambio; nel tuo inventario è libero
+on InventoryDragEvent:
+    set {_p} to player(event.getWhoClicked().getName())
+    if {_p} is not set:
+        stop
+    if {-trade::%{_p}%::gui} is not set:
+        stop
+    # trasformo l'elenco degli slot toccati in testo ("[2, 3, 5]") e poi in numeri
+    set {_txt} to "%event.getRawSlots()%"
+    replace all "[" and "]" in {_txt} with ""
+    set {_list::*} to split {_txt} at ", "
+    set {_gui} to false
+    loop {_list::*}:
+        set {_n} to loop-value parsed as integer
+        if {_n} is set:
+            if {_n} < 54:
+                set {_gui} to true
+    if {_gui} is not true:
+        # il trascinamento è solo nel tuo inventario: lo lascio passare
+        stop
+    set {_old} to event.getOldCursor().clone()
+    event.setCancelled(true)
+    wait 1 tick
+    {_p}.setItemOnCursor({_old})
+    {_p}.updateInventory()
+
+# Sincronizzazione di sicurezza ogni 2 tick (una volta per scambio)
+every 2 ticks:
+    loop all players:
+        if {-trade::%loop-player%::side} is "a":
+            tradeRefresh(loop-player)
+
+# Durante lo scambio non si possono raccogliere oggetti da terra
+on pickup:
+    if {-trade::%player%::gui} is set:
+        cancel event
+
+# Chiusura della GUI (ESC o simili) = scambio annullato
+on inventory close:
+    set {_g} to {-trade::%player%::gui}
+    if {_g} is not set:
+        stop
+    if event-inventory is not {_g}:
+        stop
+    tradeCancel(player, "&6%player% &cha interrotto lo scambio.")
+
+on quit:
+    if {-trade::%player%::gui} is set:
+        tradeCancel(player, "&6%player% &cè uscit%tradeGenre(player)% dal server: scambio annullato.")
+    delete {-trade.req::%player%::*}
+    delete {-trade.list::%player%::*}
+
+# Se lo script viene ricaricato/disattivato, restituisco gli oggetti
+on unload:
+    loop all players:
+        if {-trade::%loop-player%::gui} is set:
+            tradeCancel(loop-player, "&cScambio annullato: il sistema è stato ricaricato.")

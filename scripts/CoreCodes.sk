@@ -1,4 +1,4 @@
-# QUI SI TROVANO TUTTI I COMANDI (LA CUI CREAZIONE DI UNO SCRIPT DEDICATO RISULTEREBBE INUTILE), VARIABILI E FUNZIONI ATTIVE GLOBALI DEL SERVER.
+# QUI SI TROVANO TUTTI I COMANDI (LA CUI CREAZIONE DI UNO SCRIPT DEDICATO RISULTEREBBE SUPERFLUO), VARIABILI E FUNZIONI ATTIVE GLOBALI DEL SERVER.
 import:
     org.bukkit.event.player.PlayerCommandSendEvent
     net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
@@ -7,16 +7,54 @@ import:
 options:
     genre: {genre.%player%}
     genre_arg: {genre.%{_target}%}
-    server_version: "&4&lBETA &7v0.3"
-    noperm_message: %{-server.prefix.main}% &cComando sconosciuto.
+    server_version: "&4&lDEV &7v0.4.1"
+    #noperm_message: %{-server.prefix::main}% &cComando sconosciuto.
     
     server_ip: "mc.ultrasmp.org"
-    server_port: "14091"
+    #server_port: "14901"
+
+
+# MOTD
+on server list ping:
+    if {maintenance} is set:
+        set motd to "       &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server_version}%&6]%newline%          &4&k0 &6&lMANUTENZIONE IN CORSO! &4&k0"
+        set fake max players count to 1
+        hide all players from the server list
+    else:
+        set motd to "         &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server_version}%&6]%newline%&6&lARENA&f, &c&lDUELLI&f, &b&lSCAMBI &fe &6&lTELEPORT UPDATE"
+        #set the fake max players count to (number of all players + 1)
 
 
 # CARICAMENTO VERSIONE
 on load:
-    set {-server.version} to {@server_version}
+    set {-server_version} to {@server_version}
+
+
+# Elimina tutte le variabili di sistema
+on unload:
+    delete {-server.prefix::*}
+
+variables:
+ # NESSUN PERMESSO
+    {-noperm_message} = "%{-server.prefix::main}% &cComando sconosciuto."
+
+ # NOME SERVER
+    {-server.name} = "Ultra SMP"
+    {-server.name_CAPS} = "ULTRA SMP"
+
+ # PREFISSI
+    {-server.prefix::main} = "&4[&6&lS&e&lM&6&lP&4]&r"
+    #{-server.prefix::map} = "&a[&b&lMAPPA&a]"
+    {-server.prefix::debug} = "&e&l[DEBUG]:&r"
+
+ # SESSO GIOCATORI
+    {-server.genre.male} = "&9Maschio"
+    {-server.genre.female} = "&dFemmina"
+
+ # MONDI
+    {-server.world.overworld} = "smp"
+    {-server.world.nether} = "smp_nether"
+    {-server.world.end} = "smp_the_end"
 
 
 # NOME MODIFICATO BRAND SERVER
@@ -38,7 +76,7 @@ options:
     hidecmd_prefix: &e[&c&lHIDECMD&e]
 
 on unknown command execution:
-    set the unknown command message to "{@noperm_message}"
+    set the unknown command message to "%{-noperm_message}%"
 
 on load:
     delete {-hiddencommands::*}
@@ -58,10 +96,68 @@ on load:
     wait 2 seconds
     loop all players:
         loop-player.updateCommands()
-        
+
 # Toglie i comandi nascosti dalla lista dei suggerimenti
 on PlayerCommandSendEvent:
-    if event.getPlayer() has permission "usmp.commands.bypass":
+    set {_p} to event.getPlayer()
+    if {_p} has permission "admin.commands.bypass":
+        stop
+    if isInDuel({_p}) is true:
+        set {_c1} to event.getCommands().contains("duelforfeit")
+        set {_c2} to event.getCommands().contains("arrenditi")
+        set {_c3} to event.getCommands().contains("skript:duelforfeit")
+        set {_c4} to event.getCommands().contains("skript:arrenditi")
+        event.getCommands().clear()
+        if {_c1} is true:
+            event.getCommands().add("duelforfeit")
+        if {_c2} is true:
+            event.getCommands().add("arrenditi")
+        if {_c3} is true:
+            event.getCommands().add("skript:duelforfeit")
+        if {_c4} is true:
+            event.getCommands().add("skript:arrenditi")
+        stop
+    if arenaIn({_p}) is true:
+        set {_c1} to event.getCommands().contains("arenacombat")
+        set {_c2} to event.getCommands().contains("back")
+        set {_c3} to event.getCommands().contains("skript:arenacombat")
+        set {_c4} to event.getCommands().contains("skript:back")
+        event.getCommands().clear()
+        if {_c1} is true:
+            event.getCommands().add("arenacombat")
+        if {_c2} is true:
+            event.getCommands().add("back")
+        if {_c3} is true:
+            event.getCommands().add("skript:arenacombat")
+        if {_c4} is true:
+            event.getCommands().add("skript:back")
+        stop
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        set {_c1} to event.getCommands().contains("home")
+        set {_c2} to event.getCommands().contains("back")
+        set {_c3} to event.getCommands().contains("msg")
+        set {_c4} to event.getCommands().contains("r")
+        set {_c5} to event.getCommands().contains("skript:home")
+        set {_c6} to event.getCommands().contains("skript:back")
+        set {_c7} to event.getCommands().contains("skript:msg")
+        set {_c8} to event.getCommands().contains("skript:r")
+        event.getCommands().clear()
+        if {_c1} is true:
+            event.getCommands().add("home")
+        if {_c2} is true:
+            event.getCommands().add("back")
+        if {_c3} is true:
+            event.getCommands().add("msg")
+        if {_c4} is true:
+            event.getCommands().add("r")
+        if {_c5} is true:
+            event.getCommands().add("skript:home")
+        if {_c6} is true:
+            event.getCommands().add("skript:back")
+        if {_c7} is true:
+            event.getCommands().add("skript:msg")
+        if {_c8} is true:
+            event.getCommands().add("skript:r")
         stop
     loop {-hiddencommands::*}:
         event.getCommands().remove(loop-value)
@@ -74,7 +170,7 @@ on PlayerCommandSendEvent:
 
 # Gestione della lista (solo staff)
 command /hidecmd:
-    permission: usmp.admin
+    permission: admin.commands
     subcommand add <command: text>:
         usage: {@hidecmd_prefix} &cComando incompleto.%nl%{@hidecmd_prefix} &cUtilizza &6/hidecmd <&eadd&6> <&ecomando&6>&c.
         trigger:
@@ -124,13 +220,13 @@ command /hidecmd:
 on command:
     if command sender is not a player:
         stop
-    if player has permission "usmp.commands.bypass":
+    if player has permission "admin.commands.bypass":
         stop
     set {_base} to last element of (command split at ":")
     set {_base} to {_base} in lower case
     if {-hiddencommands::*} contains {_base}:
         cancel event
-        send "{@noperm_message}" to player
+        send "%{-noperm_message}%" to player
         stop
     if command is "plugins", "pl", "bukkit:plugins" or "bukkit:pl":
         cancel event
@@ -152,18 +248,6 @@ on command:
         send "" to player
 
 
-# MOTD
-on server list ping:
-    if {maintenance} is set:
-        set motd to "       &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server.version}%&6]%newline%          &4&k0 &6&lMANUTENZIONE IN CORSO! &4&k0"
-        set fake max players count to 1
-        hide all players from the server list
-        #cancel event
-    else:
-        set motd to "         &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server.version}%&6]%newline%    &b&lPERFORMANCE UPDATE 2.0 &fe &a&lQoL UPDATE"
-        #set the fake max players count to (number of all players + 1)
-
-
 # MESSAGGIO DI AVVISO BETA
 on join:
     if {@genre} is set:
@@ -175,7 +259,8 @@ on join:
         send " &6● &rIl server è ancora in &c&lBETA&r e potresti riscontrare &cbug &re &cproblemi di instabilità&r." to player
         #send "" to player
         send " &6● &rLe funzionalità potrebbero &asubire modifiche&r o &cessere rimosse&r durante lo sviluppo." to player
-        #send "" to player
+        send "" to player
+        send " &6● &rPuoi consultare l'&eultimo changelog &rcliccando <link:https://ultrasmp.gitbook.io/wiki/aggiornamenti-e-novita/changelog/2026/novembre-2026>&e&nqui&r." to player
         send " &6● &rPuoi controllare la &btabella dei progressi &rcliccando <link:https://github.com/users/XedoIT/projects/1/views/1>&b&nqui&r." to player
         send "" to player
         send "----------------------------" to player
@@ -250,28 +335,6 @@ on enderman place:
     cancel event
 
 
-variables:
- # NESSUN PERMESSO
-    {-noperm_message} = "%{-server.prefix.main}% &cComando sconosciuto."
-
- # NOME SERVER
-    {-server.name} = "Ultra SMP"
-    {-server.name_CAPS} = "ULTRA SMP"
-
- # PREFISSI
-    {-server.prefix.main} = "&4[&6&lS&e&lM&6&lP&4]"
-    #{-server.prefix.map} = "&a[&b&lMAPPA&a]"
-
- # SESSO GIOCATORI
-    {-server.genre.male} = "&9Maschio"
-    {-server.genre.female} = "&dFemmina"
-
- # MONDI
-    {-server.world.overworld} = "smp"
-    {-server.world.nether} = "smp_nether"
-    {-server.world.end} = "smp_the_end"
-
-
 # COMANDI (CON FUNZIONI, EVENTI, OPZIONI ANNESSI)
 
 # BROADCAST
@@ -286,15 +349,19 @@ command /broadcast <text:text>:
 
 # LINK TEXTURE ULTRA SMP
 command /texture:
-    permission: command.texture
     trigger:
-        send formatted "%{-server.prefix.main}% &ePuoi scaricare l'ultima versione dell'%{-server.name}% Pack <link:https://pack.ultrasmp.org/download/packsmp>&b&nqui<reset>&e."
+        send formatted "%{-server.prefix::main}% &ePuoi scaricare l'ultima versione della %{-server.name}% Pack <link:https://pack.ultrasmp.online/UltraSMP/Packs/texture-pack/>&b&nqui<reset>&e."
+
+# LINK MODPACK ULTRA PACK
+command /modpack:
+    trigger:
+        send formatted "%{-server.prefix::main}% &ePuoi scaricare il del Modpack della %{-server.name}% <link:https://pack.ultrasmp.online/UltraSMP/Packs/mod-pack/>&b&nqui<reset>&e."
 
 # LINK MAPPA
 command /mappa:
     permission: command.mappa
     trigger:
-        send formatted "%{-server.prefix.map}% &aPuoi visualizzare la mappa dell'%{-server.name}% cliccando <link:http://map.ultrasmp.org:1401>&b&nqui&a."
+        send formatted "%{-server.prefix::map}% &aPuoi visualizzare la mappa dell'%{-server.name}% cliccando <link:http://map.ultrasmp.org:1401>&b&nqui&a."
 
 # MOTD PERSONALIZZABILE IN-GAME
 #command /motd [<integer>] [<text>]: # COMANDO CHE PERMETTE LA CREAZIONE E IL SALVATAGGIO DI RIGHE PER IL MOTD MOSTRATO NELLA LISTA DEI SERVER
@@ -360,11 +427,11 @@ command /kill [<target: offline player>]:
     trigger:
         if {_target} is not set:
             if sender is not a player:
-                send "%{-server.prefix.main}% &cSpecifica il nome di un giocatore!"
+                send "%{-server.prefix::main}% &cSpecifica il nome di un giocatore!"
                 stop
             set {_target} to player
         if {_target} is not online:
-            send "%{-server.prefix.main}% &6%{_target}% &cè offline."
+            send "%{-server.prefix::main}% &6%{_target}% &cè offline."
             stop
         if {_target} is player:
             set {_who} to "ucciso da solo"
@@ -388,34 +455,13 @@ on death of player:
     if {kill.silent.%victim%} is set:
         set the death message to ""
 
-# ARENACOMBAT
-command /arenacombat:
-    permission: arenacombat.toggle
-    executable by: player and console
-    trigger:
-        if {arenacombat} is not set:
-            set {arenacombat} to true
-            broadcast "%{-server.prefix.main}% &aModalità combattimento Arena attivata!"
-            send "%{-server.prefix.main}% &bGli esiti dei tuoi combattimenti &6&nnon influiranno&b sulle tue &estatistiche sanguinarie &be sulla tua &eFama&b." to all players
-            stop
-        else:
-            delete {arenacombat}
-            broadcast "%{-server.prefix.main}% &cModalità combattimento Arena disattivata!"
-            send "%{-server.prefix.main}% &6Gli esiti dei tuoi combattimenti &c&ninfluiranno&6 sulle tue &estatistiche sanguinarie &6e sulla tua &eFama&6." to all players
-            stop
-
-every tick:
-    loop all players:
-        if {arenacombat} is true:
-            send action bar "&a&lMODALITÀ ARENA ATTIVA" to loop-player
-
 # RINOMINA OGGETTO IN MANO
 options:
     confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
     error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
 
 command /renitem [<name: text>]:
-    #usage: %{-server.prefix.main}% &cComando incompleto.%nl%%{-server.prefix.main}% &cUtilizzo: &6/renitem <nome>
+    #usage: %{-server.prefix::main}% &cComando incompleto.%nl%%{-server.prefix::main}% &cUtilizzo: &6/renitem <nome>
     permission: renitem.use
     executable by: player
     trigger:
@@ -423,39 +469,39 @@ command /renitem [<name: text>]:
             if {_name} is set:
                 if {_name} is not the name of player's tool:
                     set name of player's tool to uncolored {_name}
-                    send "%{-server.prefix.main}% &aOggetto rinominato in &f%{_name}%&a."
+                    send "%{-server.prefix::main}% &aOggetto rinominato in &f%{_name}%&a."
                     {@confirm_sound} at player for player
                 else:
-                    send "%{-server.prefix.main}% &cQuest'oggetto ha già quel nome!"
+                    send "%{-server.prefix::main}% &cQuest'oggetto ha già quel nome!"
                     {@error_sound} at player for player
             else:
                 if the name of player's tool is set:
                     reset name of player's tool
-                    send "%{-server.prefix.main}% &aHai tolto il nome da quest'oggetto."
+                    send "%{-server.prefix::main}% &aHai tolto il nome da quest'oggetto."
                     {@confirm_sound} at player for player
                 else:
-                    send "%{-server.prefix.main}% &cQuest'oggetto non ha un nome personalizzato."
+                    send "%{-server.prefix::main}% &cQuest'oggetto non ha un nome personalizzato."
                     {@error_sound} at player for player
             stop
         else:
-            send "%{-server.prefix.main}% &cPer modificare il nome di un oggetto devi prima tenerlo in mano!"
+            send "%{-server.prefix::main}% &cPer modificare il nome di un oggetto devi prima tenerlo in mano!"
             {@error_sound} at player for player
         stop
 
 # SKULLS
 command /skull [<target: offline player>]:
-    usage: %{-server.prefix.main}% &cUtilizzo: &6/skull <giocatore>!
+    usage: %{-server.prefix::main}% &cUtilizzo: &6/skull <giocatore>!
     description: Ottieni in modo facile la testa di qualsiasi giocatore che ha acquistato Minecraft.
     permission: skull.use
     executable by: player
     trigger:
         if player has enough space for 1 player head:
             give {_target}'s skull to player
-            send "%{-server.prefix.main}% &aHai ottenuto la testa di &b%{_target}%&a."
+            send "%{-server.prefix::main}% &aHai ottenuto la testa di &b%{_target}%&a."
             log "[SKULL] %player% ha richiesto la testa di ""%{_target}%"" (UUID: %{_target}'s uuid%)" to "Skull.log"
             stop
         else:
-            send "%{-server.prefix.main}% &cÈ necessario almeno uno slot di spazio libero nel tuo inventario per richiedere una testa!"
+            send "%{-server.prefix::main}% &cÈ necessario almeno uno slot di spazio libero nel tuo inventario per richiedere una testa!"
             stop
 
 # (/stop) E SISTEMA DI STOP/RIPRESA TEMPO DI GIOCO IN BASE AI GIOCATORI ONLINE
@@ -463,7 +509,7 @@ command /stop:
     permission: minecraft.command.stop
     executable by: player and console
     trigger:
-        kick all players due to "&c--- %{-server.prefix.main}% &c---%nl%%nl%%nl%&6&lLa &e&l%{-server.name}% &6&lverrà chiusa a momenti,%nl%&6&lpertanto, &c&lho anticipato la tua uscita&6&l."
+        kick all players due to "&c--- %{-server.prefix::main}% &c---%nl%%nl%%nl%&6&lLa &e&l%{-server.name}% &6&lverrà chiusa a momenti,%nl%&6&lpertanto, &c&lho anticipato la tua uscita&6&l."
         wait 3 seconds
         stop server
 on join:
@@ -485,11 +531,11 @@ command /list:
         set {_max} to max player count
         set {_names} to join names of all players with ", "
         if {_online} > 1:
-            send "", "%{-server.prefix.main}% &7Ci sono &c%{_online}% giocatori &7su &c%{_max}% &7online.", " &6Giocatori: &f%{_names}%" and ""
+            send "", "%{-server.prefix::main}% &7Ci sono &c%{_online}% giocatori &7su &c%{_max}% &7online.", " &6Giocatori: &f%{_names}%" and ""
         else if {_online} is 1:
-            send "", "%{-server.prefix.main}% &7Al momento c'è &c1 giocatore &7su &c%{_max}% &7all'interno del server.", " &6Giocatore: &f%{_names}%" and ""
+            send "", "%{-server.prefix::main}% &7Al momento c'è &c1 giocatore &7su &c%{_max}% &7all'interno del server.", " &6Giocatore: &f%{_names}%" and ""
         else:
-            send "%{-server.prefix.main}% &7Al momento non ci sono giocatori online."
+            send "%{-server.prefix::main}% &7Al momento non ci sono giocatori online."
 
 on join:
     set {_uuid} to "%uuid of player%"

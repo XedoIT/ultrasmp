@@ -161,7 +161,10 @@ function famaApplica(p: player, nome: text, fame: number, profilo: text):
 #---------- FAMA: EVENTO UNICO ----------#
 on death:
     if victim is a player:
-        if {arenacombat} is true:
+        if attacker is a player:
+            if arenaFight(attacker, victim) is true:
+                stop
+        if isInDuel(victim) is true:
             stop
         if attacker is a player:
             famaApplica(attacker, "GIOCATORE", random number between 20 and 40, "giocatore")

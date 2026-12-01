@@ -43,28 +43,42 @@ every 10 ticks:
                     if {_dst}.getSize() is not {_src}.getSize():
                         {_dst}.addEntries({_src}.getEntries())
 
+# Applica il glow colorato a un oggetto droppato, in base al suo tipo
+function glowApplica(i: object):
+    set {_stack} to {_i}.getItemStack()
+    set {_name} to {_stack}.getType().name()
+    set {_key} to "white"
+    if {_name} matches "(ENCHANTED_GOLDEN_APPLE|NETHER_STAR|HEAVY_CORE|DRAGON_EGG|MACE|ELYTRA|HEART_OF_THE_SEA|EXPERIENCE_BOTTLE|PLAYER_HEAD|CONDUIT|TOTEM_OF_UNDYING|WARD_ARMOR_TRIM_SMITHING_TEMPLATE|SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE)":
+        set {_key} to "gold"
+    else if {_name} matches "(NETHERITE_(SWORD|AXE|SPEAR|PICKAXE|SHOVEL|HOE|HELMET|CHESTPLATE|LEGGINGS|BOOTS)|ENCHANTED_BOOK|BEACON|END_CRYSTAL|DRAGON_BREATH|DRAGON_HEAD|WITHER_SKELETON_SKULL|TRIDENT|SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE|RIB_ARMOR_TRIM_SMITHING_TEMPLATE|BOLT_ARMOR_TRIM_SMITHING_TEMPLATE)":
+        set {_key} to "purple"
+    else if {_name} matches "(DIAMOND_(SWORD|AXE|SPEAR|PICKAXE|SHOVEL|HOE|HELMET|CHESTPLATE|LEGGINGS|BOOTS)|OMINOUS_TRIAL_KEY|NETHERITE_UPGRADE_SMITHING_TEMPLATE|WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE|SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE|SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE|RAISER_ARMOR_TRIM_SMITHING_TEMPLATE|HOST_ARMOR_TRIM_SMITHING_TEMPLATE)":
+        set {_key} to "aqua"
+    else if {_name} matches "(GOLDEN_APPLE|MUSIC_DISC_.*|ZOMBIE_HEAD|CREEPER_HEAD|PIGLIN_HEAD|SKELETON_SKULL|TRIAL_KEY|EYE_ARMOR_TRIM_SMITHING_TEMPLATE|VEX_ARMOR_TRIM_SMITHING_TEMPLATE|WILD_ARMOR_TRIM_SMITHING_TEMPLATE|SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE|FLOW_ARMOR_TRIM_SMITHING_TEMPLATE|COAST_ARMOR_TRIM_SMITHING_TEMPLATE|DUNE_ARMOR_TRIM_SMITHING_TEMPLATE)":
+        set {_key} to "yellow"
+    {_i}.setGlowing(true)
+    set {_id} to {_i}.getUniqueId().toString()
+    loop glowBoards():
+        set {_team} to glowTeam(loop-value, {_key})
+        {_team}.addEntry({_id})
+    #broadcast "&e&l[DEBUG] &7%{_name}% -> %{_key}%"
+
+# Oggetti lanciati/droppati da un giocatore
 on item spawn:
     set {_item} to event-entity
     wait 1 tick
     if {_item} is valid:
         if {_item}.getThrower() is set:
-            set {_stack} to {_item}.getItemStack()
-            set {_name} to {_stack}.getType().name()
-            set {_key} to "white"
-            if {_name} matches "(ENCHANTED_GOLDEN_APPLE|NETHER_STAR|HEAVY_CORE|DRAGON_EGG|MACE|ELYTRA|HEART_OF_THE_SEA|EXPERIENCE_BOTTLE|PLAYER_HEAD|CONDUIT|TOTEM_OF_UNDYING)":
-                set {_key} to "gold"
-            else if {_name} matches "(NETHERITE_(SWORD|AXE|SPEAR|PICKAXE|SHOVEL|HOE|HELMET|CHESTPLATE|LEGGINGS|BOOTS)|NETHERITE_UPGRADE_SMITHING_TEMPLATE|ENCHANTED_BOOK|BEACON|END_CRYSTAL|DRAGON_BREATH|DRAGON_HEAD|WITHER_SKELETON_SKULL|TRIDENT)":
-                set {_key} to "purple"
-            else if {_name} matches "(DIAMOND_(SWORD|AXE|SPEAR|PICKAXE|SHOVEL|HOE|HELMET|CHESTPLATE|LEGGINGS|BOOTS)|OMINOUS_TRIAL_KEY)":
-                set {_key} to "aqua"
-            else if {_name} matches "(GOLDEN_APPLE|MUSIC_DISC_.*|ZOMBIE_HEAD|CREEPER_HEAD|PIGLIN_HEAD|SKELETON_SKULL|TRIAL_KEY)":
-                set {_key} to "yellow"
-            {_item}.setGlowing(true)
-            set {_id} to {_item}.getUniqueId().toString()
-            loop glowBoards():
-                set {_team} to glowTeam(loop-value, {_key})
-                {_team}.addEntry({_id})
-            #broadcast "&e&l[DEBUG] &7%{_name}% -> %{_key}%"
+            glowApplica({_item})
+
+# Oggetti persi alla morte di un giocatore (non hanno un "thrower")
+on death of player:
+    set {_loc} to victim's location
+    wait 1 tick
+    loop entities in radius 5 around {_loc}:
+        if loop-entity is a dropped item:
+            if loop-entity.getTicksLived() <= 5:
+                glowApplica(loop-entity)
 
 # Pulizia: toglie l'oggetto dai team quando sparisce (raccolto, despawn, unito, distrutto)
 on EntityRemoveEvent:

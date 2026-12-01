@@ -1,0 +1,573 @@
+# ==========================================================
+#  WarpsGUI.sk - GUI dei warp (baule grande, 54 slot)
+#  Richiede: warps.sk v0.2 (funzioni wRead, wLock, ecc.)
+#            e la funzione setGuiSlot del file del profilo
+#  Per aprirla da un'altra GUI/comando:  openWarpsGUI(player)
+# ==========================================================
+import:
+    java.time.LocalDateTime
+    java.time.Duration
+    java.time.format.DateTimeFormatter
+
+options:
+    prefix: &4[&6&lW&e&lA&6&lR&e&lP&6&lS&4]
+
+    confirm_sound: block.note_block.pling
+    error_sound: entity.enderman.teleport
+    click_sound: block.lever.click
+    fav_sound: ui.button.click
+    home_sound: block.wooden_door.open
+    
+    glinted: "{enchantment_glint_override:true}"
+
+    gui_name: Warp della Ultra SMP
+
+    tp_hint: &e&l↪ &eClick &6sinistro&e: teletrasportati.
+    pw_hint: &e&l↪ &eClick &6sinistro&e: inserisci password.
+    fav_hint_add: &e&l↪ &eClick &6destro&e: rendi preferito.
+    fav_hint_remove: &e&l↪ &eClick &6destro&e: togli preferito.
+    fav_clear_hint: &e&l↪ &eClicca per rimuoverli tutti.
+    fav_on: &6Hai aggiunto il warp &c%{_name}% &6ai preferiti.
+    fav_off: &6Hai rimosso il warp &c%{_name}% &6dai preferiti.
+
+    sort_hint_left: &e&l↪ &eClick &6sinistro&e: cambia metodo.
+    sort_hint_right: &e&l↪ &eClick &6destro&e: inverti ordine.
+
+    fav_max: 7
+    fav_limit: &cHai troppi warp preferiti! Fai spazio per aggiungerne altri.
+    fav_cleared_not_max: &6Hai rimosso &c%{_n}% &6warp dai preferiti.
+    fav_cleared_max: &6Hai rimosso &ctutti &6i tuoi warp preferiti.
+
+    gui_background: {settings.customization.gui_background::%{_p}%}
+
+# GUI PRINCIPALE
+function openWarpsGUI(p: player, pg: number = 1):
+    set {_sm} to {settings.customization.warpsort.%{_p}%}
+    if {_sm} is not set:
+        set {_sm} to 1
+    if {_sm} < 1:
+        set {_sm} to 1
+    if {_sm} > 5:
+        set {_sm} to 1
+    set {settings.customization.warpsort.%{_p}%} to {_sm}
+    delete {-warpgui.pw::%{_p}%}
+    delete {-warpgui.pwpage::%{_p}%}
+    set {-warpgui::%{_p}%::page} to {_pg}
+    set {-warpgui::%{_p}%::ver} to wGuiVersion()
+    wGuiBuild({_p})
+    set {_gui} to a new chest inventory with 6 rows named "{@gui_name}"
+    set metadata tag "SMPWarpsGUI" of {_p} to {_gui}
+    if {@gui_background} is true:
+        set slot 0, 1, 2, 4, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 49, 50, 51, 52 and 53 of {_gui} to black stained glass pane named "&r"
+        set slot 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named "&r"
+    updateWarpsGuiSlots({_p})
+    set slot 48 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
+    set slot 49 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
+    open {_gui} to {_p}
+
+# AGGIORNAMENTO DINAMICO - WARP
+function updateWarpsGuiSlots(p: player):
+    set {_gui} to metadata tag "SMPWarpsGUI" of {_p}
+    set {_ws::*} to wGuiSlots()
+    set {_f} to size of {-warpgui::%{_p}%::favs::*}
+    set {_per} to size of {_ws::*} - {_f}
+    set {_total} to size of {-warpgui::%{_p}%::list::*}
+    set {_pages} to ceil({_total} / {_per})
+    if {_pages} < 1:
+        set {_pages} to 1
+    set {_page} to {-warpgui::%{_p}%::page}
+    if {_page} > {_pages}:
+        set {_page} to {_pages}
+    if {_page} < 1:
+        set {_page} to 1
+    set {-warpgui::%{_p}%::page} to {_page}
+    if {@gui_background} is true:
+        set {_black} to black stained glass pane named "&r"
+        set {_gray} to gray stained glass pane named "&r"
+    else:
+        set {_black} to air
+        set {_gray} to air
+    # WARP DELLA PAGINA (i primi slot sono sempre i preferiti)
+    set {_start} to ({_page} - 1) * {_per}
+    loop {_ws::*}:
+        set {_n} to loop-index parsed as number
+        if {_n} <= {_f}:
+            setGuiSlot({_gui}, loop-value, wGuiWarpItem({_p}, {-warpgui::%{_p}%::favs::%{_n}%}))
+        else:
+            set {_idx} to {_start} + ({_n} - {_f})
+            if {_idx} > {_total}:
+                setGuiSlot({_gui}, loop-value, {_gray})
+            else:
+                set {_key} to {-warpgui::%{_p}%::list::%{_idx}%}
+                setGuiSlot({_gui}, loop-value, wGuiWarpItem({_p}, {_key}))
+    if {_total} + {_f} is 0:
+        set {_item} to paper named "&cNessun warp disponibile" with lore "&7Al momento non è stato" and "&7creato nessun warp."
+        setGuiSlot({_gui}, 22, {_item})
+    # BUSSOLA
+    set {_item} to compass with nbt from {@glinted} named "&fWarp: &e%{_total} + {_f}% &f- &6(Pagina &e%{_page}%&6/&e%{_pages}%&6)" with lore "&7Clicca tra i warp disponibili", "&7per teletrasportarti.", "", "&4&lNOTA", " &cPer usare i warp protetti", " &cdovrai inserire l'apposita", " &cpassword in chat."
+    setGuiSlot({_gui}, 3, {_item})
+    # RIMUOVI TUTTI I PREFERITI
+    if {_f} = 1:
+        set {_item} to lava bucket named "&cRimuovi preferiti" with lore "&7Hai &e%{_f}% &7warp preferito.", "" and "{@fav_clear_hint}"
+    else if {_f} > 1:
+        set {_item} to lava bucket named "&cRimuovi preferiti" with lore "&7Hai &e%{_f}% &7warp preferiti.", "" and "{@fav_clear_hint}"
+    else:
+        set {_item} to {_black}
+    setGuiSlot({_gui}, 51, {_item})
+    # PORTA: APRI LE CASE
+    set {_item} to dark oak door named "&6Le tue case" with lore "&7Apri la lista delle tue case", "&7e teletrasportati.", "" and "&e&l↪ &eClicca per aprire le case."
+    setGuiSlot({_gui}, 5, {_item})
+    # PAGINA PRECEDENTE
+    if {_page} > 1:
+        set {_item} to spectral arrow named "&aPagina precedente" with lore "&7A pagina &f%{_page} - 1%"
+    else:
+        set {_item} to {_black}
+    setGuiSlot({_gui}, 52, {_item})
+    # PAGINA SUCCESSIVA
+    if {_page} < {_pages}:
+        set {_item} to spectral arrow named "&aPagina successiva" with lore "&7A pagina &f%{_page} + 1%"
+    else:
+        set {_item} to {_black}
+    setGuiSlot({_gui}, 53, {_item})
+    # FILTRO
+    set {_mode} to {settings.customization.warpsort.%{_p}%}
+    set {_rev} to false
+    if {settings.customization.warpsortrev.%{_p}%} is true:
+        set {_rev} to true
+    set {_hl::1} to "&7Ordina i warp per:"
+    loop integers from 1 to 5:
+        if loop-value is {_mode}:
+            set {_hl::%loop-value + 1%} to " &a▶ %wGuiSortName(loop-value)% &7(%wGuiSortDir(loop-value, {_rev})%)"
+        else:
+            set {_hl::%loop-value + 1%} to " &8%wGuiSortName(loop-value)%"
+    set {_hl::7} to ""
+    set {_hl::8} to "{@sort_hint_left}"
+    set {_hl::9} to "{@sort_hint_right}"
+    set {_item} to hopper named "&6Filtro" with lore {_hl::*}
+    setGuiSlot({_gui}, 50, {_item})
+
+# FUNZIONI DI SUPPORTO
+# Slot dove compaiono i warp, in ordine (per cambiare il layout modifica solo qui
+# e le liste dello sfondo in openWarpsGUI)
+function wGuiSlots() :: numbers:
+    return 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42 and 43
+
+# Chiave del warp mostrato in uno slot della GUI (non impostata se lo slot è vuoto)
+function wGuiKeyAt(p: player, s: number) :: text:
+    set {_ws::*} to wGuiSlots()
+    set {_f} to size of {-warpgui::%{_p}%::favs::*}
+    set {_n} to 0
+    loop {_ws::*}:
+        if loop-value is {_s}:
+            set {_n} to loop-index parsed as number
+            exit loop
+    if {_n} is 0:
+        stop
+    if {_n} <= {_f}:
+        return {-warpgui::%{_p}%::favs::%{_n}%}
+    set {_per} to size of {_ws::*} - {_f}
+    set {_idx} to ({-warpgui::%{_p}%::page} - 1) * {_per} + ({_n} - {_f})
+    return {-warpgui::%{_p}%::list::%{_idx}%}
+
+# Versione dei warp: aumenta a ogni modifica (serve all'aggiornamento in tempo reale)
+function wGuiVersion() :: number:
+    if {-warpgui.version} is not set:
+        return 0
+    return {-warpgui.version}
+
+# Chiave "yyyyMMddHHmm" da "dd/MM/yyyy, HH:mm" (per ordinare per data)
+function wGuiDateKey(d: text) :: text:
+    if length of {_d} < 17:
+        return "00000000000000"
+    set {_dd} to {_d}.substring(0, 2)
+    set {_mm} to {_d}.substring(3, 5)
+    set {_yy} to {_d}.substring(6, 10)
+    set {_hh} to {_d}.substring(12, 14)
+    set {_mi} to {_d}.substring(15, 17)
+    set {_ss} to "00"
+    if length of {_d} >= 20:
+        set {_ss} to {_d}.substring(18, 20)
+    return "%{_yy}%%{_mm}%%{_dd}%%{_hh}%%{_mi}%%{_ss}%"
+
+# Nome "bello" del mondo
+function wGuiWorldName(w: text) :: text:
+    if {_w} is "smp":
+        return "&aOverworld"
+    if {_w} is "smp_nether":
+        return "&cNether"
+    if {_w} is "smp_the_end":
+        return "&dEnd"
+    return {_w}
+
+# "1 minuto" / "2 minuti": singolare se n è 1, altrimenti plurale
+function wGuiPlural(n: number, one: text, many: text) :: text:
+    if {_n} is 1:
+        return "1 %{_one}%"
+    return "%{_n}% %{_many}%"
+
+# Da "dd/MM/yyyy, HH:mm" (o con ":ss") a "5 minuti fa" ("Mai" se il warp non è mai stato usato)
+function wGuiAgo(d: text) :: text:
+    if length of {_d} < 17:
+        return "Mai"
+    set {_d2} to {_d}
+    if length of {_d} is 17:
+        set {_d2} to "%{_d}%:00"
+    set {_fmt} to DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm:ss")
+    set {_then} to LocalDateTime.parse({_d2}, {_fmt})
+    set {_dur} to Duration.between({_then}, LocalDateTime.now())
+    set {_sl} to {_dur}.getSeconds()
+    set {_s} to "%{_sl}%" parsed as number
+    if {_s} < 0:
+        set {_s} to 0
+    if {_s} < 60:
+        return "%wGuiPlural(floor({_s}), "secondo", "secondi")% fa"
+    if {_s} < 3600:
+        return "%wGuiPlural(floor({_s} / 60), "minuto", "minuti")% fa"
+    if {_s} < 86400:
+        return "%wGuiPlural(floor({_s} / 3600), "ora", "ore")% fa"
+    if {_s} < 2592000:
+        return "%wGuiPlural(floor({_s} / 86400), "giorno", "giorni")% fa"
+    if {_s} < 31536000:
+        return "%wGuiPlural(floor({_s} / 2592000), "mese", "mesi")% fa"
+    return "%wGuiPlural(floor({_s} / 31536000), "anno", "anni")% fa"
+
+# Nome del metodo (1 = Nome, 2 = Creazione, 3 = Proprietario, 4 = Dimensione, 5 = Utilizzo)
+function wGuiSortName(m: number) :: text:
+    if {_m} is 1:
+        return "Nome"
+    if {_m} is 2:
+        return "Creazione"
+    if {_m} is 3:
+        return "Proprietario"
+    if {_m} is 4:
+        return "Dimensione"
+    return "Utilizzo"
+
+# Direzione: r = false è l'ordine predefinito del metodo, r = true quello invertito
+function wGuiSortDir(m: number, r: boolean) :: text:
+    if {_m} is 1 or 3:
+        if {_r} is true:
+            return "Z-A"
+        return "A-Z"
+    if {_m} is 4:
+        if {_r} is true:
+            return "End → Overworld"
+        return "Overworld → End"
+    if {_r} is true:
+        return "dal meno recente"
+    return "dal più recente"
+
+# OGGETTO DI UN WARP
+function wGuiWarpItem(p: player, k: text) :: itemtype:
+    set {_c} to wRead({_k})
+    set {_name} to {_c}.getString("name")
+    if {_name} is not set:
+        set {_name} to {_k}
+    set {_w} to {_c}.getString("world")
+    set {_i} to stone
+    if {_w} is "smp":
+        set {_i} to grass block
+    else if {_w} is "smp_nether":
+        set {_i} to netherrack
+    else if {_w} is "smp_the_end":
+        set {_i} to end stone
+    set {_fav} to wIsFav({_c}, {_p})
+    if {_fav} is true:
+        set {_i} to {_i} with nbt from {@glinted}
+    set {_wn} to "Sconosciuto"
+    if {_w} is set:
+        set {_wn} to wGuiWorldName("%{_w}%")
+    set {_on} to {_c}.getString("ownername")
+    if {_on} is not set:
+        set {_ou} to {_c}.getString("owner")
+        if {_ou} is set:
+            set {_op} to {_ou} parsed as offlineplayer
+            set {_on} to {_op}.getName()
+    if {_on} is not set:
+        set {_on} to "&4Sconosciuto"
+    set {_cr} to {_c}.getString("created")
+    set {_lu} to wGetUsed({_c}, {_p})
+    set {_ago} to "Mai"
+    if {_lu} is set:
+        set {_lus} to "%{_lu}%"
+        set {_ago} to wGuiAgo({_lus})
+    set name of {_i} to "&6%{_name}%"
+    set {_lore::1} to " &7Dimensione: &f%{_wn}%"
+    set {_lore::2} to " &7Proprietario: &e%{_on}%"
+    set {_lore::3} to " &7Creato: &f%{_cr}%"
+    set {_lore::4} to " &7Ultimo utilizzo: &f%{_ago}%"
+    set {_lock} to wLock({_c})
+    if {_lock} is set:
+        set {_lore::5} to " &7Protetto: &aSì"
+        set {_lore::6} to ""
+        if wCanEdit({_p}, {_c}, "et.admin.warp.bypass") is true:
+            set {_lore::7} to "{@tp_hint}"
+        else:
+            set {_lore::7} to "{@pw_hint}"
+    else:
+        set {_lore::5} to " &7Protetto: &cNo"
+        set {_lore::6} to ""
+        set {_lore::7} to "{@tp_hint}"
+    if {_fav} is true:
+        set {_lore::8} to "{@fav_hint_remove}"
+    else:
+        set {_lore::8} to "{@fav_hint_add}"
+    set lore of {_i} to {_lore::*}
+    return {_i}
+
+# LISTA ORDINATA
+function wGuiBuild(p: player):
+    set {_mode} to {settings.customization.warpsort.%{_p}%}
+    delete {_items::*}
+    loop {-warps::*}:
+        set {_k} to loop-index
+        set {_cf} to wRead({_k})
+        if wIsFav({_cf}, {_p}) is true:
+            add {_k} to {_fav::*}
+            continue
+        set {_sk} to {_k}
+        if {_mode} is 2:
+            # Data di creazione (dal più recente)
+            set {_c} to wRead({_k})
+            set {_cr} to {_c}.getString("created")
+            if {_cr} is not set:
+                set {_cr} to ""
+            set {_sk} to wGuiDateKey("%{_cr}%")
+        else if {_mode} is 3:
+            # Proprietario (A-Z)
+            set {_c} to wRead({_k})
+            set {_on} to {_c}.getString("ownername")
+            if {_on} is not set:
+                set {_on} to "zzz"
+            set {_onl} to {_on}.toLowerCase()
+            set {_sk} to "%{_onl}%_%{_k}%"
+        else if {_mode} is 4:
+            # Dimensione: Overworld, Nether, End, altri
+            set {_c} to wRead({_k})
+            set {_w} to {_c}.getString("world")
+            set {_ord} to 4
+            if {_w} is "smp":
+                set {_ord} to 1
+            else if {_w} is "smp_nether":
+                set {_ord} to 2
+            else if {_w} is "smp_the_end":
+                set {_ord} to 3
+            set {_sk} to "%{_ord}%_%{_k}%"
+        else if {_mode} is 5:
+            # Ultimo utilizzo (dal più recente, mai usati in fondo)
+            set {_c} to wRead({_k})
+            set {_lu} to wGuiDateKey("%wGetUsed({_c}, {_p})%")
+            set {_sk} to "%{_lu}%_%{_k}%"
+        add "%{_sk}% %{_k}%" to {_items::*}
+    sort {_items::*}
+    # Creazione e Utilizzo sono già "dal più recente" (invertiti di default);
+    # il click destro inverte la direzione del metodo corrente
+    set {_flip} to false
+    if {_mode} is 2 or 5:
+        set {_flip} to true
+    if {settings.customization.warpsortrev.%{_p}%} is true:
+        if {_flip} is true:
+            set {_flip} to false
+        else:
+            set {_flip} to true
+    if {_flip} is true:
+        set {_items::*} to reversed {_items::*}
+    delete {_out::*}
+    loop {_items::*}:
+        set {_parts::*} to loop-value split at " "
+        add {_parts::2} to {_out::*}
+    # preferiti e warp normali restano in due liste separate
+    delete {-warpgui::%{_p}%::list::*}
+    delete {-warpgui::%{_p}%::favs::*}
+    set {-warpgui::%{_p}%::list::*} to {_out::*}
+    set {-warpgui::%{_p}%::favs::*} to {_fav::*}
+
+# GUI DINAMICHE
+# Se i warp cambiano (aggiunta, eliminazione, spostamento, rinomina...) ridisegna la GUI
+every 10 ticks:
+    loop all players:
+        set {_gui} to metadata tag "SMPWarpsGUI" of loop-player
+        if {_gui} is set:
+            if loop-player's current inventory is {_gui}:
+                if {-warpgui::%loop-player%::ver} is not wGuiVersion():
+                    set {-warpgui::%loop-player%::ver} to wGuiVersion()
+                    wGuiBuild(loop-player)
+                    updateWarpsGuiSlots(loop-player)
+
+on inventory click:
+    if metadata tag "SMPWarpsGUI" of player is set:
+        cancel event
+
+    if name of event-inventory is "{@gui_name}":
+        if type of event-inventory is chest inventory:
+            cancel event
+            if index of event-slot is 50:
+                if click type is right mouse button:
+                    if {settings.customization.warpsortrev.%player%} is true:
+                        delete {settings.customization.warpsortrev.%player%}
+                    else:
+                        set {settings.customization.warpsortrev.%player%} to true
+                    set {-warpgui::%player%::page} to 1
+                    wGuiBuild(player)
+                    play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                    updateWarpsGuiSlots(player)
+            if click type is left mouse button:
+                if index of event-slot is 3:
+                    cancel event
+                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                else if index of event-slot is 5:
+                    openHomesGUI(player)
+                    #play sound "{@home_sound}" with volume 1 and pitch 0.6 at player for player
+                else if index of event-slot is 48:
+                    openProfileGui(player)
+                else if index of event-slot is 49:
+                    close player's inventory
+                else if index of event-slot is 50:
+                    set {_m} to {settings.customization.warpsort.%player%}
+                    add 1 to {_m}
+                    if {_m} > 5:
+                        set {_m} to 1
+                    set {settings.customization.warpsort.%player%} to {_m}
+                    delete {settings.customization.warpsortrev.%player%}
+                    set {-warpgui::%player%::page} to 1
+                    wGuiBuild(player)
+                    play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                    updateWarpsGuiSlots(player)
+                else if index of event-slot is 51:
+                    if size of {-warpgui::%player%::favs::*} > 0:
+                        set {_n} to wClearFavs(player)
+                        if {_n} = {@fav_max}:
+                            send "{@prefix} {@fav_cleared_max}"
+                        else:
+                            send "{@prefix} {@fav_cleared_not_max}"
+                        play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                        set {-warpgui::%player%::ver} to wGuiVersion()
+                        wGuiBuild(player)
+                        updateWarpsGuiSlots(player)
+                else if index of event-slot is 52:
+                    subtract 1 from {-warpgui::%player%::page}
+                    updateWarpsGuiSlots(player)
+                else if index of event-slot is 53:
+                    add 1 to {-warpgui::%player%::page}
+                    updateWarpsGuiSlots(player)
+                else:
+                    # CLIC SU UN WARP
+                    set {_key} to wGuiKeyAt(player, index of event-slot)
+                    if {_key} is not set:
+                        stop
+                    set {_c} to wRead({_key})
+                    if {_c}.contains("name") is false:
+                        play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                        send "{@prefix} &cQuesto warp non esiste più!"
+                        wGuiBuild(player)
+                        updateWarpsGuiSlots(player)
+                        stop
+                    set {_name} to {_c}.getString("name")
+                    # WARP PROTETTO: PASSWORD IN CHAT
+                    set {_lock} to wLock({_c})
+                    if {_lock} is set:
+                        if wCanEdit(player, {_c}, "et.admin.warp.bypass") is false:
+                            set {_p} to player
+                            set {_pg} to {-warpgui::%player%::page}
+                            close player's inventory
+                            set {-warpgui.pw::%{_p}%} to {_key}
+                            set {-warpgui.pwpage::%{_p}%} to {_pg}
+                            add 1 to {-warpgui.token::%{_p}%}
+                            set {_tk} to {-warpgui.token::%{_p}%}
+                            send "{@prefix} &6Il warp &c%{_name}% &6è protetto! Scrivi la password in chat." to {_p}
+                            wait 30 seconds
+                            if {-warpgui.token::%{_p}%} is {_tk}:
+                                if {-warpgui.pw::%{_p}%} is set:
+                                    delete {-warpgui.pw::%{_p}%}
+                                    delete {-warpgui.pwpage::%{_p}%}
+                                    play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+                                    send "{@prefix} &cTempo scaduto: operazione annullata." to {_p}
+                            stop
+                    # WARP LIBERO (O PROPRIETARIO / BYPASS)
+                    set {_loc} to wGetLoc({_c})
+                    if {_loc} is not set:
+                        play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                        send "{@prefix} &cIl mondo di questo warp non è caricato!"
+                        stop
+                    close player's inventory
+                    etTeleport(player, {_loc})
+                    wMarkUsed({_c}, player)
+                    send "{@prefix} &6Ti ho %wPortato(player)% al warp &c%{_name}%&6."
+            if click type is right mouse button:
+                if index of event-slot is not 50:
+                    set {_key} to wGuiKeyAt(player, index of event-slot)
+                    if {_key} is set:
+                        set {_c} to wRead({_key})
+                        if {_c}.contains("name") is false:
+                            play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                            send "{@prefix} &cQuesto warp non esiste più!"
+                            wGuiBuild(player)
+                            updateWarpsGuiSlots(player)
+                            stop
+                        set {_name} to {_c}.getString("name")
+                        if wIsFav({_c}, player) is false:
+                            if size of {-warpgui::%player%::favs::*} >= {@fav_max}:
+                                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                                send "{@prefix} {@fav_limit}"
+                                stop
+                        if wToggleFav({_c}, player) is true:
+                            send "{@prefix} {@fav_on}"
+                        else:
+                            send "{@prefix} {@fav_off}"
+                        play sound "{@fav_sound}" with volume 1 and pitch 2 at player for player
+                        set {-warpgui::%player%::ver} to wGuiVersion()
+                        wGuiBuild(player)
+                        updateWarpsGuiSlots(player)
+
+on inventory drag:
+    if metadata tag "SMPWarpsGUI" of player is set:
+        cancel event
+
+on inventory close:
+    if event-inventory is (metadata tag "SMPWarpsGUI" of player):
+        delete metadata tag "SMPWarpsGUI" of player
+        delete {-warpgui::%player%::list::*}
+        delete {-warpgui::%player%::page}
+        delete {-warpgui::%player%::favs::*}
+
+on quit:
+    delete {-warpgui::%player%::*}
+    delete {-warpgui.pw::%player%}
+    delete {-warpgui.pwpage::%player%}
+
+# PASSWORD SCRITTA IN CHAT PER UN WARP PROTETTO
+on chat:
+    if {-warpgui.pw::%player%} is not set:
+        stop
+    cancel event
+    set {_msg} to message
+    set {_p} to player
+    set {_key} to {-warpgui.pw::%player%}
+    set {_pg} to {-warpgui.pwpage::%player%}
+    delete {-warpgui.pw::%player%}
+    delete {-warpgui.pwpage::%player%}
+    wait 1 tick
+    set {_c} to wRead({_key})
+    if {_c}.contains("name") is false:
+        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+        send "{@prefix} &cQuesto warp non esiste più!" to {_p}
+        openWarpsGUI({_p}, {_pg})
+        stop
+    set {_name} to {_c}.getString("name")
+    set {_lock} to wLock({_c})
+    if {_lock} is set:
+        if wPwOk({_msg}, {_lock}) is false:
+            play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+            send "{@prefix} &cPassword non corretta! Riprova." to {_p}
+            openWarpsGUI({_p}, {_pg})
+            stop
+    set {_loc} to wGetLoc({_c})
+    if {_loc} is not set:
+        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+        send "{@prefix} &cIl mondo di questo warp non è caricato!" to {_p}
+        openWarpsGUI({_p}, {_pg})
+        stop
+    play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_p} for {_p}
+    etTeleport({_p}, {_loc})
+    wMarkUsed({_c}, {_p})
+    send "{@prefix} &6Ti ho %wPortato({_p})% al warp &c%{_name}%&6." to {_p}

@@ -298,18 +298,64 @@ command /gmsp [<target: offline player>]:
         if {_target} is not sender:
             send "{@prefix} &aModalità &cspettatore &aimpostata per &e%{_target}%&a." to sender
 
+
 function SetSurvivalGamemode(p: player):
+    set {-gm.cmd::%{_p}%} to true
     set {_p}'s gamemode to survival
+    delete {-gm.cmd::%{_p}%}
     set {playerinfo.gamemode.%{_p}%} to "{@gm0}"
 
 function SetCreativeGamemode(p: player):
+    set {-gm.cmd::%{_p}%} to true
     set {_p}'s gamemode to creative
+    delete {-gm.cmd::%{_p}%}
     set {playerinfo.gamemode.%{_p}%} to "{@gm1}"
 
 function SetAdventureGamemode(p: player):
+    set {-gm.cmd::%{_p}%} to true
     set {_p}'s gamemode to adventure
+    delete {-gm.cmd::%{_p}%}
     set {playerinfo.gamemode.%{_p}%} to "{@gm2}"
 
 function SetSpectatorGamemode(p: player):
+    set {-gm.cmd::%{_p}%} to true
     set {_p}'s gamemode to spectator
+    delete {-gm.cmd::%{_p}%}
     set {playerinfo.gamemode.%{_p}%} to "{@gm3}"
+
+on gamemode change:
+    set {_p} to player
+    set {_gm} to event-gamemode
+    set {_cmd} to {-gm.cmd::%{_p}%}
+    wait 1 tick
+    if {_p} is not online:
+        stop
+
+    if {_gm} is survival:
+        set {playerinfo.gamemode.%{_p}%} to "{@gm0}"
+        ToggleNoFlyGM({_p})
+        #set {_label} to "sopravvivenza"
+    else if {_gm} is creative:
+        set {playerinfo.gamemode.%{_p}%} to "{@gm1}"
+        ToggleFlyGM({_p})
+        #set {_label} to "creativa"
+    else if {_gm} is adventure:
+        set {playerinfo.gamemode.%{_p}%} to "{@gm2}"
+        ToggleNoFlyGM({_p})
+        #set {_label} to "avventura"
+    else if {_gm} is spectator (gamemode):
+        set {playerinfo.gamemode.%{_p}%} to "{@gm3}"
+        ToggleFlyGM({_p})
+        #set {_label} to "spettatore"
+    ApplyGodState({_p})
+
+    # Messaggio solo se il cambio NON arriva dai nostri comandi (es. F3+F4), che lo inviano già
+    #if {_cmd} is not true:
+        #send "{@prefix} &aSei in modalità &c%{_label}%&a." to {_p}
+
+
+# ZONA DEBUG
+#every second:
+    #loop all players:
+        #if loop-player has permission "debug.commands":
+            #send action bar "Fly: %{playerinfo.fly::%loop-player%}%" to loop-player

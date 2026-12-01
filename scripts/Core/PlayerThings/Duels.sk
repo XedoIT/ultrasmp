@@ -1,0 +1,552 @@
+# ==========================================================
+#  Duel.sk
+#  Duelli tra giocatori su richiesta
+#  Richiede: skript-reflect
+#
+#  COMANDI
+#  /duel <giocatore>         - sfida un giocatore
+#  /duelaccept <giocatore>   - accetta una sfida
+#  /dueldeny <giocatore>     - rifiuta una sfida
+#  /duelcancel <giocatore>   - annulla una sfida che hai inviato
+#  /duelforfeit (/arrenditi) - abbandona il duello in corso
+#  /dueltoggle <giocatore>   - attiva/disattiva la ricezione delle sfide
+#  /duelblock <giocatore>    - impedisci a un giocatore di sfidarti
+#  /duelunblock <giocatore>  - permetti di nuovo a un giocatore di sfidarti
+#  Permessi: duel.admin.toggle
+# ==========================================================
+import:
+    java.lang.Math
+
+options:
+    prefix: &8[&c&lD&6&lU&c&lE&6&lL&8]
+
+    time: 30
+    time_unit: seconds
+    time_unit_ita: secondi
+
+    countdown: 5            # secondi di conto alla rovescia prima del via
+    count_stats: true       # true = i danni del duello contano nelle statistiche sanguinarie
+    broadcast_result: true  # annuncia il risultato a tutto il server
+    protect_seconds: 3      # secondi di immunità dello sconfitto a fine duello
+
+    genre: {genre.%player%}
+
+# ---------- COMANDI ----------
+
+command /duel <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duel <&egiocatore&6>&c.
+    description: Sfida un giocatore a duello.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    trigger:
+        set {_s} to player
+        if {_target} is not online:
+            send "{@prefix} &6%{_target}% &cè offline."
+            stop
+        if {_target} is {_s}:
+            if {@genre} is "%{-server.genre.male}%":
+                send "{@prefix} &cNon puoi sfidare te stesso!"
+            else:
+                send "{@prefix} &cNon puoi sfidare te stessa!"
+            stop
+        set {_m} to duelProblem({_s}, true)
+        if {_m} is not "":
+            send {_m} to {_s}
+            stop
+        set {_m} to duelProblem({_target}, false)
+        if {_m} is not "":
+            send {_m} to {_s}
+            stop
+        if {settings.privacy.can_receive_others_duels_requests::%{_target}%} is not true:
+            send "{@prefix} &6%{_target}% &cnon può ricevere sfide a duello." to {_s}
+            stop
+        if {duel.blacklist::%{_target}%::*} contains {_s}:
+            send "{@prefix} &6%{_target}% &cha bloccato le tue sfide a duello." to {_s}
+            stop
+        if {-duel.list::%{_target}%::*} contains {_s}:
+            send "{@prefix} &cHai già sfidato &6%{_target}%&c! Attendi una risposta."
+            stop
+        if {-duel.list::%{_s}%::*} contains {_target}:
+            send formatted "{@prefix} &6%{_target}% &cti ha già sfidato! Clicca <click:run_command:/duelaccept %{_target}%>&a&n[ACCETTA]</click><reset> &cper iniziare il duello."
+            stop
+        add {_s} to {-duel.list::%{_target}%::*}
+        set {_id} to now
+        set {-duel.id::%{_target}%::%{_s}%} to {_id}
+        send "" to {_s}
+        send "{@prefix} &6Hai sfidato a duello &c%{_target}%&6." to {_s}
+        send "{@prefix} &6Ha &c{@time} {@time_unit_ita} &6per accettare." to {_s}
+        send "" to {_s}
+        send formatted "{@prefix} &6Per annullare questa richiesta: <click:run_command:/duelcancel %{_target}%>&c&l[ANNULLA]</click>" to {_s}
+        send "" to {_s}
+        send "" to {_target}
+        send "{@prefix} &c%{_s}% &6ti ha sfidato a duello! Hai &c{@time} {@time_unit_ita} &6per accettare." to {_target}
+        send "{@prefix} &7Durante il duello nessuno perderà durabilità degli oggetti, inventario, esperienza o Fama." to {_target}
+        send "" to {_target}
+        send formatted "{@prefix} <hover:show_text:'&2Clicca per accettare la sfida di &a%{_s}%'><click:run_command:/duelaccept %{_s}%>&a&l[ACCETTA&a]</click></hover><reset> <hover:show_text:'&4Clicca per rifiutare la sfida di &c%{_s}%'><click:run_command:/dueldeny %{_s}%>&c&l[RIFIUTA&c&l]</click></hover><reset> &f| <hover:show_text:'&cClicca per bloccare &6%{_s}%'><click:run_command:/duelblock %{_s}%>&4&l[BLOCCA&4&l]</click></hover><reset>" to {_target}
+        send "" to {_target}
+        wait {@time} {@time_unit}
+        if {-duel.id::%{_target}%::%{_s}%} is {_id}:
+            remove {_s} from {-duel.list::%{_target}%::*}
+            delete {-duel.id::%{_target}%::%{_s}%}
+            send "{@prefix} &6%{_target}% &cnon ha accettato la tua sfida entro il tempo limite." to {_s}
+            send "{@prefix} &cLa sfida a duello da parte di &6%{_s}% &cè scaduta." to {_target}
+
+command /duelaccept <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelaccept <&egiocatore&6>&c.
+    description: Accetta la sfida a duello di un giocatore.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to {-duel.list::%player%::*}
+    trigger:
+        if {_target} is not online:
+            send "{@prefix} &6%{_target}% &cè offline."
+            stop
+        if {-duel.list::%player%::*} does not contain {_target}:
+            send "{@prefix} &6%{_target}% &cnon ti ha sfidato di recente."
+            stop
+        set {_m} to duelProblem(player, true)
+        if {_m} is not "":
+            send {_m} to player
+            stop
+        set {_m} to duelProblem({_target}, false)
+        if {_m} is not "":
+            send {_m} to player
+            stop
+        duelStart({_target}, player)
+
+command /dueldeny <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/dueldeny <&egiocatore&6>&c.
+    description: Rifiuta la sfida a duello di un giocatore.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to {-duel.list::%player%::*}
+    trigger:
+        if {-duel.list::%player%::*} does not contain {_target}:
+            send "{@prefix} &6%{_target}% &cnon ti ha sfidato di recente."
+            stop
+        remove {_target} from {-duel.list::%player%::*}
+        delete {-duel.id::%player%::%{_target}%}
+        send "{@prefix} &6Hai rifiutato la sfida di &c%{_target}%&6."
+        if {_target} is online:
+            send "{@prefix} &c%player% &6ha rifiutato la tua sfida a duello." to {_target}
+
+command /duelcancel <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelcancel <&egiocatore&6>&c.
+    description: Annulla la sfida a duello che hai inviato a un giocatore.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    trigger:
+        if {-duel.list::%{_target}%::*} does not contain player:
+            send "{@prefix} &cNon hai sfidato &6%{_target}% &cdi recente."
+            stop
+        remove player from {-duel.list::%{_target}%::*}
+        delete {-duel.id::%{_target}%::%player%}
+        send "{@prefix} &cHai annullato la sfida a &6%{_target}%&c."
+        if {_target} is online:
+            send "{@prefix} &6%player% &cha annullato la sfida che ti aveva inviato." to {_target}
+
+command /duelforfeit:
+    description: Abbandona il duello in corso.
+    aliases: /arrenditi
+    executable by: player
+    trigger:
+        set {_o} to {-duel.opponent::%player%}
+        if {_o} is not set:
+            send "{@prefix} &cNon stai duellando!"
+            stop
+        duelEnd({_o}, player, "forfeit")
+
+command /dueltoggle <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/dueltoggle <&egiocatore&6>&c.
+    description: Attiva o disattiva la ricezione di sfide a duello di un giocatore.
+    executable by: console
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    trigger:
+        if {settings.privacy.can_receive_others_duels_requests::%{_target}%} is not true:
+            set {settings.privacy.can_receive_others_duels_requests::%{_target}%} to true
+            send "{@prefix} &6Hai attivato la ricezione di sfide a duello per &c%{_target}%&6."
+            if {_target} is online:
+                send "{@prefix} &6Da adesso gli altri giocatori potranno sfidarti a duello." to {_target}
+        else:
+            delete {settings.privacy.can_receive_others_duels_requests::%{_target}%}
+            send "{@prefix} &cHai disattivato la ricezione di sfide a duello per &6%{_target}%&c."
+            if {_target} is online:
+                send "{@prefix} &cDa adesso gli altri giocatori non potranno più sfidarti a duello." to {_target}
+
+command /duelblock <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelblock <&egiocatore&6>&c.
+    description: Impedisci a un giocatore di sfidarti a duello.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to {players::*}
+    trigger:
+        if {_target} is player:
+            if {@genre} is "%{-server.genre.male}%":
+                send "{@prefix} &cNon puoi usare questo comando su te stesso!"
+            else:
+                send "{@prefix} &cNon puoi usare questo comando su te stessa!"
+            stop
+        if {duel.blacklist::%player%::*} contains {_target}:
+            send "{@prefix} &cHai già bloccato le sfide di &6%{_target}%&c!"
+            stop
+        add {_target} to {duel.blacklist::%player%::*}
+        if {-duel.list::%player%::*} contains {_target}:
+            remove {_target} from {-duel.list::%player%::*}
+            delete {-duel.id::%player%::%{_target}%}
+        send "{@prefix} &cDa adesso &6%{_target}% &cnon potrà più sfidarti a duello."
+
+command /duelunblock <target: offline player>:
+    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelunblock <&egiocatore&6>&c.
+    description: Permetti nuovamente a un giocatore di sfidarti a duello.
+    executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to {duel.blacklist::%player%::*}
+    trigger:
+        if {duel.blacklist::%player%::*} does not contain {_target}:
+            send "{@prefix} &cNon hai bloccato le sfide di &6%{_target}%&c!"
+            stop
+        remove {_target} from {duel.blacklist::%player%::*}
+        send "{@prefix} &6Da adesso &c%{_target}% &6potrà sfidarti a duello."
+
+command /duelhelp:
+    description: Mostra la lista di tutti i comandi disponibili per i duelli.
+    executable by: player and console
+    trigger:
+        if sender is player:
+            send ""
+            send "&6LISTA COMANDI PER I DUELLI"
+            send "&f- &c/duel <&egiocatore&c>&7: &oSfida un giocatore."
+            send "&f- &c/duelaccept <&egiocatore&c>&7: &oAccetta la sfida a duello di un giocatore."
+            send "&f- &c/dueldeny <&egiocatore&c>&7: &oRifiuta la sfida a duello di un giocatore."
+            send "&f- &c/duelcancel <&egiocatore&c>&7: &oAnnulla una tua sfida a duello a un giocatore."
+            send "&f- &c/duelblock <&egiocatore&c>&7: &oImpedisci a un giocatore di sfidarti a duello."
+            send "&f- &c/duelunblock <&egiocatore&c>&7: &oPermetti nuovamente a un giocatore di sfidarti a duello."
+            send "&f- &c/duelhelp&7: &oMostra questa lista."
+            send ""
+            stop
+        else:
+            send ""
+            send "&6LISTA COMANDI PER I DUELLI"
+            send "&f- &c/dueltoggle <&egiocatore&c>&7: &oAttiva o disattiva la ricezione di sfide a duello per un giocatore."
+            send "&f- &c/duelhelp&7: &oMostra questa lista."
+            send ""
+            stop
+
+# ---------- FUNZIONI ----------
+
+# true se un giocatore è attualmente in duello
+function isInDuel(p: player) :: boolean:
+    if {-duel.opponent::%{_p}%} is set:
+        return true
+    return false
+
+# true se a e b sono due giocatori che si stanno sfidando tra loro
+function isDuelOpponents(a: entity, b: entity) :: boolean:
+    if {_a} is a player:
+        if {_b} is a player:
+            if {-duel.opponent::%{_a}%} is {_b}:
+                return true
+    return false
+
+# true se i danni del duello devono contare nelle statistiche sanguinarie
+function duelCountsStats() :: boolean:
+    set {_c} to {@count_stats}
+    return {_c}
+
+# Restituisce il messaggio di errore se il giocatore non può duellare, altrimenti ""
+function duelProblem(p: player, self: boolean) :: text:
+    set {_w} to "&6%{_p}% &cè"
+    if {_self} is true:
+        set {_w} to "&cSei"
+    if {-duel.opponent::%{_p}%} is set:
+        return "{@prefix} %{_w}% già in un duello!"
+    if {-arena.players::*} contains {_p}:
+        return "{@prefix} %{_w}% nell'Arena!"
+    if {_p}'s gamemode is creative or spectator:
+        return "{@prefix} %{_w}% in una modalità di gioco che non permette i duelli!"
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        return "{@prefix} %{_w}% un fantasma!"
+    if {playerinfo.god::%{_p}%} is true:
+        return "{@prefix} %{_w}% in modalità Dio!"
+    return ""
+
+# Elimina tutte le richieste di duello inviate o ricevute da un giocatore
+function duelClearRequests(p: player):
+    loop {-duel.list::%{_p}%::*}:
+        delete {-duel.id::%{_p}%::%loop-value%}
+    delete {-duel.list::%{_p}%::*}
+    loop all players:
+        if {-duel.list::%loop-player%::*} contains {_p}:
+            remove {_p} from {-duel.list::%loop-player%::*}
+            delete {-duel.id::%loop-player%::%{_p}%}
+
+function duelStart(a: player, b: player):
+    delete {-duel.protect::%{_a}%} and {-duel.protect::%{_b}%}
+    duelClearRequests({_a})
+    duelClearRequests({_b})
+    set {_sid} to now
+    set {-duel.opponent::%{_a}%} to {_b}
+    set {-duel.opponent::%{_b}%} to {_a}
+    set {-duel.session::%{_a}%} to {_sid}
+    set {-duel.session::%{_b}%} to {_sid}
+    {_a}.updateCommands()
+    {_b}.updateCommands()
+    send "" to {_a}
+    send "{@prefix} &aIl duello contro &b%{_b}% &asta per iniziare: preparati!" to {_a}
+    send "" to {_a}
+    send "" to {_b}
+    send "{@prefix} &aIl duello contro &b%{_a}% &asta per iniziare: preparati!" to {_b}
+    send "" to {_b}
+    loop {@countdown} times:
+        if {-duel.session::%{_a}%} is not {_sid}:
+            stop
+        set {_n} to {@countdown} - loop-number + 1
+        send title "&e&l%{_n}%" with subtitle "&7Preparati al duello!" to {_a} for 1 second
+        send title "&e&l%{_n}%" with subtitle "&7Preparati al duello!" to {_b} for 1 second
+        play sound "block.note_block.pling" with volume 1 and pitch 1 at {_a} for {_a}
+        play sound "block.note_block.pling" with volume 1 and pitch 1 at {_b} for {_b}
+        wait 1 second
+    if {-duel.session::%{_a}%} is not {_sid}:
+        stop
+    set {-duel.live::%{_a}%} to true
+    set {-duel.live::%{_b}%} to true
+    set {-duel.start::%{_a}%} to now
+    set {-duel.start::%{_b}%} to now
+    send title "&c&lVIA!" with subtitle "&7Che vinca il migliore!" to {_a} for 2 seconds
+    send title "&c&lVIA!" with subtitle "&7Che vinca il migliore!" to {_b} for 2 seconds
+    play sound "entity.ender_dragon.growl" with volume 1 and pitch 1 at {_a} for {_a}
+    play sound "entity.ender_dragon.growl" with volume 1 and pitch 1 at {_b} for {_b}
+
+# Immunità dello sconfitto a fine duello
+function duelProtect(p: player):
+    set {_id} to now
+    set {-duel.protect::%{_p}%} to {_id}
+    apply an ambient potion effect of glowing to {_p} for {@protect_seconds} seconds:
+        hide the particles
+    send action bar "&aSei immune ai danni e luminescente per {@protect_seconds} secondi." to {_p}
+    wait {@protect_seconds} seconds
+    if {-duel.protect::%{_p}%} is {_id}:
+        delete {-duel.protect::%{_p}%}
+        if {_p} is online:
+            send action bar "&cImmunità e luminescenza terminati." to {_p}
+
+# Tempo trascorso dall'inizio del duello nel formato mm:ss
+function duelElapsed(p: player) :: text:
+    if {-duel.start::%{_p}%} is not set:
+        return "00:00"
+    set {_sec} to floor((difference between {-duel.start::%{_p}%} and now) / 1 second)
+    set {_m} to floor({_sec} / 60)
+    set {_s} to {_sec} - ({_m} * 60)
+    set {_mm} to "%{_m}%"
+    set {_ss} to "%{_s}%"
+    if {_m} < 10:
+        set {_mm} to "0%{_m}%"
+    if {_s} < 10:
+        set {_ss} to "0%{_s}%"
+    return "%{_mm}%:%{_ss}%"
+
+# reason: "ko" (colpo letale), "forfeit" (abbandono), "quit" (uscito dal server)
+function duelEnd(w: player, l: player, reason: text):
+    set {_dur} to duelElapsed({_w})
+    remove bossbar "duel.bossbar.%{_w}'s uuid%"
+    remove bossbar "duel.bossbar.%{_l}'s uuid%"
+    delete {-duel.start::%{_w}%} and {-duel.start::%{_l}%}
+    delete {-duel.opponent::%{_w}%}, {-duel.opponent::%{_l}%}, {-duel.live::%{_w}%}, {-duel.live::%{_l}%}, {-duel.session::%{_w}%} and {-duel.session::%{_l}%}
+    if {_w} is online:
+        {_w}.updateCommands()
+    if {_l} is online:
+        {_l}.updateCommands()
+    add 1 to {stats.duels_wins::%{_w}%}
+    add 1 to {stats.duels_losses::%{_l}%}
+    add 1 to {duel.record::%{_w}%::%{_l}%}
+    if {_reason} is "forfeit":
+        set {_mw} to "{@prefix} &6%{_l}% &aha abbandonato il duello: hai vinto!"
+        set {_ml} to "{@prefix} &cHai abbandonato il duello contro &6%{_w}%&c."
+    else if {_reason} is "quit":
+        set {_mw} to "{@prefix} &6%{_l}% &aha lasciato la Ultra SMP: hai vinto il duello!"
+        set {_ml} to "{@prefix} &cHai lasciato la Ultra SMP durante il duello contro &6%{_w}%&c."
+    else:
+        set {_mw} to "{@prefix} &aHai vinto il duello contro &b%{_l}%&a!"
+        set {_ml} to "{@prefix} &cHai perso il duello contro &6%{_w}%&c."
+    send {_mw} to {_w}
+    send "{@prefix} &7Durata del duello: &e%{_dur}%&7." and "" to {_w}
+    send title "&a&lVITTORIA!" with subtitle "&7Hai vinto il duello contro &f%{_l}%" to {_w} for 4 seconds
+    play sound "entity.player.levelup" with volume 1 and pitch 1 at {_w} for {_w}
+    set {_b} to {@broadcast_result}
+    if {_reason} is "quit":
+        set {duel.pending::%{_l}%::*} to {_ml} and "{@prefix} &7Durata del duello: &e%{_dur}%&7."
+    else if {_l} is online:
+        send {_ml} to {_l}
+        send "{@prefix} &7Durata del duello: &e%{_dur}%&7." to {_l}
+        send title "&c&lSCONFITTA" with subtitle "&7Hai perso il duello contro &f%{_w}%" to {_l} for 4 seconds
+        play sound "entity.enderman.teleport" with volume 1 and pitch 0 at {_l} for {_l}
+    if {_b} is true:
+        broadcast "{@prefix} &6%{_w}% &eha vinto il duello contro &6%{_l}%&e!"
+    if {_reason} is not "quit":
+        if {_l} is online:
+            duelProtect({_l})
+
+# Freccia che indica la direzione dell'avversario rispetto a dove guarda il giocatore
+# Restituisce "" se non è in duello, "&7?" se l'avversario è in un altro mondo
+function duelArrow(p: player) :: text:
+    set {_o} to {-duel.opponent::%{_p}%}
+    if {_o} is not set:
+        return ""
+    if world of {_o} is not world of {_p}:
+        if world of {_o} is "smp":
+            return "&a?"
+        if world of {_o} is "smp_nether":
+            return "&c?"
+        else if world of {_o} is "smp_the_end":
+            return "&d?"
+    set {_dx} to {_o}.getLocation().getX() - {_p}.getLocation().getX()
+    set {_dz} to {_o}.getLocation().getZ() - {_p}.getLocation().getZ()
+    set {_dist} to sqrt(({_dx} * {_dx}) + ({_dz} * {_dz}))
+    # colore in base alla distanza (orizzontale)
+    set {_c} to "&c"
+    if {_dist} < 30:
+        set {_c} to "&e"
+    if {_dist} < 10:
+        set {_c} to "&a"
+    if {_dist} < 1.5:
+        set {_c} to "&f"
+    # angolo (in gradi) verso cui si trova l'avversario, nel sistema yaw di Minecraft
+    set {_ndx} to {_dx} * -1
+    set {_target} to Math.toDegrees(Math.atan2({_ndx}, {_dz}))
+    set {_yaw} to {_p}.getLocation().getYaw()
+    set {_rel} to {_target} - {_yaw}
+    while {_rel} < 0:
+        add 360 to {_rel}
+    while {_rel} >= 360:
+        subtract 360 from {_rel}
+    set {_i} to floor(({_rel} + 22.5) / 45)
+    if {_i} >= 8:
+        set {_i} to 0
+    set {_arrows::*} to "⬆", "⬈", "➡", "⬊", "⬇", "⬋", "⬅" and "⬉"
+    return "%{_c}%%{_arrows::%{_i} + 1%}%"
+
+# Distanza (in blocchi) dall'avversario, "?" se non calcolabile
+function duelDistance(p: player) :: text:
+    set {_o} to {-duel.opponent::%{_p}%}
+    if {_o} is not set:
+        return ""
+    if {_o} is not online:
+        return "?"
+    if world of {_o} is not world of {_p}:
+        return "?"
+    return "%floor(distance between {_p} and {_o})%"
+
+command /arrowfont:
+    executable by: player
+    trigger:
+        send "&a&l▲ ◥ ▶ ◢ ▼ ◣ ◀ ◤"
+        send "&a&l⬆ ⬈ ➡ ⬊ ⬇ ⬋ ⬅ ⬉"
+        send "&a&l↑ ↗ → ↘ ↓ ↙ ← ↖"
+
+# ---------- EVENTI ----------
+
+# Chi clicca su un contenitore, ed è in Arena, non può interagirci
+on right click:
+    if isInDuel(player) is not true:
+        stop
+    if event-block is not set:
+        stop
+    set {_b} to "%type of event-block%"
+    if {_b} contains "chest" or "barrel" or "shulker" or "hopper" or "dropper" or "dispenser" or "furnace" or "smoker" or "brewing stand" or "crafter" or "chiseled bookshelf" or "decorated pot" or "crafting table" or "anvil" or "enchanting table" or "grindstone" or "loom" or "cartography table" or "smithing table" or "stonecutter" or "beacon" or "lectern" or "sign":
+        cancel event
+        send "{@prefix} &cNon puoi interagire con quel blocco durante un duello." to player
+
+# Immunità dello sconfitto a fine duello
+on damage of player with priority lowest:
+    if {-duel.protect::%victim%} is set:
+        cancel event
+
+# Chi non è nel duello non può colpire i duellanti e viceversa
+on damage with priority lowest:
+    if attacker is a player:
+        if victim is a player:
+            if attacker is not victim:
+                if isInDuel(attacker) is not isInDuel(victim):
+                    cancel event
+                    if isInDuel(attacker) is true:
+                        send action bar "&cPuoi attaccare soltanto il tuo sfidante." to attacker
+                    else:
+                        send action bar "&cNon puoi attaccare %victim%: è in un duello." to attacker
+
+# Dopo tutti gli altri script: se il colpo sarebbe letale, nessuno muore e il duello finisce
+on damage of player with priority highest:
+    set {_v} to victim
+    set {_o} to {-duel.opponent::%{_v}%}
+    if {_o} is not set:
+        stop
+    if {-duel.live::%{_v}%} is not set:
+        cancel event
+        stop
+    set {_dmg} to event.getFinalDamage()
+    # durante i frame di invulnerabilità al giocatore viene tolta solo l'eccedenza sull'ultimo danno
+    if {_v}.getNoDamageTicks() > ({_v}.getMaximumNoDamageTicks() / 2):
+        set {_dmg} to {_dmg} - {_v}.getLastDamage()
+    if {_dmg} <= 0:
+        stop
+    set {_hp} to {_v}.getHealth() + {_v}.getAbsorptionAmount()
+    #send "&e[DEBUG] danno %{_dmg}% / vita %{_hp}%" to console
+    if {_dmg} < {_hp}:
+        stop
+    cancel event
+    duelEnd({_o}, {_v}, "ko")
+
+# Nei duelli armi e armature non si consumano (vale anche per scudi, archi, ecc.)
+on item damage:
+    if player is set:
+        if isInDuel(player) is true:
+            cancel event
+
+# Rete di sicurezza (es. /kill di un admin): nessuna perdita di oggetti ed esperienza
+on death of player:
+    set {_v} to victim
+    set {_o} to {-duel.opponent::%{_v}%}
+    if {_o} is not set:
+        stop
+    keep the inventory and experience
+    wait 1 tick
+    duelEnd({_o}, {_v}, "ko")
+
+on command:
+    if command is not "duelforfeit" or "arrenditi":
+        set {_o} to {-duel.opponent::%player%}
+        if {_o} is not set:
+            stop
+        cancel event
+        send "{@prefix} &cNon puoi eseguire comandi durante un duello!" to player
+
+on quit:
+    duelClearRequests(player)
+    set {_o} to {-duel.opponent::%player%}
+    if {_o} is set:
+        duelEnd({_o}, player, "quit")
+
+# Messaggi del duello persi mentre il giocatore era offline
+on join:
+    if {duel.pending::%player%::*} is set:
+        wait 3 seconds
+        send "" to player
+        send {duel.pending::%player%::*} to player
+        send "" to player
+        delete {duel.pending::%player%::*}
+
+# Bossbar del duello: aggiornata ogni secondo
+every second:
+    loop all players:
+        if {-duel.live::%loop-player%} is true:
+            set {_o} to {-duel.opponent::%loop-player%}
+            if {_o} is set:
+                set {_id} to "duel.bossbar.%loop-player's uuid%"
+                remove bossbar {_id}
+                create bossbar titled colored "&6&lIn duello: &c%{_o}% &7- &e%duelElapsed(loop-player)%" and id {_id} for loop-player with progress 100 with colors white
+
+on unload:
+    loop all players:
+        remove bossbar "duel.bossbar.%loop-player's uuid%"

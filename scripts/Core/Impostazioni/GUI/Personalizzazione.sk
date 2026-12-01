@@ -45,45 +45,47 @@ options:
 
 # VARIABILI
   # INIZIALIZZAZIONE:
-    initialized: {settings.personalization.initialized::%player%}
+    initialized: {settings.customization.initialized::%player%}
 
   # PRINCIPALI
-    gui_background: {settings.personalization.gui_background::%player%}
-    wb_message: {settings.personalization.wb_message::%player%}
-    scoreboard: {settings.personalization.scoreboard::%player%}
-    can_view_other_profiles: {settings.personalization.view_other_profiles::%player%}
-    damage_indicator_players: {settings.personalization.damage_indicator_players::%player%}
-    damage_indicator_mobs: {settings.personalization.damage_indicator_mobs::%player%}
+    gui_background: {settings.customization.gui_background::%player%}
+    wb_message: {settings.customization.wb_message::%player%}
+    scoreboard: {settings.customization.scoreboard::%player%}
+    can_view_other_profiles: {settings.customization.view_other_profiles::%player%}
+    damage_indicator_players: {settings.customization.damage_indicator_players::%player%}
+    damage_indicator_mobs: {settings.customization.damage_indicator_mobs::%player%}
 
-    gui_background_p: {settings.personalization.gui_background::%{_p}%}
-    wb_message_p: {settings.personalization.wb_message::%{_p}%}
-    scoreboard_p: {settings.personalization.scoreboard::%{_p}%}
-    can_view_other_profiles_p: {settings.personalization.view_other_profiles::%{_p}%}
-    damage_indicator_players_p: {settings.personalization.damage_indicator_players::%{_p}%}
-    damage_indicator_mobs_p: {settings.personalization.damage_indicator_mobs::%{_p}%}
+    gui_background_p: {settings.customization.gui_background::%{_p}%}
+    wb_message_p: {settings.customization.wb_message::%{_p}%}
+    scoreboard_p: {settings.customization.scoreboard::%{_p}%}
+    can_view_other_profiles_p: {settings.customization.view_other_profiles::%{_p}%}
+    damage_indicator_players_p: {settings.customization.damage_indicator_players::%{_p}%}
+    damage_indicator_mobs_p: {settings.customization.damage_indicator_mobs::%{_p}%}
 
   # MARKER PRINCIPALI
-    gui_background_marker: {-settings.personalization.gui_background_marker::%player%}
-    wb_message_marker: {-settings.personalization.wb_message_marker::%player%}
-    scoreboard_marker: {-settings.personalization.scoreboard_marker::%player%}
-    can_view_other_profiles_marker: {-settings.personalization.view_other_profiles_marker::%player%}
-    damage_indicator_players_marker: {-settings.personalization.damage_indicator_players_marker::%player%}
-    damage_indicator_mobs_marker: {-settings.personalization.damage_indicator_mobs_marker::%player%}
+    gui_background_marker: {-settings.customization.gui_background_marker::%player%}
+    wb_message_marker: {-settings.customization.wb_message_marker::%player%}
+    scoreboard_marker: {-settings.customization.scoreboard_marker::%player%}
+    can_view_other_profiles_marker: {-settings.customization.view_other_profiles_marker::%player%}
+    damage_indicator_players_marker: {-settings.customization.damage_indicator_players_marker::%player%}
+    damage_indicator_mobs_marker: {-settings.customization.damage_indicator_mobs_marker::%player%}
 
-    gui_background_p_marker: {-settings.personalization.gui_background_marker::%{_p}%}
-    wb_message_p_marker: {-settings.personalization.wb_message_marker::%{_p}%}
-    scoreboard_p_marker: {-settings.personalization.scoreboard_marker::%{_p}%}
-    can_view_other_profiles_p_marker: {-settings.personalization.view_other_profiles_marker::%{_p}%}
-    damage_indicator_players_p_marker: {-settings.personalization.damage_indicator_players_marker::%{_p}%}
-    damage_indicator_mobs_p_marker: {-settings.personalization.damage_indicator_mobs_marker::%{_p}%}
+    gui_background_p_marker: {-settings.customization.gui_background_marker::%{_p}%}
+    wb_message_p_marker: {-settings.customization.wb_message_marker::%{_p}%}
+    scoreboard_p_marker: {-settings.customization.scoreboard_marker::%{_p}%}
+    can_view_other_profiles_p_marker: {-settings.customization.view_other_profiles_marker::%{_p}%}
+    damage_indicator_players_p_marker: {-settings.customization.damage_indicator_players_marker::%{_p}%}
+    damage_indicator_mobs_p_marker: {-settings.customization.damage_indicator_mobs_marker::%{_p}%}
 
   # MARKER (GUI: NOTIFICHE)
     inventory_full_marker: {-settings.alerts.inventory_full_marker::%{_p}%}
     scoreboard_reminder_marker: {-settings.alerts.scoreboard_reminder_marker::%{_p}%}
 
   # MARKER (GUI: PRIVACY)
-    can_others_view_self_profile: {-settings.privacy.can_others_view_self_profile_marker::%{_p}%}
-    can_receive_others_tp_requests: {-settings.privacy.can_receive_others_tp_requests_marker::%{_p}%}
+    can_others_view_self_profile_marker: {-settings.privacy.can_others_view_self_profile_marker::%{_p}%}
+    can_receive_others_tp_requests_marker: {-settings.privacy.can_receive_others_tp_requests_marker::%{_p}%}
+    can_receive_others_duels_requests_marker: {-settings.privacy.can_receive_others_duels_requests_marker::%{_p}%}
+    can_receive_trade_requests_marker: {-settings.privacy.can_receive_trade_requests_marker::%{_p}%}
 
 # CONFIGURAZIONE VARIABILI
 on join:
@@ -95,7 +97,7 @@ on join:
         set {@scoreboard} to true
         set {@can_view_other_profiles} to true
         set {@damage_indicator_mobs} to true
-        # indicatore danni giocatori: resta non impostato (disattivo)
+        set {@damage_indicator_players} to true
 
     # Marker in base allo stato reale di ogni opzione
     set {@gui_background_marker} to "{@no}"
@@ -132,12 +134,12 @@ function ToggleGuiFiller(p: player):
         set {@gui_background_p} to true
         set {@gui_background_p_marker} to "{@yes}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@gui_fill}" to {_p}
+        send "%{-server.prefix::main}% {@gui_fill}" to {_p}
     else:
         delete {@gui_background_p}
         set {@gui_background_p_marker} to "{@no}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@gui_empty}" to {_p}
+        send "%{-server.prefix::main}% {@gui_empty}" to {_p}
 
 # MESSAGGIO DI BENTORNATO
 function ToggleWelcomeMessage(p: player):
@@ -145,12 +147,12 @@ function ToggleWelcomeMessage(p: player):
         set {@wb_message_p} to true
         set {@wb_message_p_marker} to "{@yes}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@msg_on}" to {_p}
+        send "%{-server.prefix::main}% {@msg_on}" to {_p}
     else:
         delete {@wb_message_p}
         set {@wb_message_p_marker} to "{@no}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@msg_off}" to {_p}
+        send "%{-server.prefix::main}% {@msg_off}" to {_p}
 
 # GESTIONE SCOREBOARD
 function ScoreboardManagement(p: player):
@@ -158,12 +160,12 @@ function ScoreboardManagement(p: player):
         set {@scoreboard_p} to true
         set {@scoreboard_p_marker} to "{@yes}"
         {@scoreboard_on} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@sb_on}" to {_p}
+        send "%{-server.prefix::main}% {@sb_on}" to {_p}
     else:
         delete {@scoreboard_p}
         set {@scoreboard_p_marker} to "{@no}"
         {@scoreboard_off} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@sb_off}" to {_p}
+        send "%{-server.prefix::main}% {@sb_off}" to {_p}
 
 # INFORMAZIONI GIOCATORI
 function TogglePlayersInformationToOthers(p: player):
@@ -171,12 +173,12 @@ function TogglePlayersInformationToOthers(p: player):
         set {@can_view_other_profiles_p} to true
         set {@can_view_other_profiles_p_marker} to "{@yes}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@playersinfo_on}" to {_p}
+        send "%{-server.prefix::main}% {@playersinfo_on}" to {_p}
     else:
         delete {@can_view_other_profiles_p}
         set {@can_view_other_profiles_p_marker} to "{@no}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@playersinfo_off}" to {_p}
+        send "%{-server.prefix::main}% {@playersinfo_off}" to {_p}
 
 # INDICATORE DANNI GIOCATORI
 function TogglePlayersDamageIndicator(p: player):
@@ -184,12 +186,12 @@ function TogglePlayersDamageIndicator(p: player):
         set {@damage_indicator_players_p} to true
         set {@damage_indicator_players_p_marker} to "{@yes}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@pdi_on}" to {_p}
+        send "%{-server.prefix::main}% {@pdi_on}" to {_p}
     else:
         delete {@damage_indicator_players_p}
         set {@damage_indicator_players_p_marker} to "{@no}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@pdi_off}" to {_p}
+        send "%{-server.prefix::main}% {@pdi_off}" to {_p}
 
 # INDICATORE DANNI MOB
 function ToggleMobsDamageIndicator(p: player):
@@ -197,12 +199,12 @@ function ToggleMobsDamageIndicator(p: player):
         set {@damage_indicator_mobs_p} to true
         set {@damage_indicator_mobs_p_marker} to "{@yes}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@mdi_on}" to {_p}
+        send "%{-server.prefix::main}% {@mdi_on}" to {_p}
     else:
         delete {@damage_indicator_mobs_p}
         set {@damage_indicator_mobs_p_marker} to "{@no}"
         {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix.main}% {@mdi_off}" to {_p}
+        send "%{-server.prefix::main}% {@mdi_off}" to {_p}
 
 # GUI PRINCIPALE
 function openCustomPlayerSettingsGUI(p: player):
@@ -211,9 +213,9 @@ function openCustomPlayerSettingsGUI(p: player):
         set slot 0, 1, 3, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to black stained glass pane named ""
         set slot 10, 11, 12, 13, 14, 15, 16, 23, 32, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named ""
     set slot 2 of {_gui} to nether star with nbt from {@glinted_off} named "&bRapide" with lore "&7Gestisci da qui le impostazioni", "&7più comuni per evitare perdite" and "&7di tempo."
-    set slot 4 of {_gui} to comparator with nbt from {@glinted} named "&aPersonalizzazione" with lore "&7Impostale a tuo piacimento!", "", "&7Include:", "%{@gui_background_p_marker}% &7Sfondo GUI", "%{@wb_message_p_marker}% &7Messaggio di bentornato", "%{@scoreboard_p_marker}% &7Scoreboard", "%{@can_view_other_profiles_p_marker}% &7Profilo giocatori &e[&7Tu &6&l→&e]", "%{@damage_indicator_players_p_marker}% &7Indicatore danni giocatori" and "%{@damage_indicator_mobs_p_marker}% &7Indicatore danni mob"
-    set slot 5 of {_gui} to bell named "&eNotifiche" with lore "&7Gestisci le notifiche che riceverai", "&7durante la tua avventura all'interno", "&7della %{-server.name}%.", "", "&7Include:", "%{@inventory_full_marker}% &7Inventario pieno" and "%{@scoreboard_reminder_marker}% &7Promemoria scoreboard"
-    set slot 6 of {_gui} to iron bars named "&6Privacy" with lore "&7La sicurezza prima di tutto!", "", "&7Include:", "%{@can_others_view_self_profile}% &7Profilo giocatori &e[&7Tu &6&l←&e]" and "%{@can_receive_others_tp_requests}% &7Richieste teletrasporto"
+    set slot 4 of {_gui} to comparator with nbt from {@glinted} named "&aPersonalizzazione" with lore "&7Impostale a tuo piacimento!", "", "&7&lInclude:", "%{@gui_background_p_marker}% &7Sfondo GUI", "%{@wb_message_p_marker}% &7Messaggio di bentornato", "%{@scoreboard_p_marker}% &7Scoreboard", "%{@can_view_other_profiles_p_marker}% &7Profilo giocatori &e[&7Tu &6&l→&e]", "%{@damage_indicator_players_p_marker}% &7Indicatore danni giocatori" and "%{@damage_indicator_mobs_p_marker}% &7Indicatore danni mob"
+    set slot 5 of {_gui} to bell named "&eNotifiche" with lore "&7Evita distrazioni e seccature!", "", "&7&lInclude:", "%{@inventory_full_marker}% &7Inventario pieno" and "%{@scoreboard_reminder_marker}% &7Promemoria scoreboard"
+    set slot 6 of {_gui} to iron bars named "&6Privacy" with lore "&7La sicurezza prima di tutto!", "", "&7&lInclude:", "%{@can_others_view_self_profile_marker}% &7Profilo giocatori &e[&7Tu &6&l←&e]", "%{@can_receive_others_tp_requests_marker}% &7Richieste teletrasporto", "%{@can_receive_others_duels_requests_marker}% &7Richieste duelli" and "%{@can_receive_trade_requests_marker}% &7Richieste scambio"
     set slot 19 of {_gui} to glass pane named "&aSfondo GUI" with lore "&7Gli slot vuoti di alcuni menu", "&7saranno riempiti da pannelli", "&7di vetro scuri.", "", "&4&lATTENZIONE!", " &cGli oggetti inseriti dal proprio", " &cinventario andranno persi se" and " &c""&aSfondo GUI&c"" non è attiva."
     set slot 20 of {_gui} to oak door named "&aMessaggio di bentornato" with lore "&7Al tuo rientro, in chat, ti verranno", "&7inviate delle informazioni utili sui", "&7giocatori e sul mondo di gioco.", "", "&e&lNOTA", " &7Se hai nascosto la scoreboard, il", " &7messaggio includerà anche le sue", " &7informazioni, insieme alla possibilità" and " &7di riattivarla con un click."
     set slot 21 of {_gui} to writable book named "&aScoreboard" with lore "&7Mostra o nascondi la scoreboard.", "", "&6&lNOTA", " &7Se la scoreboard è nascosta e hai", " &7attivato ""&aMessaggio di bentornato&7"",", " &7leggerai le sue informazioni in chat," and " &7ogni volta che rientrerai nel server."
@@ -251,86 +253,50 @@ function openCustomPlayerSettingsGUI(p: player):
 on inventory click:
     if name of event-inventory is "Impostazioni: &9Personalizzazione":
         if type of event-inventory is chest inventory:
-            if index of event-slot is not 2, 4, 5, 6, 28, 29, 30, 31, 33, 34, 48 or 49:
-                cancel event
-            else if index of event-slot is 2:
-                if click type is left mouse button:
+            cancel event
+            if click type is left mouse button:
+                if index of event-slot is 2:
                     cancel event
                     openQuickSettingsGui(player)
-                else:
-                    cancel event
-            else if index of event-slot is 4:
-                if click type is left mouse button:
+                else if index of event-slot is 4:
                     cancel event
                     {@error_sound} at player for player
-                else:
-                    cancel event
-            else if index of event-slot is 5:
-                if click type is left mouse button:
+                else if index of event-slot is 5:
                     cancel event
                     openAlertsGui(player)
-                else:
-                    cancel event
-            else if index of event-slot is 6:
-                if click type is left mouse button:
+                else if index of event-slot is 6:
                     cancel event
                     openPrivacyPlayerSettingsGUI(player)
-                else:
-                    cancel event
-            else if index of event-slot is 28:
-                if click type is left mouse button:
+                else if index of event-slot is 19 or 28:
                     cancel event
                     ToggleGuiFiller(player)
                     openCustomPlayerSettingsGUI(player)
-                else:
-                    cancel event
-            else if index of event-slot is 29:
-                if click type is left mouse button:
+                else if index of event-slot is 20 or 29:
                     cancel event
                     ToggleWelcomeMessage(player)
                     openCustomPlayerSettingsGUI(player)
-                else:
-                    cancel event
-            else if index of event-slot is 30:
-                if click type is left mouse button:
+                else if index of event-slot is 21 or 30:
                     cancel event
                     ScoreboardManagement(player)
                     openCustomPlayerSettingsGUI(player)
-                else:
-                    cancel event
-            else if index of event-slot is 31:
-                if click type is left mouse button:
+                else if index of event-slot is 22 or 31:
                     cancel event
                     TogglePlayersInformationToOthers(player)
                     openCustomPlayerSettingsGUI(player)
-                else:
-                    cancel event
-            else if index of event-slot is 33:
-                if click type is left mouse button:
+                else if index of event-slot is 24 or 33:
                     cancel event
                     TogglePlayersDamageIndicator(player)
                     openCustomPlayerSettingsGUI(player)
-                else:
-                    cancel event
-            else if index of event-slot is 34:
-                if click type is left mouse button:
+                else if index of event-slot is 25 or 34:
                     cancel event
                     ToggleMobsDamageIndicator(player)
                     openCustomPlayerSettingsGUI(player)
-                else:
-                    cancel event
-            else if index of event-slot is 48:
-                if click type is left mouse button:
+                else if index of event-slot is 48:
                     cancel event
                     openProfileGui(player)
-                else:
-                    cancel event
-            else if index of event-slot is 49:
-                if click type is left mouse button:
+                else if index of event-slot is 49:
                     cancel event
                     close player's inventory
-                else:
-                    cancel event
 
 
 # ZONA DEBUG
@@ -344,8 +310,8 @@ command /resetpersonalizationsettings [<target: offline player>]:
             if sender is not player:
                 send "&cSpecifica il nome di un giocatore."
             else:
-                delete {settings.personalization.initialized.%player%}, {settings.personalization.gui_background::%player%}, {settings.personalization.wb_message::%player%}, {settings.personalization.scoreboard::%player%}, {settings.personalization.view_other_profiles::%player%}, {settings.personalization.damage_indicator_players::%player%}, {settings.personalization.damage_indicator_mobs::%player%}, {-settings.personalization.gui_background_marker::%player%}, {-settings.personalization.wb_message_marker::%player%}, {-settings.personalization.scoreboard_marker::%player%}, {-settings.personalization.view_other_profiles_marker::%player%}, {-settings.personalization.damage_indicator_players_marker::%player%} and {-settings.personalization.damage_indicator_mobs_marker::%player%}
+                delete {settings.customization.initialized.%player%}, {settings.customization.gui_background::%player%}, {settings.customization.wb_message::%player%}, {settings.customization.scoreboard::%player%}, {settings.customization.view_other_profiles::%player%}, {settings.customization.damage_indicator_players::%player%}, {settings.customization.damage_indicator_mobs::%player%}, {-settings.customization.gui_background_marker::%player%}, {-settings.customization.wb_message_marker::%player%}, {-settings.customization.scoreboard_marker::%player%}, {-settings.customization.view_other_profiles_marker::%player%}, {-settings.customization.damage_indicator_players_marker::%player%} and {-settings.customization.damage_indicator_mobs_marker::%player%}
                 send "&cImpostazioni di personalizzazione di %player% eliminate."
         else:
-            delete {settings.personalization.initialized.%{_target}%}, {settings.personalization.gui_background::%{_target}%}, {settings.personalization.wb_message::%{_target}%}, {settings.personalization.scoreboard::%{_target}%}, {settings.personalization.view_other_profiles::%{_target}%}, {settings.personalization.damage_indicator_players::%{_target}%}, {settings.personalization.damage_indicator_mobs::%{_target}%}, {-settings.personalization.gui_background_marker::%{_target}%}, {-settings.personalization.wb_message_marker::%{_target}%}, {-settings.personalization.scoreboard_marker::%{_target}%}, {-settings.personalization.view_other_profiles_marker::%{_target}%}, {-settings.personalization.damage_indicator_players_marker::%{_target}%} and {-settings.personalization.damage_indicator_mobs_marker::%{_target}%}
+            delete {settings.customization.initialized.%{_target}%}, {settings.customization.gui_background::%{_target}%}, {settings.customization.wb_message::%{_target}%}, {settings.customization.scoreboard::%{_target}%}, {settings.customization.view_other_profiles::%{_target}%}, {settings.customization.damage_indicator_players::%{_target}%}, {settings.customization.damage_indicator_mobs::%{_target}%}, {-settings.customization.gui_background_marker::%{_target}%}, {-settings.customization.wb_message_marker::%{_target}%}, {-settings.customization.scoreboard_marker::%{_target}%}, {-settings.customization.view_other_profiles_marker::%{_target}%}, {-settings.customization.damage_indicator_players_marker::%{_target}%} and {-settings.customization.damage_indicator_mobs_marker::%{_target}%}
             send "&cImpostazioni di personalizzazione di %{_target}% eliminate."

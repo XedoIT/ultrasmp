@@ -17,13 +17,14 @@ function barraAnimata(pos: number, evidenza: text, base: text) :: text:
 
 on load:
     set {-animation.UltraSMP} to "&e&lULTRA SMP"
+    set {-animation.ArenaSMP} to "&e&lARENA SMP"
     set {-animation.Benvenuto} to "&6&lB_"
     set {-animation.Benvenuta} to "&6&lB_"
     set {-animation.OverWorld} to barraAnimata(1, "&b", "&a")
     set {-animation.Nether} to barraAnimata(1, "&c", "&5")
     set {-animation.End} to barraAnimata(1, "&5", "&d")
 
-every 14 seconds: # UltraSMP
+every 14 seconds: # Ultra SMP
     set {_intro::*} to "&e&lULTRA SMP", "&6&lU&e&lLTRA SMP", "&f&lU&6&lL&e&lTRA SMP", "&f&lUL&6&lT&e&lRA SMP", "&f&lULT&6&lR&e&lA SMP", "&f&lULTR&6&lA &e&lSMP", "&f&lULTRA&6&l S&e&lMP", "&f&lULTRA S&6&lM&e&lP", "&f&lULTRA SM&6&lP"
     loop {_intro::*}:
         set {-animation.UltraSMP} to loop-value
@@ -31,6 +32,26 @@ every 14 seconds: # UltraSMP
     set {_colori::*} to "&f", "", "&f", "", "&e", "&e", "&e", "", "&f", "", "&e", "&e", "&e", "", "&f", "", "&e", "&e"
     loop {_colori::*}:
         set {-animation.UltraSMP} to "%loop-value%&lULTRA SMP"
+        wait 10 ticks
+
+every 14 seconds: # Arena SMP
+    set {_intro::*} to "&6&lARENA SMP", "&e&lA&6&lRENA SMP", "&f&lA&e&lR&6&lENA SMP", "&f&lAR&e&lE&6&lNA SMP", "&f&lARE&e&lN&6&lA SMP", "&f&lAREN&e&lA &6&lSMP", "&f&lARENA&e&l S&6&lMP", "&f&lARENA S&e&lM&6&lP", "&f&lARENA SM&e&lP"
+    loop {_intro::*}:
+        set {-animation.ArenaSMP} to loop-value
+        wait 10 ticks
+    set {_colori::*} to "&f", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6"
+    loop {_colori::*}:
+        set {-animation.ArenaSMP} to "%loop-value%&lARENA SMP"
+        wait 10 ticks
+
+every 14 seconds: # Duello SMP
+    set {_intro::*} to "&6&lDUELLO SMP", "&e&lD&6&lUELLO SMP", "&f&lD&e&lU&6&lELLO SMP", "&f&lDU&e&lE&6&lLLO SMP", "&f&lDUE&e&lL&6&lLO SMP", "&f&lDUEL&e&lL&6&lO SMP", "&f&lDUELL&e&lO &6&lSMP", "&f&lDUELLO &e&lS&6&lMP", "&f&lDUELLO S&e&lM&6&lP", "&f&lDUELLO SM&e&lP"
+    loop {_intro::*}:
+        set {-animation.DuelloSMP} to loop-value
+        wait 10 ticks
+    set {_colori::*} to "&f", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6"
+    loop {_colori::*}:
+        set {-animation.DuelloSMP} to "%loop-value%&lDUELLO SMP"
         wait 10 ticks
 
 every 198 ticks: # Benvenuto/Benvenuta

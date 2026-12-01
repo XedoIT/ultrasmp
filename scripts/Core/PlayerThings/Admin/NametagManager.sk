@@ -5,19 +5,21 @@ import:
     org.bukkit.scoreboard.Team$OptionStatus as TeamStatus
 
 options:
-    #height: 0.26               # altezza della riga più bassa (vita) sopra la testa (con 3 righe)
-    height: 0                   # altezza della riga più bassa (vita) sopra la testa (con 2 righe)
-    line_gap: 0.26              # distanza verticale (nel mondo) tra una riga e l'altra
-    billboard: center           # ogni riga ruota verso la camera attorno al proprio centro
-    carrier: true               # true = ogni riga ha la sua altezza nel mondo; false = vecchio sistema (altezza nella traslazione)
-    sneak_opacity: 32           # opacità del testo da accovacciato (0-255, 32 = valore vanilla)
-    view_distance: 64           # distanza massima (in blocchi) a cui si vedono le righe (lato client)
-    max_distance: 64            # oltre questa distanza 3D il nametag viene nascosto
-    sneak_distance: 32          # come max_distance, ma quando il proprietario è accovacciato (vanilla = 32; metti 64 per disattivare)
-    max_below: 64               # se lo spettatore è almeno questi blocchi più in basso del proprietario, il nametag sparisce
-    see_through: true           # true = visibili attraverso i blocchi quando non accovacciato
-    text_color: &x&D&9&D&8&D&F  # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
-    team: nt_hide               # team (solo interno) usato per nascondere il nome vanilla
+    #height: 0.26                     # altezza della riga più bassa (vita) sopra la testa (con 3 righe)
+    height: 0                         # altezza della riga più bassa (vita) sopra la testa (con 2 righe)
+    line_gap: 0.26                    # distanza verticale (nel mondo) tra una riga e l'altra
+    billboard: center                 # ogni riga ruota verso la camera attorno al proprio centro
+    carrier: true                     # true = ogni riga ha la sua altezza nel mondo; false = vecchio sistema (altezza nella traslazione)
+    sneak_opacity: 32                 # opacità del testo da accovacciato (0-255, 32 = valore vanilla)
+    view_distance: 64                 # distanza massima (in blocchi) a cui si vedono le righe (lato client)
+    max_distance: 64                  # oltre questa distanza 3D il nametag viene nascosto
+    sneak_distance: 32                # come max_distance, ma quando il proprietario è accovacciato (vanilla = 32; metti 64 per disattivare)
+    max_below: 64                     # se lo spettatore è almeno questi blocchi più in basso del proprietario, il nametag sparisce
+    see_through: true                 # true = visibili attraverso i blocchi quando non accovacciato
+    text_color: &x&D&9&D&8&D&F        # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
+    text_color_duel: &c               # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
+    text_color_arena: &6              # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
+    team: nt_hide                     # team (solo interno) usato per nascondere il nome vanilla
 
 on load:
     # pulisce eventuali display rimasti da un riavvio/crash o dalle versioni precedenti
@@ -54,16 +56,26 @@ function NametagHide(p: player):
     set {_team} to NametagTeam()
     {_team}.addEntry({_p}.getName())
 
+# Rimette il giocatore nel team che nasconde il nome vanilla, solo se non c'è già
+function NametagEnsureHidden(p: player):
+    set {_team} to NametagTeam()
+    if {_team}.hasEntry({_p}.getName()) is false:
+        {_team}.addEntry({_p}.getName())
+
 # Righe mostrate: 1 = reputazione, 2 = nome, 3 = vita
 function NametagLines(p: player) :: strings:
     set {_health} to placeholder "auraskills_hp" from {_p}
-    #set {_align} to {rank.%{_p}%}
-    #if {_align} is not set:
-        #set {_align} to ""
-    #return "%{_align}%", "{@text_color}%{_p}%", "{@text_color}%{_health}% &c❤"
-    return "{@text_color}%{_p}%", "{@text_color}%{_health}% &c❤"
+    #set {_rank} to {rank.%{_p}%}
+    #if {_rank} is not set:
+        #set {_rank} to ""
+    #return "%{_rank}%", "{@text_color}%{_p}%", "{@text_color}%{_health}% &c❤" (vecchia disposizione, con Reputazione sopra il nome)
+    if {-duel.opponent::%{_p}%} is set:
+        return "{@text_color_duel}%{_p}%", "{@text_color}%{_health}% &c❤"
+    if {-arena.players::*} contains {_p}:
+        return "{@text_color_arena}%{_p}%", "{@text_color}%{_health}% &c❤"
+    return "{@text_color}%{_p}%", "{@text_color}%{_health}% &c❤" # (nuova disposizione, senza Reputazione sopra il nome)
 
-# Rimuove davvero trasportatori e display del giocatore dal mondo e cancella i valori salvati
+# Rimuove trasportatori e display del giocatore dal mondo e cancella i valori salvati
 function NametagRemove(p: player):
     loop 3 times:
         set {_d} to {-nametag::%{_p}%::%loop-value%}
@@ -135,12 +147,14 @@ function NametagUpdate(p: player):
             set {_mine} to true
         if {_mine} is false:
             set {_other} to true
-    # spettatore, invisibile (pozione) o con un'altra entità sopra: righe nascoste
+    # spettatore, invisibile (pozione), con un'altra entità sopra o non in piedi (sdraiato, nuoto, elitre...): righe nascoste
     if gamemode of {_p} is spectator:
         set {_t::*} to "", "", ""
     else if {_p} has a potion effect of invisibility:
         set {_t::*} to "", "", ""
     else if {_other} is true:
+        set {_t::*} to "", "", ""
+    else if placeholder "gsit_posing" from {_p} is "true":
         set {_t::*} to "", "", ""
     else:
         set {_t::*} to NametagLines({_p})
@@ -165,6 +179,7 @@ function NametagUpdate(p: player):
                 prevent {_d} from being visible through walls
     NametagHideSelf({_p})
     NametagVisibility({_p})
+    NametagEnsureHidden({_p})
 
 # Nasconde (di nuovo) trasportatori e display al loro proprietario
 function NametagHideSelf(p: player):
@@ -241,3 +256,31 @@ on sneak toggle:
 every 10 ticks:
     loop all players:
         NametagUpdate(loop-player)
+
+# ZONA DEBUG
+command /nametagcheck [<target: player>]:
+    permission: debug.commands
+    executable by: player and console
+    trigger:
+        if {_target} is not set:
+            if sender is not a player:
+                send "&cSpecifica il nome di un giocatore."
+                stop
+            set {_target} to player
+        set {_team} to Bukkit.getScoreboardManager().getMainScoreboard().getEntryTeam({_target}.getName())
+        set {_gsit} to placeholder "gsit_posing" from {_target}
+        set {_invis} to "No"
+        if {_target} has a potion effect of invisibility:
+            set {_invis} to "Sì"
+        set {_pass} to size of passengers of {_target}
+        set {_lines} to size of {-nametag::%{_target}%::*}
+        send "&e--- Nametag di &f%{_target}% &e---" to sender
+        send "&eGSit in posa: &f%{_gsit}%" to sender
+        send "&eInvisibile (effetto): &f%{_invis}%" to sender
+        send "&eModalità: &f%gamemode of {_target}%" to sender
+        send "&ePasseggeri sopra: &f%{_pass}%" to sender
+        if {_team} is set:
+            send "&eTeam: &f%{_team}.getName()%" to sender
+        else:
+            send "&eTeam: &cnessuno" to sender
+        send "&eRighe create: &f%{_lines}%/3" to sender

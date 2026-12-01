@@ -4,7 +4,7 @@ options:
     check_sound: entity.player.levelup
     no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
 
-    gui_background: {settings.personalization.gui_background::%{_p}%}
+    gui_background: {settings.customization.gui_background::%{_p}%}
 
     selected: &aSELEZIONATO!
     not_selected: &eClicca per selezionare.
@@ -23,12 +23,12 @@ options:
     4_hint_2: &cCiò significa che non puoi permetterti di morire, altrimenti...
 
     difficulty_changed: &7La difficoltà dell'SMP è stata impostata su %{-difficulty.info}%&7
-    already_set: %{-server.prefix.main}% &cLa difficoltà del server è già impostata su %{-difficulty.info}%&c!
+    already_set: %{-server.prefix::main}% &cLa difficoltà del server è già impostata su %{-difficulty.info}%&c!
 
     genre_v: {genre.%victim%}
     genre_lp: {genre.%loop-player%}
-    fly: {playerinfo.fly.%loop-player%}
-    god: {playerinfo.god.%loop-player%}
+    fly: {playerinfo.fly::%loop-player%}
+    god: {playerinfo.god::%loop-player%}
 
 
 # ============================================================
@@ -62,7 +62,13 @@ on chat with priority lowest:
         applyGamemode(player, {_name}, spectator (gamemode), "spettatore")
 
 on death of player:
+    if isInDuel(victim) is true:
+        stop
+    if arenaIn(victim) is true:
+        stop
     if {difficulty.hardcore_mode} is true:
+        keep the inventory and experience
+        clear drops
         set {difficulty.info.hardcore_death::%victim%} to true
         set {difficulty.info.hardcore_death.%victim%.marker} to "&4☠"
         execute console command "/lp user %victim% parent set death"
@@ -90,29 +96,35 @@ every second:
 on break:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
-        send "%{-server.prefix.main}% &cNon puoi distruggere blocchi finché sei un fantasma." to player
+        send "%{-server.prefix::main}% &cNon puoi distruggere blocchi finché sei un fantasma." to player
+
 on place:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
-        send "%{-server.prefix.main}% &cNon puoi piazzare blocchi finché sei un fantasma." to player
+        send "%{-server.prefix::main}% &cNon puoi piazzare blocchi finché sei un fantasma." to player
+
 on command:
     if {difficulty.info.hardcore_death::%player%} is true:
         if command isn't "home", "back", "msg" or "r":
             cancel event
-            send "%{-server.prefix.main}% &cNon puoi eseguire questo comando finché sei un fantasma."
-            send "%{-server.prefix.main}% &6%player% &cha provato ad eseguire il comando &e/%command% &cda fantasma." to console
+            send "%{-server.prefix::main}% &cNon puoi eseguire questo comando finché sei un fantasma."
+            send "%{-server.prefix::main}% &6%player% &cha provato ad eseguire il comando &e/%command% &cda fantasma." to console
+
 on damage:
     if attacker is a player:
         if {difficulty.info.hardcore_death::%attacker%} is true:
             cancel event
-            send "%{-server.prefix.main}% &cNon puoi ferire nessuno finché sei un fantasma." to attacker
+            send "%{-server.prefix::main}% &cNon puoi ferire nessuno finché sei un fantasma." to attacker
+
 on food level change:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
+
 on drop:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
-        send "%{-server.prefix.main}% &cNon puoi buttare oggetti per terra finché sei un fantasma." to player
+        send "%{-server.prefix::main}% &cNon puoi buttare oggetti a terra finché sei un fantasma." to player
+
 on pickup:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
@@ -126,12 +138,17 @@ every second:
                 remove glowing from loop-player
                 remove night vision from loop-player
                 make loop-player vulnerable
-                set loop-player's flight mode to false
-                execute console command "/lp user %loop-player% parent set default"
-                if {@genre_lp} is "%{-server.genre.female}%":
-                    send "%{-server.prefix.main}% &dSei tornata in vita! Puoi riprendere la tua avventura normalmente." to loop-player
+                ApplyGodState(loop-player)
+                if gamemode of loop-player is creative or spectator:
+                    set loop-player's flight mode to true
                 else:
-                    send "%{-server.prefix.main}% &bSei tornato in vita! Puoi riprendere la tua avventura normalmente." to loop-player
+                    set loop-player's flight mode to false
+                    ApplyFlyState(loop-player)
+                execute console command "/lp user %loop-player% parent set default"
+                if {@genre_lp} is "%{-server.genre.male}%":
+                    send "%{-server.prefix::main}% &bSei tornato in vita! Puoi riprendere la tua avventura normalmente." to loop-player
+                else:
+                    send "%{-server.prefix::main}% &dSei tornata in vita! Puoi riprendere la tua avventura normalmente." to loop-player
 
 
 # ============================================================
@@ -141,14 +158,14 @@ every second:
 # Chiede in chat il nome del giocatore (poi gestito da "on chat")
 function askGamemodeTarget(p: player, name: text):
     close {_p}'s inventory
-    send "%{-server.prefix.main}% &7Chi vuoi mettere in &f%{_name}%&7?" to {_p}
+    send "%{-server.prefix::main}% &7Chi vuoi mettere in &f%{_name}%&7?" to {_p}
     play sound "{@check_sound}" with volume 1 and pitch 2 at {_p} for {_p}
 
 # Applica la gamemode al giocatore scritto in chat
 function applyGamemode(sender: player, name: text, gm: gamemode, label: text):
     set {_target} to player({_name})
     if {_target} is not set:
-        send "%{-server.prefix.main}% &6%{_name}% &cè offline." to {_sender}
+        send "%{-server.prefix::main}% &6%{_name}% &cè offline." to {_sender}
         play sound "{@error_sound}" with volume 1 and pitch 0 at {_sender} for {_sender}
         openServerUtility({_sender})
         stop
@@ -165,12 +182,12 @@ function applyGamemode(sender: player, name: text, gm: gamemode, label: text):
         else:
             SetSpectatorGamemode({_target})
             ToggleFlyGM({_target})
-        send "%{-server.prefix.main}% &aModalità &c%{_label}% &aimpostata per &e%{_target}%&a." to {_sender}
-        send "%{-server.prefix.main}% &aSei in modalità &c%{_label}%&a." to {_target}
+        send "%{-server.prefix::main}% &aModalità &c%{_label}% &aimpostata per &e%{_target}%&a." to {_sender}
+        send "%{-server.prefix::main}% &aSei in modalità &c%{_label}%&a." to {_target}
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_sender} for {_sender}
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_target} for {_target}
     else:
-        send "%{-server.prefix.main}% &6%{_target}% &cè già in modalità &a%{_label}%&c!" to {_sender}
+        send "%{-server.prefix::main}% &6%{_target}% &cè già in modalità &a%{_label}%&c!" to {_sender}
         play sound "{@error_sound}" with volume 1 and pitch 0 at {_sender} for {_sender}
     openServerUtility({_sender})
 
@@ -180,7 +197,7 @@ function applyGamemode(sender: player, name: text, gm: gamemode, label: text):
 # ============================================================
 
 function smpDifficultyAlready(p: player):
-    send "%{-server.prefix.main}% {@already_set}" to {_p}
+    send "%{-server.prefix::main}% {@already_set}" to {_p}
     play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
 
 # id = nome della variabile {difficulty.<id>} del pulsante, label = testo di {-difficulty.info}
@@ -194,10 +211,10 @@ function setSMPDifficulty(p: player, d: difficulty, id: text, label: text, msg: 
     else:
         delete {difficulty.hardcore_mode}
     play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_p} for {_p}
-    broadcast "%{-server.prefix.main}% {@difficulty_changed}"
-    send "%{-server.prefix.main}% %{_msg}%" to all players
+    broadcast "%{-server.prefix::main}% {@difficulty_changed}"
+    send "%{-server.prefix::main}% %{_msg}%" to all players
     if {_id} is "hardcore":
-        send "%{-server.prefix.main}% {@4_hint_2}" to all players
+        send "%{-server.prefix::main}% {@4_hint_2}" to all players
         send all players title "&c&k&l0 &4&lHARDCORE MODE &c&k&l0" with subtitle "&cOgni tua mossa sbagliata sarà fatale!" for 5 seconds with 0.5 seconds fade in and 0.5 seconds fade out
         play sound "entity.wither.spawn" with volume 1 and pitch 0 at all players
     openServerUtility({_p})
@@ -209,7 +226,7 @@ function setSMPDifficulty(p: player, d: difficulty, id: text, label: text, msg: 
 
 function setSMPTime(p: player, t: time, label: text):
     set time of the world "smp" to {_t}
-    send "%{-server.prefix.main}% &7Ora di gioco impostata alle %{_label}%&7." to {_p}
+    send "%{-server.prefix::main}% &7Ora di gioco impostata alle %{_label}%&7." to {_p}
 
 
 # ============================================================

@@ -14,12 +14,12 @@ command /winterkit:
     trigger:
         set {_rs_season} to placeholder "rs_season_%{-server.world.overworld}%" from player
         if {_rs_season} is not "{@winter}":
-            send "%{-server.prefix.main}% &cQuesto comando è attivo soltanto d'inverno!"
+            send "%{-server.prefix::main}% &cQuesto comando è attivo soltanto d'inverno!"
             play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
             stop
         else:
             if player's inventory has not enough space for 4 diamond sword:
-                send "%{-server.prefix.main}% &cPer questo kit sono richiesti almeno &64 slot liberi &cnel tuo inventario!" and "%{-server.prefix.main}% &cFai spazio e riprova."
+                send "%{-server.prefix::main}% &cPer questo kit sono richiesti almeno &64 slot liberi &cnel tuo inventario!" and "%{-server.prefix::main}% &cFai spazio e riprova."
                 play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
                 stop
             else:
@@ -28,12 +28,12 @@ command /winterkit:
                     give 1 leather chestplate with nbt from {@no_flags} named "&b&lGiacca delle Tormente" with lore "{@lore1}" and "{@lore2}" to player
                     give 1 leather leggings with nbt from {@no_flags} named "&b&lPantaloni Antigelo" with lore "{@lore1}" and "{@lore2}" to player
                     give 1 leather boots with nbt from {@no_flags} named "&b&lStivali Fendineve" with lore "{@lore1}" and "{@lore2}" to player
-                    send "%{-server.prefix.main}% &aCon questo set di armatura sarai al sicuro dal freddo dell'inverno!" and "%{-server.prefix.main}% &6Fai attenzione a dove lo metti: non puoi richiederne un altro."
+                    send "%{-server.prefix::main}% &aCon questo set di armatura sarai al sicuro dal freddo dell'inverno!" and "%{-server.prefix::main}% &6Fai attenzione a dove lo metti: non puoi richiederne un altro."
                     play sound "block.note_block.pling" with volume 1 and pitch 2 at player for player
                     set {season.winterkit.%player%} to true
                     stop
                 else:
-                    send "%{-server.prefix.main}% &cHai già ottenuto questo set di armatura!"
+                    send "%{-server.prefix::main}% &cHai già ottenuto questo set di armatura!"
                     play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
                     stop
 

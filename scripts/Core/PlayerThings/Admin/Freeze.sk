@@ -19,19 +19,19 @@ command /freeze <target: offline player>:
     trigger:
         if {_target} is player:
             set {_a} to "o" if {@genre} is "%{-server.genre.male}%" else "a"
-            send "%{-server.prefix.main}% &cNon puoi immobilizzare te stess%{_a}%."
+            send "%{-server.prefix::main}% &cNon puoi immobilizzare te stess%{_a}%."
             {@error_sound} at player for player
             stop
         if {_target} is not online:
-            send "%{-server.prefix.main}% &6%{_target}% &cè offline."
+            send "%{-server.prefix::main}% &6%{_target}% &cè offline."
             stop
         set {_a} to "o" if {@genre_arg} is "%{-server.genre.male}%" else "a"
         if {@freeze_arg} is true:
-            send "%{-server.prefix.main}% &6%{_target}% &cè già immobilizzat%{_a}%."
+            send "%{-server.prefix::main}% &6%{_target}% &cè già immobilizzat%{_a}%."
             {@error_sound} at player for player
             stop
         set {@freeze_arg} to true
-        send "%{-server.prefix.main}% &cHai immobilizzato &6%{_target}%&c."
+        send "%{-server.prefix::main}% &cHai immobilizzato &6%{_target}%&c."
         {@confirm_sound} at player for player
         {@freeze_sound} at {_target} for {_target}
         set {_who} to "&6%sender%" if sender is a player else "&cLa &6console"
@@ -43,15 +43,15 @@ command /unfreeze <target: offline player>:
         set the suggestions for the offline player argument to all players
     trigger:
         if {_target} is not online:
-            send "%{-server.prefix.main}% &6%{_target}% &cè offline."
+            send "%{-server.prefix::main}% &6%{_target}% &cè offline."
             stop
         set {_a} to "o" if {@genre_arg} is "%{-server.genre.male}%" else "a"
         if {@freeze_arg} is not true:
-            send "%{-server.prefix.main}% &b%{_target}% &anon è immobilizzat%{_a}%."
+            send "%{-server.prefix::main}% &b%{_target}% &anon è immobilizzat%{_a}%."
             {@error_sound} at player for player
             stop
         delete {@freeze_arg}
-        send "%{-server.prefix.main}% &aHai liberato &b%{_target}%&a."
+        send "%{-server.prefix::main}% &aHai liberato &b%{_target}%&a."
         {@confirm_sound} at player for player
         {@unfreeze_sound} at {_target} for {_target}
         set {_who} to "&b%sender%" if sender is a player else "&aLa &bconsole"

@@ -1,11 +1,45 @@
 options:
     prefix: &6[&cPlayTime&6]
 
-function PlaytimeText(kind: text, who: offlineplayer) :: text:
+# Legge dalle variabili salvate (persistenti) il tempo di un tipo ("total" o "last_session") e lo converte in secondi
+function PlaytimeStored(kind: text, who: offlineplayer) :: number:
+    set {_total} to 0
     set {_d} to {playtime.%{_kind}%.days.%{_who}%}
+    if {_d} is set:
+        add {_d} * 86400 to {_total}
     set {_h} to {playtime.%{_kind}%.hours.%{_who}%}
+    if {_h} is set:
+        add {_h} * 3600 to {_total}
     set {_m} to {playtime.%{_kind}%.minutes.%{_who}%}
+    if {_m} is set:
+        add {_m} * 60 to {_total}
     set {_s} to {playtime.%{_kind}%.seconds.%{_who}%}
+    if {_s} is set:
+        add {_s} to {_total}
+    return {_total}
+
+# Restituisce il tempo in secondi: se il giocatore è online lo calcola dai contatori in RAM, altrimenti dalle variabili salvate
+function PlaytimeSeconds(kind: text, who: offlineplayer) :: number:
+    if {_who} is online:
+        set {_s} to {-playtime.session_secs.%{_who}%}
+        if {_s} is not set:
+            set {_s} to 0
+        if {_kind} is "actual_session":
+            return {_s}
+        set {_b} to {-playtime.total_base.%{_who}%}
+        if {_b} is not set:
+            set {_b} to 0
+        return {_b} + {_s}
+    return PlaytimeStored({_kind}, {_who})
+
+function PlaytimeText(kind: text, who: offlineplayer) :: text:
+    set {_r} to PlaytimeSeconds({_kind}, {_who})
+    set {_d} to floor({_r} / 86400)
+    set {_r} to {_r} - ({_d} * 86400)
+    set {_h} to floor({_r} / 3600)
+    set {_r} to {_r} - ({_h} * 3600)
+    set {_m} to floor({_r} / 60)
+    set {_s} to {_r} - ({_m} * 60)
     set {_dl} to "giorno" if {_d} is 1 else "giorni"
     set {_hl} to "ora" if {_h} is 1 else "ore"
     set {_ml} to "minuto" if {_m} is 1 else "minuti"
@@ -13,40 +47,84 @@ function PlaytimeText(kind: text, who: offlineplayer) :: text:
     return "&c%{_d}% %{_dl}%&7, &c%{_h}% %{_hl}%&7, &c%{_m}% %{_ml}% &7e &c%{_s}% %{_sl}%&7"
 
 function PlaytimeClock(kind: text, who: offlineplayer) :: text:
-    return "%{playtime.%{_kind}%.days.%{_who}%}%:%{playtime.%{_kind}%.hours.%{_who}%}%:%{playtime.%{_kind}%.minutes.%{_who}%}%:%{playtime.%{_kind}%.seconds.%{_who}%}%"
+    set {_r} to PlaytimeSeconds({_kind}, {_who})
+    set {_d} to floor({_r} / 86400)
+    set {_r} to {_r} - ({_d} * 86400)
+    set {_h} to floor({_r} / 3600)
+    set {_r} to {_r} - ({_h} * 3600)
+    set {_m} to floor({_r} / 60)
+    set {_s} to {_r} - ({_m} * 60)
+    return "%{_d}%:%{_h}%:%{_m}%:%{_s}%"
 
-function PlaytimeTick(p: player, kind: text):
-    add 1 to {playtime.%{_kind}%.seconds.%{_p}%}
-    if {playtime.%{_kind}%.seconds.%{_p}%} >= 60:
-        set {playtime.%{_kind}%.seconds.%{_p}%} to 0
-        add 1 to {playtime.%{_kind}%.minutes.%{_p}%}
-        if {playtime.%{_kind}%.minutes.%{_p}%} >= 60:
-            set {playtime.%{_kind}%.minutes.%{_p}%} to 0
-            add 1 to {playtime.%{_kind}%.hours.%{_p}%}
-            if {playtime.%{_kind}%.hours.%{_p}%} >= 24:
-                set {playtime.%{_kind}%.hours.%{_p}%} to 0
-                add 1 to {playtime.%{_kind}%.days.%{_p}%}
+# Ogni secondo incrementa SOLO il contatore in RAM (nessuna scrittura sul database)
+function PlaytimeTick(p: player):
+    add 1 to {-playtime.session_secs.%{_p}%}
+
+# Scrive sul database il tempo totale (giorni, ore, minuti, secondi) partendo dai contatori in RAM
+function PlaytimeSave(p: player):
+    set {_s} to {-playtime.session_secs.%{_p}%}
+    set {_b} to {-playtime.total_base.%{_p}%}
+    if {_s} is not set:
+        stop
+    if {_b} is not set:
+        stop
+    set {_r} to {_b} + {_s}
+    set {_d} to floor({_r} / 86400)
+    set {_r} to {_r} - ({_d} * 86400)
+    set {_h} to floor({_r} / 3600)
+    set {_r} to {_r} - ({_h} * 3600)
+    set {_m} to floor({_r} / 60)
+    set {_sec} to {_r} - ({_m} * 60)
+    set {playtime.total.days.%{_p}%} to {_d}
+    set {playtime.total.hours.%{_p}%} to {_h}
+    set {playtime.total.minutes.%{_p}%} to {_m}
+    set {playtime.total.seconds.%{_p}%} to {_sec}
 
 on first join:
     if {playtime.first_login.%player%} is not set:
         set {playtime.first_login.%player%} to now
 
 on join:
-    loop "days", "hours", "minutes" and "seconds":
-        set {playtime.actual_session.%loop-value%.%player%} to 0
-        delete {playtime.last_session.%loop-value%.%player%}
-        if {playtime.total.%loop-value%.%player%} is not set:
-            set {playtime.total.%loop-value%.%player%} to 0
-    if {playtime.sessions.%player%} is not set:
-        set {playtime.sessions.%player%} to 0
+    set {-playtime.session_secs.%player%} to 0
+    set {-playtime.total_base.%player%} to PlaytimeStored("total", player)
 
 on quit:
-    log "[PLAYTIME] Nella sua ultima sessione di gioco, %player% ha giocato per %{playtime.actual_session.seconds.%player%}% secondi, %{playtime.actual_session.minutes.%player%}% minuti, %{playtime.actual_session.hours.%player%}% ore e %{playtime.actual_session.days.%player%}% giorni." to "Sessioni di gioco.log"
-    loop "days", "hours", "minutes" and "seconds":
-        set {playtime.last_session.%loop-value%.%player%} to {playtime.actual_session.%loop-value%.%player%}
-        delete {playtime.actual_session.%loop-value%.%player%}
+    set {_r} to {-playtime.session_secs.%player%}
+    if {_r} is not set:
+        set {_r} to 0
+    set {_d} to floor({_r} / 86400)
+    set {_r} to {_r} - ({_d} * 86400)
+    set {_h} to floor({_r} / 3600)
+    set {_r} to {_r} - ({_h} * 3600)
+    set {_m} to floor({_r} / 60)
+    set {_s} to {_r} - ({_m} * 60)
+    log "[PLAYTIME] Nella sua ultima sessione di gioco, %player% ha giocato per %{_d}% giorni, %{_h}% ore, %{_m}% minuti e %{_s}% secondi." to "Sessioni di gioco.log"
+    set {playtime.last_session.days.%player%} to {_d}
+    set {playtime.last_session.hours.%player%} to {_h}
+    set {playtime.last_session.minutes.%player%} to {_m}
+    set {playtime.last_session.seconds.%player%} to {_s}
+    PlaytimeSave(player)
+    delete {-playtime.session_secs.%player%}
+    delete {-playtime.total_base.%player%}
     add 1 to {playtime.sessions.%player%}
     set {playtime.last_seen.%player%} to now
+
+# Inizializza i contatori in RAM per chi è già online (es. se lo script viene caricato a server acceso)
+on load:
+    loop all players:
+        if {-playtime.total_base.%loop-player%} is not set:
+            set {-playtime.session_secs.%loop-player%} to 0
+            set {-playtime.total_base.%loop-player%} to PlaytimeStored("total", loop-player)
+
+# Salva il totale prima di un reload/disattivazione dello script
+on unload:
+    loop all players:
+        PlaytimeSave(loop-player)
+
+# Salvataggio periodico del totale (protezione in caso di crash)
+every minute:
+    loop all players:
+        PlaytimeSave(loop-player)
 
 command /playtime:
     usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/playtime <&esession&6> o /playtime <&etotal&6>.
@@ -67,7 +145,7 @@ command /playtime:
     subcommand session [<target: offline player>]:
         suggestions:
             if sender has permission "playtime.check.others":
-                set the suggestions for the offline player argument to all players
+                set the suggestions for the offline player argument to {players::*}
         trigger:
             if {_target} is not set:
                 if sender is not player:
@@ -86,12 +164,12 @@ command /playtime:
                 else:
                     send "{@prefix} &cNon ho trovato dati per &6%{_target}%&c."
             else:
-                send "{@prefix} &cNon hai il permesso di vedere il tempo di gioco degli altri giocatori."
+                send "{@prefix} &cNon hai il permesso di vedere il tempo di gioco altrui."
 
     subcommand total [<target: offline player>]:
         suggestions:
             if sender has permission "playtime.check.others":
-                set the suggestions for the offline player argument to all players
+                set the suggestions for the offline player argument to {players::*}
         trigger:
             if {_target} is not set:
                 if sender is not player:
@@ -107,13 +185,12 @@ command /playtime:
                 else:
                     send "{@prefix} &cNon ho trovato dati per &6%{_target}%&c."
             else:
-                send "{@prefix} &cNon hai il permesso di vedere il tempo di gioco degli altri giocatori."
+                send "{@prefix} &cNon hai il permesso di vedere il tempo di gioco altrui."
 
 every second:
     {maintenance} is not set
     loop all players:
-        PlaytimeTick(loop-player, "actual_session")
-        PlaytimeTick(loop-player, "total")
+        PlaytimeTick(loop-player)
 
 every second:
     loop all players:

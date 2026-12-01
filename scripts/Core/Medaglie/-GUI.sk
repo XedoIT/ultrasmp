@@ -1,0 +1,231 @@
+options:
+    gui_background: {settings.customization.gui_background::%{_p}%}
+    flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
+    flags_glint: "{enchantment_glint_override:true,tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
+
+# ---------- TESTI DELLE MEDAGLIE ----------
+function medalIconType(id: text) :: itemtype:
+    if {_id} is "mining":
+        return diamond pickaxe
+    else if {_id} is "mobkiller":
+        return iron sword
+    else if {_id} is "carpenter":
+        return oak log
+    else if {_id} is "building":
+        return bricks
+    else if {_id} is "farmer":
+        return diamond hoe
+    else if {_id} is "fishing":
+        return fishing rod
+    else if {_id} is "taming":
+        return bone
+    else if {_id} is "chatter":
+        return paper
+    else if {_id} is "murderer":
+        return netherite sword
+    else if {_id} is "suicide":
+        return lava bucket
+    else if {_id} is "forestboss":
+        return birch log
+    else if {_id} is "skylover":
+        return elytra
+    else if {_id} is "netherboss":
+        return soul sand
+    else if {_id} is "dragontrainer":
+        return end stone
+    else if {_id} is "wardenboss":
+        return sculk catalyst
+    return barrier
+
+function medalGuiIcon(t: itemtype, glow: boolean) :: itemtype:
+    if {_glow} is true:
+        return {_t} with nbt from {@flags_glint}
+    return {_t} with nbt from {@flags}
+
+function medalFlavor(id: text, p: offlineplayer) :: strings:
+    set {_f} to medalFemale({_p})
+    if {_id} is "mining":
+        if {_f} is true:
+            return "&f&oPrendi il piccone in mano minatrice!"
+        return "&f&oPrendi il piccone in mano minatore!"
+    else if {_id} is "mobkiller":
+        return "&f&oLa violenza non è mai troppa!"
+    else if {_id} is "carpenter":
+        return "&f&oE pensare che Pinocchio nacque da una sega..."
+    else if {_id} is "building":
+        return "&f&oCostruisci i tuoi sogni, o qualcun altro ti" and "&f&oassumerà per costruire i suoi."
+    else if {_id} is "farmer":
+        return "&f&oC'è chi si occupa di prendersi cura" and "&f&odella terra, e c'è chi la distrugge..."
+    else if {_id} is "fishing":
+        return "&f&oTestiamo la tua pazienza!"
+    else if {_id} is "taming":
+        if {_f} is true:
+            return "&f&oAttenta al WWF!"
+        return "&f&oAttento al WWF!"
+    else if {_id} is "chatter":
+        return "&f&oRicordati di pensare bene a ciò che devi" and "&f&oscrivere!"
+    else if {_id} is "murderer":
+        return "&f&oNon ti stanchi mai, eh..."
+    else if {_id} is "suicide":
+        return "&f&oIl suicidio non è sempre la soluzione..." and "&f&oil cibo sì!"
+    else if {_id} is "forestboss":
+        return "&f&oSalve, sua Maestà." and "&f&oOk, ora non montarti troppo la testa!"
+    else if {_id} is "skylover":
+        return "&f&oVolaaaaaaare... e precipitaaaaare."
+    else if {_id} is "netherboss":
+        return "&f&oAbbi paura del Vero Re degli Inferi!"
+    else if {_id} is "dragontrainer":
+        return "&f&oHai mai pensato di cavalcare un drago?" and "&f&oIo no, e chissà perché..."
+    else if {_id} is "wardenboss":
+        return "&f&oQualcosa mi dice che hai incontrato" and "&f&oil Signore dell'Oscurità..."
+    return {_none::*}
+
+function medalGoalText(id: text) :: strings:
+    if {_id} is "mining":
+        return "&7Scava &e&l50.000 &7minerali."
+    else if {_id} is "mobkiller":
+        return "&7Uccidi &e&l5.000 &7mob (pacifici e neutrali inclusi)."
+    else if {_id} is "carpenter":
+        return "&7Distruggi &e&l5.000 &7blocchi di ogni tipo di legno." and "&7(i tronchi piazzati da te non contano)"
+    else if {_id} is "building":
+        return "&7Distruggi &e&l10 milioni &7di blocchi."
+    else if {_id} is "farmer":
+        return "&7Pianta almeno &e&l1.000 &7semi di ogni tipo" and "&7presenti nel gioco."
+    else if {_id} is "fishing":
+        return "&7Pesca tutti i tipi di pesci."
+    else if {_id} is "taming":
+        return "&7Trova e addestra &e&l7 &7animali."
+    else if {_id} is "chatter":
+        return "&7Invia &e&l100.000 &7messaggi in chat."
+    else if {_id} is "murderer":
+        return "&7Uccidi &e&l100 &7giocatori."
+    else if {_id} is "suicide":
+        return "&7Muori &e&l200 &7volte."
+    else if {_id} is "forestboss":
+        return "&7Distruggi &e&l3000 &7blocchi di tronco di quercia", "&7e &e&l3000 &7blocchi di tronco di betulla", "&7&lsoltanto &7nel bioma della &f&lforesta&7." and "&c&oI blocchi contano anche per ""Falegname""."
+    else if {_id} is "skylover":
+        return "&7Trova e raccogli &e&l50 &7paia di elitre" and "&7nelle navi delle città dell'End."
+    else if {_id} is "netherboss":
+        return "&7Evoca ed uccidi &e&l50 &7Wither."
+    else if {_id} is "dragontrainer":
+        return "&7Uccidi il primo drago, poi evocane" and "&7ed uccidine altri &e&l49&7."
+    else if {_id} is "wardenboss":
+        return "&7Richiama ed uccidi &e&l10 &7sorveglianti."
+    return {_none::*}
+
+function medalProgressLabel(id: text) :: text:
+    if {_id} is "mining":
+        return "Minerali scavati"
+    else if {_id} is "mobkiller":
+        return "Mob uccisi"
+    else if {_id} is "carpenter" or "forestboss":
+        return "Legno totale"
+    else if {_id} is "building":
+        return "Blocchi distrutti"
+    else if {_id} is "farmer":
+        return "Semi piantati totali"
+    else if {_id} is "fishing":
+        return "Pesci ottenuti"
+    else if {_id} is "taming":
+        return "Animali addestrati"
+    else if {_id} is "chatter":
+        return "Messaggi inviati"
+    else if {_id} is "murderer":
+        return "Giocatori uccisi"
+    else if {_id} is "suicide":
+        return "Morti"
+    else if {_id} is "skylover":
+        return "Elitre raccolte"
+    else if {_id} is "netherboss":
+        return "Wither uccisi"
+    else if {_id} is "dragontrainer":
+        return "Draghi uccisi"
+    else if {_id} is "wardenboss":
+        return "Sorveglianti uccisi"
+    return "Progresso"
+
+function medalProgress(p: offlineplayer, id: text) :: strings:
+    set {_l::*} to " &b%medalProgressLabel({_id})%&7: &a%regex(medalCount({_p}, {_id}))%&7/&a%regex(medalGoal({_id}))%"
+    set {_cap} to medalSubCap({_id})
+    loop medalSubs({_id}):
+        set {_v} to {medals::%{_p}%::%{_id}%::sub::%loop-value%}
+        if {_v} is not set:
+            set {_v} to 0
+        if {_cap} = 1:
+            if {_v} >= 1:
+                add "  &7%medalSubLabel(loop-value)%: &a✓" to {_l::*}
+            else:
+                add "  &7%medalSubLabel(loop-value)%: &c✖" to {_l::*}
+        else:
+            add "  &7%medalSubLabel(loop-value)%: &e%regex({_v})%&7/&e%regex({_cap})%" to {_l::*}
+    return {_l::*}
+
+# ---------- ICONA DI UNA MEDAGLIA ----------
+function medalGuiItem(p: offlineplayer, id: text) :: itemtype:
+    set {_n} to medalName({_id}, {_p})
+    set {_l::*} to medalFlavor({_id}, {_p})
+    add "" to {_l::*}
+    add "&6Obiettivo:" to {_l::*}
+    add medalGoalText({_id}) to {_l::*}
+    add "" to {_l::*}
+    add "&eAvanzamento:" to {_l::*}
+    add medalProgress({_p}, {_id}) to {_l::*}
+    add "" to {_l::*}
+    if {medals::%{_p}%::%{_id}%::done} is true:
+        set {_i} to medalGuiIcon(medalIconType({_id}), true)
+        set name of {_i} to "&a%{_n}%"
+        add "&f● &aQuesta medaglia l'hai ottenuta. &f●" to {_l::*}
+        add " &f● &6Ottenuta il &e%{medals::%{_p}%::%{_id}%::when}%&6. &f●" to {_l::*}
+    else:
+        set {_i} to medalGuiIcon(medalIconType({_id}), false)
+        set name of {_i} to "&c%{_n}%"
+        add "&cQuesta medaglia non l'hai ancora ottenuta." to {_l::*}
+    add "" to {_l::*}
+    add "&9Ricompense:" to {_l::*}
+    loop medalRewardLines({_id}):
+        add " %loop-value%" to {_l::*}
+    set lore of {_i} to {_l::*}
+    return {_i}
+
+# ---------- GUI ----------
+function openMedalsGui(p: player):
+    set {_gui} to a new chest inventory with 5 rows named "Medaglie &c[BETA]"
+    set metadata tag "MedalsGUI" of {_p} to {_gui}
+    if {@gui_background} is true:
+        loop integers from 0 to 44:
+            set slot loop-value of {_gui} to black stained glass pane named "&r"
+        set slot 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33 and 34 of {_gui} to gray stained glass pane named "&r"
+    set {_ids::*} to medalIds()
+    set {_slots::*} to 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25 and 28
+    loop {_ids::*}:
+        set slot {_slots::%loop-index%} of {_gui} to medalGuiItem({_p}, loop-value)
+    set {_total} to {medals::%{_p}%::total}
+    if {_total} is not set:
+        set {_total} to 0
+    set {_last} to "&7-"
+    if {medals::%{_p}%::last} is set:
+        set {_last} to "&a%medalName({medals::%{_p}%::last}, {_p})%"
+    set slot 4 of {_gui} to sunflower named "&fMedaglie &c[BETA]" with lore "&aMedaglie totali&7: &6%{_total}%/%size of {_ids::*}%", "", "&7Completa le seguenti sfide per sbloccare", "&7una medaglia.", "&7Quando una medaglia è sbloccata, l'oggetto", "&7che la rappresenta diventerà luminoso.", "", "&4&lRICORDA!", "&cNon potrai ottenere due volte la stessa", "&cmedaglia.", "" and "&eUltima medaglia ottenuta: %{_last}%"
+    set slot 39 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
+    set slot 40 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
+    open {_gui} to {_p}
+
+on inventory click:
+    set {_gui} to metadata tag "MedalsGUI" of player
+    if {_gui} is not set:
+        stop
+    if player's current inventory is not {_gui}:
+        stop
+    cancel event
+    if event-inventory is not {_gui}:
+        stop
+    if click type is not left mouse button:
+        stop
+    if index of event-slot is 39:
+        openProfileGui(player)
+    else if index of event-slot is 40:
+        close player's inventory
+
+on inventory close:
+    if event-inventory is (metadata tag "MedalsGUI" of player):
+        delete metadata tag "MedalsGUI" of player

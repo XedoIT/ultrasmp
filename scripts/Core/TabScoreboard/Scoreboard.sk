@@ -16,14 +16,14 @@ options:
     yes: &a✔
 
 # VARIABILI
-    scoreboard: {settings.personalization.scoreboard::%player%}
-    scoreboard_marker: {-settings.personalization.scoreboard_marker::%player%}
+    scoreboard: {settings.customization.scoreboard::%player%}
+    scoreboard_marker: {-settings.customization.scoreboard_marker::%player%}
 
-    scoreboard_arg: {settings.personalization.scoreboard::%{_target}%}
-    scoreboard_arg_marker: {-settings.personalization.scoreboard_marker::%{_target}%}
+    scoreboard_arg: {settings.customization.scoreboard::%{_target}%}
+    scoreboard_arg_marker: {-settings.customization.scoreboard_marker::%{_target}%}
 
-    scoreboard_lp: {settings.personalization.scoreboard::%loop-player%}
-    scoreboard_p: {settings.personalization.scoreboard::%{_p}%}
+    scoreboard_lp: {settings.customization.scoreboard::%loop-player%}
+    scoreboard_p: {settings.customization.scoreboard::%{_p}%}
     scoreboard_reminder: {settings.alerts.scoreboard_reminder::%{_p}%}
 
 every second:
@@ -78,41 +78,84 @@ every 3 seconds:
     wait 2 seconds
     set {-rs_weather.thunder} to "&8⛈"
 
-
 # SCOREBOARD PRINCIPALE
 every tick:
     loop all players:
         if {@scoreboard_lp} is true:
-            set {_bioma} to placeholder "player_biome_capitalized" from loop-player
-            if {_bioma} contains ":":
-                set {_bioma} to last element of split {_bioma} at ":"
-                replace all "_" with " " in {_bioma}
-                set {_bioma} to "%first character of {_bioma} in upper case%%last (length of {_bioma} - 1) characters of {_bioma}%"
-            set title of loop-player's fastboard to "%{-animation.UltraSMP}% &c&lBETA"
-            set line 1 of loop-player's fastboard to "&7%{-rs.week_day}% %placeholder "rs_day_smp" from loop-player%/%placeholder "rs_month_smp" from loop-player%/%placeholder "rs_year_smp" from loop-player% &f- &b%placeholder "rs_time_smp" from loop-player%"
-            set line 2 of loop-player's fastboard to ""
-            set line 3 of loop-player's fastboard to "&fVita: &c%placeholder "auraskills_hp" from loop-player%/%placeholder "auraskills_hp_max" from loop-player% ❤"
-            set line 4 of loop-player's fastboard to ""
-            set line 5 of loop-player's fastboard to "&fInventario"
-            set line 6 of loop-player's fastboard to inventorySlots(loop-player)
-            set line 7 of loop-player's fastboard to ""
-            set line 8 of loop-player's fastboard to "&fCoordinate"
-            set line 10 of loop-player's fastboard to ""
-            set line 11 of loop-player's fastboard to "&fBioma"
-            set line 13 of loop-player's fastboard to ""
-            set line 14 of loop-player's fastboard to "&fStagione %{-rs_weather}%"
-            if world of loop-player is "%{-server.world.overworld}%":
-                set line 9 of loop-player's fastboard to "&a%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&b&l%placeholder "player_direction" from loop-player%&8]"
-                set line 12 of loop-player's fastboard to "&b%{_bioma}%"
-                set line 15 of loop-player's fastboard to "%placeholder "rs_season" from loop-player% [ %placeholder "rs_temperature" from loop-player% ]"
-            else if world of loop-player is "%{-server.world.nether}%":
-                set line 9 of loop-player's fastboard to "&6%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&c&l%placeholder "player_direction" from loop-player%&8]"
-                set line 12 of loop-player's fastboard to "&c%{_bioma}%"
-                set line 15 of loop-player's fastboard to placeholder "rs_season_%{-server.world.overworld}%" from loop-player
-            else if world of loop-player is "%{-server.world.end}%":
-                set line 9 of loop-player's fastboard to "&d%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&5&l%placeholder "player_direction" from loop-player%&8]"
-                set line 12 of loop-player's fastboard to "&5%{_bioma}%"
-                set line 15 of loop-player's fastboard to placeholder "rs_season_%{-server.world.overworld}%" from loop-player
+            if arenaIn(loop-player) is true:
+                if {-arena.sbclean::%loop-player%} is not set:
+                    clear fastboard of loop-player
+                    set {-arena.sbclean::%loop-player%} to true
+                if {-arena.players::*} contains loop-player:
+                    set title of loop-player's fastboard to "%{-animation.ArenaSMP}%"
+                    set line 1 of loop-player's fastboard to "&7%{-rs.week_day}% %placeholder "rs_day_smp" from loop-player%/%placeholder "rs_month_smp" from loop-player%/%placeholder "rs_year_smp" from loop-player% &f- &b%placeholder "rs_time_smp" from loop-player%"
+                    set line 2 of loop-player's fastboard to ""
+                    set line 3 of loop-player's fastboard to "&fVita: &c%placeholder "auraskills_hp" from loop-player%/%placeholder "auraskills_hp_max" from loop-player% ❤"
+                    set line 4 of loop-player's fastboard to ""
+                    set line 5 of loop-player's fastboard to "&lStatistiche"
+                    set line 6 of loop-player's fastboard to "&l↪ &fUccisioni: &a%regex({-arena.kills::%loop-player%})%"
+                    set line 7 of loop-player's fastboard to "&l↪ &fMorti: &c%regex({-arena.deaths::%loop-player%})%"
+                    set line 8 of loop-player's fastboard to "&l↪ &fAssist: &e%regex({-arena.assists::%loop-player%})%"
+                    set line 9 of loop-player's fastboard to ""
+                    set line 10 of loop-player's fastboard to "&lDanni"
+                    set line 11 of loop-player's fastboard to "&l↪ &fInflitti: &a%regex({-arena.inflicted::%loop-player%})%"
+                    set line 12 of loop-player's fastboard to "&l↪ &fSubiti: &c%regex({-arena.suffered::%loop-player%})%"
+                    set line 13 of loop-player's fastboard to ""
+                    set line 14 of loop-player's fastboard to "&7Esci: /arenacombat"
+            else if isInDuel(loop-player) is true:
+                if {-duel.sbclean::%loop-player%} is not set:
+                    clear fastboard of loop-player
+                    set {-duel.sbclean::%loop-player%} to true
+                set {_o} to {-duel.opponent::%loop-player%}
+                set {_wins} to {duel.record::%loop-player%::%{_o}%} ? 0
+                set {_losses} to {duel.record::%{_o}%::%loop-player%} ? 0
+                set title of loop-player's fastboard to "%{-animation.DuelloSMP}%"
+                set line 1 of loop-player's fastboard to "&7%{-rs.week_day}% %placeholder "rs_day_smp" from loop-player%/%placeholder "rs_month_smp" from loop-player%/%placeholder "rs_year_smp" from loop-player% &f- &b%placeholder "rs_time_smp" from loop-player%"
+                set line 2 of loop-player's fastboard to ""
+                set line 3 of loop-player's fastboard to "&fVita: &c%placeholder "auraskills_hp" from loop-player%/%placeholder "auraskills_hp_max" from loop-player% ❤"
+                set line 4 of loop-player's fastboard to ""
+                set line 5 of loop-player's fastboard to "&lAvversario:"
+                set line 6 of loop-player's fastboard to "%duelArrow(loop-player)% &c%{_o}%"
+                set line 7 of loop-player's fastboard to ""
+                set line 8 of loop-player's fastboard to "&lStorico duelli:"
+                set line 9 of loop-player's fastboard to "&l↪ &fVittorie: &a%regex({_wins})%"
+                set line 10 of loop-player's fastboard to "&l↪ &fSconfitte: &c%regex({_losses})%"
+                set line 11 of loop-player's fastboard to ""
+                set line 12 of loop-player's fastboard to "&7Annulla: /arrenditi"
+            else:
+                delete {-arena.sbclean::%loop-player%}
+                delete {-duel.sbclean::%loop-player%}
+                set title of loop-player's fastboard to "%{-animation.UltraSMP}% &c&lBETA"
+                set {_bioma} to placeholder "player_biome_capitalized" from loop-player
+                if {_bioma} contains ":":
+                    set {_bioma} to last element of split {_bioma} at ":"
+                    if {_bioma} contains "/":
+                        set {_bioma} to last element of split {_bioma} at "/"
+                    set {_bioma} to "%first character of {_bioma} in upper case%%last (length of {_bioma} - 1) characters of {_bioma}%"
+                set line 1 of loop-player's fastboard to "&7%{-rs.week_day}% %placeholder "rs_day_smp" from loop-player%/%placeholder "rs_month_smp" from loop-player%/%placeholder "rs_year_smp" from loop-player% &f- &b%placeholder "rs_time_smp" from loop-player%"
+                set line 2 of loop-player's fastboard to ""
+                set line 3 of loop-player's fastboard to "&fVita: &c%placeholder "auraskills_hp" from loop-player%/%placeholder "auraskills_hp_max" from loop-player% ❤"
+                set line 4 of loop-player's fastboard to ""
+                set line 5 of loop-player's fastboard to "&fInventario"
+                set line 6 of loop-player's fastboard to inventorySlots(loop-player)
+                set line 7 of loop-player's fastboard to ""
+                set line 8 of loop-player's fastboard to "&fCoordinate"
+                set line 10 of loop-player's fastboard to ""
+                set line 11 of loop-player's fastboard to "&fBioma"
+                set line 13 of loop-player's fastboard to ""
+                set line 14 of loop-player's fastboard to "&fStagione %{-rs_weather}%"
+                if world of loop-player is "%{-server.world.overworld}%":
+                    set line 9 of loop-player's fastboard to "&a%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&b&l%placeholder "player_direction" from loop-player%&8]"
+                    set line 12 of loop-player's fastboard to "&b%{_bioma}%"
+                    set line 15 of loop-player's fastboard to "%placeholder "rs_season" from loop-player% [ %placeholder "rs_temperature" from loop-player% ]"
+                else if world of loop-player is "%{-server.world.nether}%":
+                    set line 9 of loop-player's fastboard to "&6%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&c&l%placeholder "player_direction" from loop-player%&8]"
+                    set line 12 of loop-player's fastboard to "&c%{_bioma}%"
+                    set line 15 of loop-player's fastboard to placeholder "rs_season_%{-server.world.overworld}%" from loop-player
+                else if world of loop-player is "%{-server.world.end}%":
+                    set line 9 of loop-player's fastboard to "&d%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&5&l%placeholder "player_direction" from loop-player%&8]"
+                    set line 12 of loop-player's fastboard to "&5%{_bioma}%"
+                    set line 15 of loop-player's fastboard to placeholder "rs_season_%{-server.world.overworld}%" from loop-player
         else:
             clear fastboard of loop-player
 
@@ -146,7 +189,7 @@ function inventorySlots(p: player) :: string:
 # AVVISO SCOREBOARD NASCOSTA
 every 1 minute:
     loop players:
-        if {settings.personalization.scoreboard::%loop-player%} is not true:
+        if {settings.customization.scoreboard::%loop-player%} is not true:
             if {-scoreboard_reminder.%loop-player%} is not set:
                 set {-scoreboard_reminder.%loop-player%} to now
             else if difference between now and {-scoreboard_reminder.%loop-player%} is greater than or equal to 1 hour:
@@ -181,18 +224,18 @@ command /sbtoggle [<target: offline player>]:
     trigger:
         if {_target} is not set:
             if sender is not player:
-                send "%{-server.prefix.main}% &cSolo i giocatori possono gestire la propria scoreboard!"
+                send "%{-server.prefix::main}% &cSolo i giocatori possono gestire la propria scoreboard!"
             else:
                 if {@scoreboard} is not true:
                     set {@scoreboard} to true
                     set {@scoreboard_marker} to "{@yes}"
                     play sound "entity.player.levelup" with volume 1 and pitch 2 at player for player
-                    send "%{-server.prefix.main}% &aHai mostrato la tua scoreboard."
+                    send "%{-server.prefix::main}% &aHai mostrato la tua scoreboard."
                 else:
                     delete {@scoreboard}
                     set {@scoreboard_marker} to "{@no}"
                     play sound "block.beacon.deactivate" with volume 1 at player for player
-                    send "%{-server.prefix.main}% &cHai nascosto la tua scoreboard."
+                    send "%{-server.prefix::main}% &cHai nascosto la tua scoreboard."
 
         else:
             if {_target} is online:
@@ -201,7 +244,7 @@ command /sbtoggle [<target: offline player>]:
                         set {_da} to "da"
                         set {_chi} to "%player%"
                     else:
-                        send "%{-server.prefix.main}% &cQuesto comando non richiede parametri aggiuntivi."
+                        send "%{-server.prefix::main}% &cQuesto comando non richiede parametri aggiuntivi."
                 else:
                     set {_da} to "dalla"
                     set {_chi} to "console"
@@ -209,20 +252,20 @@ command /sbtoggle [<target: offline player>]:
                     if {@scoreboard_arg} is not true:
                         set {@scoreboard_arg} to true
                         set {@scoreboard_arg_marker} to "{@yes}"
-                        send "%{-server.prefix.main}% &aLa tua scoreboard è stata attivata %{_da}% &e%{_chi}%&a." to {_target}
-                        send "%{-server.prefix.main}% &aScoreboard attivata per &e%{_target}%&a." to sender
+                        send "%{-server.prefix::main}% &aLa tua scoreboard è stata attivata %{_da}% &e%{_chi}%&a." to {_target}
+                        send "%{-server.prefix::main}% &aScoreboard attivata per &e%{_target}%&a." to sender
                         play sound "entity.player.levelup" with volume 1 and pitch 2 at {_target} for {_target}
                     else:
                         delete {@scoreboard_arg}
                         set {@scoreboard_arg_marker} to "{@no}"
-                        send "%{-server.prefix.main}% &cLa tua scoreboard è stata disattivata %{_da}% &6%{_chi}%&c." to {_target}
-                        send "%{-server.prefix.main}% &cScoreboard disattivata per &6%{_target}%&c." to sender
+                        send "%{-server.prefix::main}% &cLa tua scoreboard è stata disattivata %{_da}% &6%{_chi}%&c." to {_target}
+                        send "%{-server.prefix::main}% &cScoreboard disattivata per &6%{_target}%&c." to sender
                         play sound "block.beacon.deactivate" with volume 1 at {_target} for {_target}
             else:
                 if sender is player:
                     if player has permission "scoreboard.admin":
-                        send "%{-server.prefix.main}% &c%{_target}% &6è offline."
+                        send "%{-server.prefix::main}% &c%{_target}% &6è offline."
                     else:
-                        send "%{-server.prefix.main}% &cQuesto comando non richiede parametri aggiuntivi."
+                        send "%{-server.prefix::main}% &cQuesto comando non richiede parametri aggiuntivi."
                 else:
-                    send "%{-server.prefix.main}% &c%{_target}% &6è offline."
+                    send "%{-server.prefix::main}% &c%{_target}% &6è offline."

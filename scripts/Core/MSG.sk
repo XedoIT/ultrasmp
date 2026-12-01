@@ -29,6 +29,9 @@ command /msg <target: offline player> <message: text>:
         if {_message} is not set:
             send "{@prefix} &cCosa vuoi dire a %{_target}%?"
             stop
+        if isInDuel({_target}) is true:
+            send "{@prefix} &6%{_target}% &cè in un duello e non può ricevere messaggi privati."
+            stop
         if sender is a player:
             set {_cd} to {@msg_cooldown} # da sostituire con il valore del tempo personalizzato dal giocatore
             set {_exp} to now + {_cd}
@@ -68,10 +71,10 @@ command /r <target: offline player> <message: text>:
                 stop
         else:
             if {@genre} is "%{-server.genre.male}%":
-                set {_s} to "o"
+                set {_s} to "stesso"
             else:
-                set {_s} to "a"
-            send "{@prefix} &cChe senso ha scrivere a te stess%{_s}%?"
+                set {_s} to "stessa"
+            send "{@prefix} &cChe senso ha scrivere a te %{_s}%?"
             stop
         set {_c} to "msg %{_target}%"
         if {_message} is set:

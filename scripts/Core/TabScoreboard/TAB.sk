@@ -19,9 +19,9 @@ options:
     fama_value: &b%regex({fama::%loop-player%})%
     rank_name: &f&lReputazione
     rank_value: %{rank.%loop-player%}%
-    pvp: %{pvp}%
+    pvp: %{-pvp.status.message}%
     difficulty: &3Difficoltà: %{-difficulty.info}%
-    calendar_name: &f&lCalendario reale
+    calendar_name: &f&lTempo reale
     date_ow: &2%placeholder "localtime_time_dd/MM/yyyy" from loop-player%
     hour_ow: &2%placeholder "localtime_time_HH:mm:ss" from loop-player%
     date_n: &4%placeholder "localtime_time_dd/MM/yyyy" from loop-player%
@@ -35,7 +35,12 @@ options:
 
 every tick:
     loop all players:
-        set {_name} to loop-player's name
+        if isInDuel(loop-player) is true:
+            set {_name} to "&c%loop-player's name%"
+        else if arenaIn(loop-player) is true:
+            set {_name} to "&6%loop-player's name%"
+        else:
+            set {_name} to loop-player's name
         set {_genre} to {@genre}
         if {difficulty.info.hardcore_death::%loop-player%} is not set:
             set loop-player's tab name to formatted "%{rank.prefix.%loop-player%}% &f%{_name}%"

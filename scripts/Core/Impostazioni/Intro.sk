@@ -56,10 +56,10 @@ function GenreSelect(p: player, male: boolean):
         set {-settings.%{_p}%.genre.male} to {_m}
         set {-settings.%{_p}%.genre.female} to {_f}
         set  {@genre_p} to {_g}
-        send "%{-server.prefix.main}% %{_msg}%" to {_p}
+        send "%{-server.prefix::main}% %{_msg}%" to {_p}
         {@confirm_sound} at {_p} for {_p}
     else:
-        send "%{-server.prefix.main}% &cHai già scelto quel sesso!" to {_p}
+        send "%{-server.prefix::main}% &cHai già scelto quel sesso!" to {_p}
         {@error_sound} at {_p} for {_p}
 
 on inventory click:
@@ -78,13 +78,13 @@ on inventory click:
                         else if index of event-slot is 49:
                             if name of event-inventory is "{@genre_gui}":
                                 if  {@genre} is not set:
-                                    send "%{-server.prefix.main}% &cDevi prima selezionare il tuo sesso!"
+                                    send "%{-server.prefix::main}% &cDevi prima selezionare il tuo sesso!"
                                     {@error_sound} at player for player
                             else:
                                 close player's inventory
                                 send ""
-                                send "%{-server.prefix.main}% &aEcco fatto. L'avventura ti aspetta!"
-                                send "%{-server.prefix.main}% &aBuon divertimento nell'SMP, &b%player%&a!"
+                                send "%{-server.prefix::main}% &aEcco fatto. L'avventura ti aspetta!"
+                                send "%{-server.prefix::main}% &aBuon divertimento nell'SMP, &b%player%&a!"
                                 send ""
                                 delete {-settings.%player%.genre.male}
                                 delete {-settings.%player%.genre.female}
@@ -108,7 +108,7 @@ on inventory close:
         if  {@genre} is not set:
             wait 1 tick
             GenrePrompt(player)
-            send "%{-server.prefix.main}% &cDevi prima selezionare il tuo sesso!"
+            send "%{-server.prefix::main}% &cDevi prima selezionare il tuo sesso!"
             {@error_sound} at player for player
 
 

@@ -1,6 +1,6 @@
 options:
-    fight: &a● &a&lPvP abilitato &a●
-    no_fight: &c● &c&lPvP disabilitato &c●
+    pvp_on: &a● &lPvP abilitato &a●
+    pvp_off: &c● &lPvP disabilitato &c●
 
     fight_broadcast: &8[&2🗡&8] &aPvP globale abilitato!
     no_fight_broadcast: &8[&4🗡&8] &cPvP globale disabilitato!
@@ -8,51 +8,69 @@ options:
     fight_message: &c&lPrepara le armi. &cÈ il momento di combattere!
     no_fight_message: &a&lRiponi le armi. &aNon dovrai più combattere!
 
-    no_pvp: &8[&4🗡&8] &cIl PvP è disabilitato!
+    no_pvp: &8[&4🗡&8] &c&lIl PvP è disabilitato!
 
+# Eliminazione vecchia variabile: da togliere al primo avvio dopo l'Update
 on load:
-    if {pvp} is not set:
-        set {pvp} to "{@fight}"
-        
+    if {pvp} is set:
+        delete {pvp}
+
+# Impostazione del PvP e dei messaggi, su variabili non persistenti
+on load:
+    if {pvp.status} is not set:
+        set {pvp.status} to true
+    if {pvp.status} is true:
+        set {-pvp.status.message} to "{@pvp_on}"
+    else:
+        set {-pvp.status.message} to "{@pvp_off}"
+
+# Comando principale: gestione del PvP e invio dei messaggi
 command /pvp:
-    permission: pvp.toggle
+    permission: ultrasmp.command.pvp
     executable by: player and console
-    description: Attiva o disattiva il PvP nel server.
+    description: Gestisci il PvP nel server.
     trigger:
-        if {pvp} is "{@fight}":
-            set {pvp} to "{@no_fight}"
-            set {pvp} to "{@no_fight}"
-            broadcast "{@no_fight_broadcast}"
-            send action bar "{@no_fight_message}" to all players
-            stop
-        else:
-            set {pvp} to "{@fight}"
-            set {pvp} to "{@fight}"
+        if {pvp.status} is not true:
+            set {pvp.status} to true
+            set {-pvp.status.message} to "{@pvp_on}"
             broadcast "{@fight_broadcast}"
             send action bar "{@fight_message}" to all players
             stop
+        else:
+            delete {pvp.status}
+            set {-pvp.status.message} to "{@pvp_off}"
+            broadcast "{@no_fight_broadcast}"
+            send action bar "{@no_fight_message}" to all players
+            stop
 
+# Annullamento del danno e dei contatori dei danni inflitti e subiti a PvP, Arena o duelli non attivi
 on damage:
     if attacker is a player:
         if victim is a player:
-            if {pvp} is "{@no_fight}":
-                if damage cause is not fall:
-                    cancel event
-                    send "{@no_pvp}" to attacker
+            if {pvp.status} is not true:
+                if isDuelOpponents(attacker, victim) is not true:
+                    if arenaFight(attacker, victim) is not true:
+                        if damage cause is not fall:
+                            cancel event
+                            send action bar "{@no_pvp}" to attacker
 
+# Sistema di riconoscimento attaccante per proiettili
 on projectile collide:
     projectile is not ender pearl
     shooter of event-projectile is a player
     event-entity is a player
     event-entity is not shooter of event-projectile
-    if {pvp} is "{@no_fight}":
-        send "{@no_pvp}" to shooter of event-projectile
-        cancel event
-        stop
+    if {pvp.status} is not true:
+        if isDuelOpponents(shooter of event-projectile, event-entity) is not true:
+            if arenaFight(shooter of event-projectile, event-entity) is not true:
+                send action bar "{@no_pvp}" to shooter of event-projectile
+                cancel event
+                stop
     if projectile is snowball:
         damage player by 0.00001
     if projectile is egg:
         damage player by 0.00001
-                
-
+    #if projectile is iceball:
+        #damage player by 0.00001
+    
 # RENDERE LE NOTIFICHE DEL PVP PERSONALIZZABILI DAL MENU DELLE NOTIFICHE TRAMITE LE IMPOSTAZIONI DEL GIOCATORE

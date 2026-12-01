@@ -10,8 +10,8 @@ on join:
     if {maintenance} is set:
         if player has permission "maintenance.kick.bypass":
             send "" to player
-            send "%{-server.prefix.main}% &6La manutenzione è ancora &aattivata&6." to player
-            send "%{-server.prefix.main}% &7Motivo: &e%{maintenance.reason}%" to player
+            send "%{-server.prefix::main}% &6La manutenzione è ancora &aattivata&6." to player
+            send "%{-server.prefix::main}% &7Motivo: &e%{maintenance.reason}%" to player
             send "" to player
         else:
             kick player due to "{@kick_message}"
@@ -59,13 +59,13 @@ command /manutenzionekick [<offline player>]:
     executable by: player and console
     trigger:
         if {maintenance} is not set:
-            send "%{-server.prefix.main}% &cLa manutenzione non è attiva!"
+            send "%{-server.prefix::main}% &cLa manutenzione non è attiva!"
             stop
         if arg-1 is not set:
-            send "%{-server.prefix.main}% &cSpecifica il nome di un giocatore!"
+            send "%{-server.prefix::main}% &cSpecifica il nome di un giocatore!"
             stop
         if arg-1 is not online:
-            send "%{-server.prefix.main}% &6%arg-1% &cè offline."
+            send "%{-server.prefix::main}% &6%arg-1% &cè offline."
             stop
         kick arg-1 due to "{@kick_message}"
 
