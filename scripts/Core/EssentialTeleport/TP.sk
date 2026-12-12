@@ -11,39 +11,207 @@
 # debug.commands
 #
 options:
-# GENERALI
     prefix: &4[&6&lT&e&lP&4]
-    
     time: 30
     time_unit: seconds
-    time_unit_ita: secondi
 
-    no: &c✘
-    yes: &a✔
-
-# TPR (teletrasporto casuale)
     tpr_world: smp
     tpr_world_nether: smp_nether
-    #tpr_world_end: smp_the_end
     tpr_radius: 5000
     tpr_radius_nether: 1500
-    #tpr_radius_end: 750
     tpr_attempts: 15
     tpr_cooldown: 900 #15 minuti
     tpr_nether_min: 33
     tpr_nether_max: 120
     tpr_ground: grass block or dirt or coarse dirt or podzol or mycelium or rooted dirt or mud or sand or red sand or gravel or sandstone or red sandstone or stone or snow block or terracotta
-    tpr_ground_nether: netherrack #or soul soil or crimson nylium or warped nylium
-    #tpr_ground_end: end stone
+    tpr_ground_nether: netherrack
 
-# VARIABILI
-    genre_p: {genre.%player%}
-    genre_arg: {genre.%{_target}%}
+    can_receive_others_tp_requests: sGet(player, "privacy.can_receive_others_tp_requests")
+    can_receive_others_tp_requests_arg: sGet({_target}, "privacy.can_receive_others_tp_requests")
+    can_receive_others_tp_requests_toggle_arg: sToggle({_target}, "privacy.can_receive_others_tp_requests", true)
+    can_receive_others_tp_requests_toggle_silent: sToggle(player, "privacy.can_receive_others_tp_requests", true)
 
-    can_receive_others_tp_requests: {settings.privacy.can_receive_others_tp_requests::%player%}
-    can_receive_others_tp_requests_arg: {settings.privacy.can_receive_others_tp_requests::%{_target}%}
-    can_receive_others_tp_requests_marker: {-settings.privacy.can_receive_others_tp_requests_marker::%player%}
-    can_receive_others_tp_requests_marker_arg: {-settings.privacy.can_receive_others_tp_requests_marker::%{_target}%}
+# ---------------------- FUNZIONI ----------------------
+
+function tpMsg(s: object, k: string, base: string = "&c"):
+    send "{@prefix} %tr({_s}, "tp", {_k}, {_base})%" to {_s}
+
+function tpMsgV(s: object, k: string, base: string, names: strings, vals: objects):
+    send "{@prefix} %trv({_s}, "tp", {_k}, {_base}, {_names::*}, {_vals::*})%" to {_s}
+
+# Messaggio che cambia in base al genere di "who"
+function tpMsgG(s: object, who: offlineplayer, k: string, base: string, player: string = ""):
+    send "{@prefix} %tgv({_s}, {_who}, "tp", {_k}, {_base}, "player", {_player})%" to {_s}
+
+function tpOffline(s: object, t: offlineplayer):
+    set {_v} to "&6%{_t}%"
+    send "{@prefix} %tcv({_s}, "error.player_offline", "&c", "player", {_v})%" to {_s}
+
+function tpSelf(p: player):
+    send "{@prefix} %tg({_p}, {_p}, "global", "error.self_target", "&c")%" to {_p}
+
+# true se il bersaglio è online e diverso da chi scrive (altrimenti avvisa)
+function tpValid(p: player, t: offlineplayer) :: boolean:
+    if {_t} is not online:
+        tpOffline({_p}, {_t})
+        return false
+    if {_t} is {_p}:
+        tpSelf({_p})
+        return false
+    return true
+
+# Rimuove la richiesta di "from" verso "owner". Restituisce "tpa", "here" o ""
+function tpRemove(owner: offlineplayer, from: offlineplayer) :: string:
+    if {-et.tp_requests_list::%{_owner}%::*} contains {_from}:
+        remove {_from} from {-et.tp_requests_list::%{_owner}%::*}
+        subtract 1 from {-et.tp_requests_totalcount::%{_owner}%}
+        subtract 1 from {-et.tp_requests_count::%{_owner}%}
+        return "tpa"
+    if {-et.tphere_requests_list::%{_owner}%::*} contains {_from}:
+        remove {_from} from {-et.tphere_requests_list::%{_owner}%::*}
+        subtract 1 from {-et.tp_requests_totalcount::%{_owner}%}
+        subtract 1 from {-et.tphere_requests_count::%{_owner}%}
+        return "here"
+    return ""
+
+# Testo del fumetto (l'apostrofo dritto romperebbe il tag)
+function tpHover(p: object, k: string, name: string = "") :: string:
+    set {_t} to tr_raw(tr_lang({_p}), "tp", {_k})
+    replace all "{player}" with {_name} in {_t}
+    replace all "'" with "’" in {_t}
+    return {_t}
+
+function tpButton(p: object, k: string) :: string:
+    return tr_raw(tr_lang({_p}), "tp", "button.%{_k}%")
+
+function tpButtons(t: object, n: string):
+    set {_na} to "&a%{_n}%&2"
+    set {_nd} to "&c%{_n}%&4"
+    set {_nb} to "&6%{_n}%&c"
+    set {_nm} to "&b%{_n}%&9"
+    set {_a} to "<hover:show_text:'&2%tpHover({_t}, "hover.accept", {_na})%'><click:run_command:/tpaccept %{_n}%>&a&l[%tpButton({_t}, "accept")%]</click></hover><reset>"
+    set {_d} to "<hover:show_text:'&4%tpHover({_t}, "hover.deny", {_nd})%'><click:run_command:/tpdeny %{_n}%>&c&l[%tpButton({_t}, "deny")%]</click></hover><reset>"
+    set {_b} to "<hover:show_text:'&c%tpHover({_t}, "hover.block", {_nb})%'><click:run_command:/tpblock %{_n}%>&4&l[%tpButton({_t}, "block")%]</click></hover><reset>"
+    set {_i} to "<hover:show_text:'&f%tpHover({_t}, "hover.ignore")%'><click:run_command:/tpignore %{_n}%>&7&l[%tpButton({_t}, "ignore")%]</click></hover><reset>"
+    set {_m} to "<hover:show_text:'&9%tpHover({_t}, "hover.message", {_nm})%'><click:suggest_command:/msg %{_n}% >&b&l[%tpButton({_t}, "message")%]</click></hover><reset>"
+    send formatted "{@prefix} %{_a}% %{_d}% &f| %{_b}% %{_i}% %{_m}%" to {_t}
+
+function tpRequest(p: player, t: offlineplayer, here: boolean):
+    if tpValid({_p}, {_t}) is false:
+        stop
+    set {_tpa} to false
+    if {-et.tp_requests_list::%{_t}%::*} contains {_p}:
+        set {_tpa} to true
+    set {_th} to false
+    if {-et.tphere_requests_list::%{_t}%::*} contains {_p}:
+        set {_th} to true
+    if {_here} is false:
+        if {_tpa} is true:
+            tpMsgV({_p}, "error.already_sent", "&c", "player", "&6%{_t}%")
+            stop
+        if {_th} is true:
+            tpMsgV({_p}, "error.recently_asked_to_come", "&c", "player", "&6%{_t}%")
+            tpMsg({_p}, "error.wait_before_new_request")
+            stop
+    else:
+        if {_th} is true:
+            tpMsgV({_p}, "error.already_sent", "&c", "player", "&6%{_t}%")
+            stop
+        if {_tpa} is true:
+            tpMsgG({_p}, {_t}, "error.recently_asked_to_go", "&c", "&6%{_t}%")
+            tpMsg({_p}, "error.wait_before_new_request")
+            stop
+    if sGet({_t}, "privacy.can_receive_others_tp_requests") is not true:
+        tpMsgV({_p}, "error.cannot_receive", "&c", "player", "&6%{_t}%")
+        stop
+    if {et.tp_requests_blacklist::%{_t}%::*} contains {_p}:
+        tpMsgV({_p}, "error.blocked_you", "&c", "player", "&6%{_t}%")
+        stop
+    add 1 to {-et.tp_requests_totalcount::%{_t}%}
+    if {_here} is false:
+        add {_p} to {-et.tp_requests_list::%{_t}%::*}
+        add 1 to {-et.tp_requests_count::%{_t}%}
+    else:
+        add {_p} to {-et.tphere_requests_list::%{_t}%::*}
+        add 1 to {-et.tphere_requests_count::%{_t}%}
+    set {_id} to now
+    set {-et.tp_requests_id::%{_t}%::%{_p}%} to {_id}
+    send "" to {_p}
+    if {_here} is false:
+        tpMsgV({_p}, "request.sent", "&6", "player", "&c%{_t}%")
+    else:
+        tpMsgV({_p}, "request.sent_here", "&6", "player", "&c%{_t}%")
+    set {_time} to "&c%tc_time({_p}, "second", {@time})%"
+    tpMsgV({_p}, "request.they_have_time", "&6", "time", {_time})
+    send "" to {_p}
+    send formatted "{@prefix} &6%tr_raw(tr_lang({_p}), "tp", "request.to_cancel")% <click:run_command:/tpcancel %{_t}%>&c&l[%tpButton({_p}, "cancel")%]</click>" to {_p}
+    send "" to {_p}
+    send "" to {_t}
+    set {_time} to "&c%tc_time({_t}, "second", {@time})%"
+    set {_have} to trv({_t}, "tp", "request.you_have_time", "&6", "time", {_time})
+    if {_here} is false:
+        set {_ask} to trv({_t}, "tp", "request.wants_to_come", "&6", "player", "&c%{_p}%")
+    else:
+        set {_ask} to tgv({_t}, {_p}, "tp", "request.wants_you_there", "&6", "player", "&c%{_p}%")
+    send "{@prefix} %{_ask}% %{_have}%" to {_t}
+    send "" to {_t}
+    tpButtons({_t}, "%{_p}%")
+    send "" to {_t}
+    wait {@time} {@time_unit}
+    if {-et.tp_requests_id::%{_t}%::%{_p}%} is {_id}:
+        if tpRemove({_t}, {_p}) is not "":
+            delete {-et.tp_requests_id::%{_t}%::%{_p}%}
+            tpMsgV({_p}, "request.expired_sender", "&c", "player", "&6%{_t}%")
+            tpMsgV({_t}, "request.expired_target", "&c", "player", "&6%{_p}%")
+
+function tpInfo(s: object, t: offlineplayer, clickable: boolean):
+    send "&6----------- &c&l%tr({_s}, "tp", "info.title")% &6-----------" to {_s}
+    set {_v} to "&b%{_t}%"
+    send " %tc_field({_s}, "field.player", {_v})%" to {_s}
+    set {_l} to tr({_s}, "tp", "info.requests")
+    set {_v} to "&e%{-et.tp_requests_totalcount::%{_t}%}%"
+    send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
+    send "" to {_s}
+    set {_v} to "&a-"
+    if {-et.tp_requests_count::%{_t}%} != 0:
+        set {_v} to "&a%{-et.tp_requests_count::%{_t}%}% &f- &3%{-et.tp_requests_list::%{_t}%::*}%"
+    set {_l} to trv({_s}, "tp", "info.active_requests", "", "command", "%colored "&c"%/tpa%colored "&f"%")
+    send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
+    set {_v} to "&a-"
+    if {-et.tphere_requests_count::%{_t}%} != 0:
+        set {_v} to "&a%{-et.tphere_requests_count::%{_t}%}% &f- &3%{-et.tphere_requests_list::%{_t}%::*}%"
+    set {_l} to trv({_s}, "tp", "info.active_requests", "", "command", "%colored "&c"%/tpahere%colored "&f"%")
+    send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
+    if {-et.last_loc.%{_t}%} is set:
+        set {_l} to tr_raw(tr_lang({_s}), "tp", "info.last_location")
+        if {_clickable} is true:
+            send formatted " &f%{_l}%: <hover:show_text:'%tpHover({_s}, "hover.teleport")%'><click:run_command:'/tpinfotp %{_t}%'>&b%{-et.last_loc.%{_t}%}%</click></hover><reset>" to {_s}
+        else:
+            set {_l} to tr({_s}, "tp", "info.last_location")
+            set {_v} to "&b%{-et.last_loc.%{_t}%}%"
+            send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
+    send "&6-------------------------------" to {_s}
+
+# Blocco in cima alla posizione del giocatore (non impostato se è già in cima)
+function tpTopBlock(p: player) :: object:
+    set {_loc} to location at {_p}
+    set y-coord of {_loc} to 320
+    loop 320 times:
+        if y-coord of {_loc} is y-coord of location at {_p}:
+            stop
+        if block at {_loc} is solid:
+            return block above {_loc}
+        remove 1 from y-coord of {_loc}
+
+function tpHelp(s: object, syntax: string, key: string):
+    set {_d} to tr({_s}, "tp", "help.%{_key}%", "&7&o")
+    send "%colored "&f- &6"%%{_syntax}%%colored "&7: "%%{_d}%" to {_s}
+
+function tpUsage(s: commandsender, command: string, error: string = "error.incomplete_command"):
+    set {_pl} to tc_arg({_s}, "global", "argument.player")
+    tc_usage({_s}, "{@prefix}", {_error}, "%{_command}% %{_pl}%")
+
+# ---------------------- EVENTI ----------------------
 
 on join:
     if {-et.tp_requests_totalcount::%player%} is not set:
@@ -56,7 +224,7 @@ on join:
         teleport player to {et.last_online_loc.%player%}
         delete {et.last_online_loc.%player%}
         delete {-et.last_loc.%player%} # Commentare se si rivuole il /back con l'ultima posizione prima di uscire al rientro
-    delete {et.last_loc.%player%} # pulizia della vecchia variabile persistente (da togliere tra qualche settimana)
+    delete {et.last_loc.%player%}
 
 on quit:
     set {et.last_online_loc.%player%} to player's location
@@ -68,503 +236,241 @@ on teleport:
 on death of player:
     set {-et.last_loc.%victim%} to victim's location
 
+# ---------------------- COMANDI ----------------------
+
 command /back:
-    description: Torna alla tua ultima posizione.
+    description: Return to your last location.
     executable by: player
     trigger:
         if {-et.last_loc.%player%} is not set:
-            send "{@prefix} &cNon ho trovato una posizione in cui teletrasportarti!"
+            tpMsg(player, "error.no_back_location")
             stop
-        else:
-            etTeleport(player, {-et.last_loc.%player%})
-            if {@genre_p} is "%{-server.genre.female}%":
-                send "{@prefix} &7Ti ho portata alla tua ultima posizione."
-                stop
-            else:
-                send "{@prefix} &7Ti ho portato alla tua ultima posizione."
-                stop
+        etTeleport(player, {-et.last_loc.%player%})
+        tpMsgG(player, player, "back.done", "&7")
 
-command /tpa <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpa <&egiocatore&6>&c.
-    description: Invia una richiesta di teletrasporto a un giocatore.
+command /tpa [<target: offline player>]:
+    usage: {@prefix} &c/tpa
+    description: Send a teleport request.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to all players
     trigger:
-        if {_target} is online:
-            if {_target} is not player:
-                if {-et.tp_requests_list::%{_target}%::*} does not contain player:
-                    if {-et.tphere_requests_list::%{_target}%::*} does not contain player:
-                        if {@can_receive_others_tp_requests_arg} is true:
-                            if {et.tp_requests_blacklist::%{_target}%::*} does not contain player:
-                                add player to {-et.tp_requests_list::%{_target}%::*}
-                                add 1 to {-et.tp_requests_totalcount::%{_target}%}
-                                add 1 to {-et.tp_requests_count::%{_target}%}
-                                set {_id} to now
-                                send "" to player
-                                set {-et.tp_requests_id::%{_target}%::%player%} to {_id}
-                                send "{@prefix} &6Hai inviato una richiesta di teletrasporto a &c%{_target}%&6." to player
-                                send "{@prefix} &6Ha &c{@time} {@time_unit_ita} &6per accettare." to player
-                                send "" to player
-                                send formatted "{@prefix} &6Per annullare questa richiesta: <click:run_command:/tpcancel %{_target}%>&c&l[ANNULLA]</click>" to player
-                                send "" to player
-                                send "" to {_target}
-                                send "{@prefix} &c%player% &6vorrebbe venire da te. &6Hai &c{@time} {@time_unit_ita} &6per accettare." to {_target}
-                                send "" to {_target}
-                                send formatted "{@prefix} <hover:show_text:'&2Clicca per accettare la richiesta di &a%player%'><click:run_command:/tpaccept %player%>&a&l[ACCETTA&a]</click></hover><reset> <hover:show_text:'&4Clicca per rifiutare la richiesta di &c%player%'><click:run_command:/tpdeny %player%>&c&l[RIFIUTA&c&l]</click></hover><reset> &f| <hover:show_text:'&cClicca per bloccare &6%player%'><click:run_command:/tpblock %player%>&4&l[BLOCCA&4&l]</click></hover><reset> <hover:show_text:'&fClicca per ignorare questa richiesta'><click:run_command:/tpignore %player%>&7&l[IGNORA&7&l]</click></hover><reset> <hover:show_text:'&9Clicca per scrivere a &b%player%'><click:suggest_command:/msg %player% >&b&l[MESSAGGIO&b&l]</click></hover><reset>" to {_target}
-                                send "" to {_target}
-                                wait {@time} {@time_unit}
-                                if {-et.tp_requests_id::%{_target}%::%player%} is {_id}:
-                                    if {-et.tp_requests_list::%{_target}%::*} contains player:
-                                        remove player from {-et.tp_requests_list::%{_target}%::*}
-                                        subtract 1 from {-et.tp_requests_totalcount::%{_target}%}
-                                        subtract 1 from {-et.tp_requests_count::%{_target}%}
-                                        delete {-et.tp_requests_id::%{_target}%::%player%}
-                                        send "{@prefix} &6%{_target}% &cnon ha accettato la tua richiesta di teletrasporto entro il tempo limite." to player
-                                        send "{@prefix} &cLa tua richiesta di teletrasporto da parte di &6%player% &cè scaduta." to {_target}
-                                        stop
-                            else:
-                                send "{@prefix} &6%{_target}% &cha bloccato le tue richieste di teletrasporto."
-                                stop
-                        else:
-                            send "{@prefix} &6%{_target}% &cnon può ricevere richieste di teletrasporto."
-                            stop
-                    else:
-                        send "{@prefix} &cDi recente hai chiesto a &6%{_target}% &cdi venire da te."
-                        send "{@prefix} &cAttendi prima di inviare un'altra richiesta di teletrasporto!"
-                        stop
-                else:
-                    send "{@prefix} &cHai già inviato una richiesta di teletrasporto a &6%{_target}%&c!"
-                    stop
-            else:
-                if {@genre_p} is "%{-server.genre.female}%":
-                    send "{@prefix} &cNon puoi usare questo comando su stessa!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi usare questo comando su stesso!"
-                    stop
-        else:
-            send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            tpUsage(sender, "/tpa")
             stop
+        tpRequest(player, {_target}, false)
 
-command /tpahere <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpahere <&egiocatore&6>&c.
-    description: Invia una richiesta di teletrasporto alla tua posizione a un giocatore.
+command /tpahere [<target: offline player>]:
+    usage: {@prefix} &c/tpahere
+    description: Ask a player to teleport to you.
     executable by: player
     trigger:
-        if {_target} is online:
-            if {_target} is not player:
-                if {-et.tphere_requests_list::%{_target}%::*} does not contain player:
-                    if {-et.tp_requests_list::%{_target}%::*} does not contain player:
-                        if {@can_receive_others_tp_requests_arg} is true:
-                            if {et.tp_requests_blacklist::%{_target}%::*} does not contain player:
-                                add player to {-et.tphere_requests_list::%{_target}%::*}
-                                add 1 to {-et.tp_requests_totalcount::%{_target}%}
-                                add 1 to {-et.tphere_requests_count::%{_target}%}
-                                set {_id} to now
-                                set {-et.tp_requests_id::%{_target}%::%player%} to {_id}
-                                send "" to player
-                                send "{@prefix} &6Hai chiesto a &c%{_target}% &6di venire da te." to player
-                                send "{@prefix} &6Ha &c{@time} {@time_unit_ita} &6per accettare." to player
-                                send "" to player
-                                send formatted "{@prefix} &6Per annullare questa richiesta: <click:run_command:/tpcancel %{_target}%>&c&l[ANNULLA]</click>" to player
-                                send "" to player
-                                send "" to {_target}
-                                if {@genre_p} is "%{-server.genre.female}%":
-                                    send "{@prefix} &c%player% &6vorrebbe che tu andassi da lei. &6Hai &c{@time} {@time_unit_ita} &6per accettare." to {_target}
-                                else:
-                                    send "{@prefix} &c%player% &6vorrebbe che tu andassi da lui. &6Hai &c{@time} {@time_unit_ita} &6per accettare." to {_target}
-                                send "" to {_target}
-                                send formatted "{@prefix} <hover:show_text:'&2Clicca per accettare la richiesta di &a%player%'><click:run_command:/tpaccept %player%>&a&l[ACCETTA&a]</click></hover><reset> <hover:show_text:'&4Clicca per rifiutare la richiesta di &c%player%'><click:run_command:/tpdeny %player%>&c&l[RIFIUTA&c&l]</click></hover><reset> &f| <hover:show_text:'&cClicca per bloccare &6%player%'><click:run_command:/tpblock %player%>&4&l[BLOCCA&4&l]</click></hover><reset> <hover:show_text:'&fClicca per ignorare questa richiesta'><click:run_command:/tpignore %player%>&7&l[IGNORA&7&l]</click></hover><reset> <hover:show_text:'&9Clicca per scrivere a &b%player%'><click:suggest_command:/msg %player% >&b&l[MESSAGGIO&b&l]</click></hover><reset>" to {_target}
-                                send "" to {_target}
-                                wait {@time} {@time_unit}
-                                if {-et.tp_requests_id::%{_target}%::%player%} is {_id}:
-                                    if {-et.tphere_requests_list::%{_target}%::*} contains player:
-                                        remove player from {-et.tphere_requests_list::%{_target}%::*}
-                                        subtract 1 from {-et.tp_requests_totalcount::%{_target}%}
-                                        subtract 1 from {-et.tphere_requests_count::%{_target}%}
-                                        delete {-et.tp_requests_id::%{_target}%::%player%}
-                                        send "{@prefix} &6%{_target}% &cnon ha accettato la tua richiesta di teletrasporto entro il tempo limite." to player
-                                        send "{@prefix} &cLa tua richiesta di teletrasporto da parte di &6%player% &cè scaduta." to {_target}
-                                        stop
-                            else:
-                                send "{@prefix} &6%{_target}% &cha bloccato le tue richieste di teletrasporto."
-                                stop
-                        else:
-                            send "{@prefix} &6%{_target}% &cnon può ricevere richieste di teletrasporto."
-                            stop
-                    else:
-                        if {@genre_arg} is "%{-server.genre.male}%":
-                            send "{@prefix} &cDi recente hai chiesto a &6%{_target}% &cdi andare da lui."
-                            send "{@prefix} &cAttendi prima di inviare un'altra richiesta di teletrasporto!"
-                            stop
-                        else:
-                            send "{@prefix} &cDi recente hai chiesto a &6%{_target}% &cdi andare da lei."
-                            send "{@prefix} &cAttendi prima di inviare un'altra richiesta di teletrasporto!"
-                            stop
-                else:
-                    send "{@prefix} &cHai già inviato una richiesta di teletrasporto a &6%{_target}%&c!"
-                    stop
-            else:
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                    stop
-        else:
-            send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            tpUsage(sender, "/tpahere")
             stop
+        tpRequest(player, {_target}, true)
 
-command /tpaccept <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpaccept <&egiocatore&6>&c.
-    description: Accetta la richiesta di teletrasporto da parte di un giocatore.
+command /tpaccept [<target: offline player>]:
+    usage: {@prefix} &c/tpaccept
+    description: Accept a teleport request.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-et.tp_requests_list::%player%::*} and {-et.tphere_requests_list::%player%::*}
     trigger:
-        if {_target} is online:
-            if {_target} is not player:
-                if {-et.tp_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tp_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tp_requests_count::%player%}
-                    etTeleport({_target}, player's location)
-                else if {-et.tphere_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tphere_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tphere_requests_count::%player%}
-                    etTeleport(player, {_target}'s location)
-                else:
-                    send "{@prefix} &6%{_target}% &cnon ti ha inviato richieste di teletrasporto di recente."
-                    stop
-                send "{@prefix} &6Hai accettato la richiesta di &c%{_target}%&6." to player
-                send "{@prefix} &c%player% &6ha accettato la tua richiesta di teletrasporto." to {_target}
-                stop
-            else:
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                    stop
-        else:
-            send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            tpUsage(sender, "/tpaccept")
             stop
+        if tpValid(player, {_target}) is false:
+            stop
+        set {_type} to tpRemove(player, {_target})
+        if {_type} is "":
+            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%{_target}%")
+            stop
+        if {_type} is "tpa":
+            etTeleport({_target}, player's location)
+        else:
+            etTeleport(player, {_target}'s location)
+        tpMsgV(player, "message.you_accepted", "&6", "player", "&c%{_target}%")
+        tpMsgV({_target}, "message.accepted", "&6", "player", "&c%player%")
 
-command /tpdeny <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpdeny <&egiocatore&6>&c.
-    description: Rifiuta la richiesta di teletrasporto da parte di un giocatore.
+command /tpdeny [<target: offline player>]:
+    usage: {@prefix} &c/tpdeny
+    description: Deny a teleport request.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-et.tp_requests_list::%player%::*} and {-et.tphere_requests_list::%player%::*}
     trigger:
-        if {_target} is online:
-            if {_target} is not player:
-                if {-et.tp_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tp_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tp_requests_count::%player%}
-                else if {-et.tphere_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tphere_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tphere_requests_count::%player%}
-                else:
-                    send "{@prefix} &6%{_target}% &cnon ti ha inviato richieste di teletrasporto di recente."
-                    stop
-                send "{@prefix} &6Hai rifiutato la richiesta di &c%{_target}%&6." to player
-                send "{@prefix} &c%player% &6ha rifiutato la tua richiesta di teletrasporto." to {_target}
-                stop
-            else:
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                    stop
-        else:
-            send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            tpUsage(sender, "/tpdeny")
             stop
+        if tpValid(player, {_target}) is false:
+            stop
+        if tpRemove(player, {_target}) is "":
+            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%{_target}%")
+            stop
+        tpMsgV(player, "message.you_denied", "&6", "player", "&c%{_target}%")
+        tpMsgV({_target}, "message.denied", "&6", "player", "&c%player%")
 
-command /tpcancel <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpcancel <&egiocatore&6>&c.
-    description: Annulla la richiesta di teletrasporto che hai inviato a un giocatore.
+command /tpcancel [<target: offline player>]:
+    usage: {@prefix} &c/tpcancel
+    description: Cancel your teleport request.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to all players
     trigger:
-        if {_target} is online:
-            if {_target} is not player:
-                if {-et.tp_requests_list::%{_target}%::*} contains player:
-                    remove player from {-et.tp_requests_list::%{_target}%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%{_target}%}
-                    subtract 1 from {-et.tp_requests_count::%{_target}%}
-                else if {-et.tphere_requests_list::%{_target}%::*} contains player:
-                    remove player from {-et.tphere_requests_list::%{_target}%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%{_target}%}
-                    subtract 1 from {-et.tphere_requests_count::%{_target}%}
-                else:
-                    send "{@prefix} &cNon hai inviato richieste di teletrasporto a &6%{_target}% &cdi recente."
-                    stop
-                send "{@prefix} &cHai annullato la richiesta di teletrasporto per &6%{_target}%&c." to player
-                send "{@prefix} &6%player% &cha annullato la richiesta di teletrasporto che ti aveva inviato." to {_target}
-                stop
-            else:
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                    stop
-        else:
-            send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            tpUsage(sender, "/tpcancel")
             stop
+        if tpValid(player, {_target}) is false:
+            stop
+        if tpRemove({_target}, player) is "":
+            tpMsgV(player, "error.no_request_to", "&c", "player", "&6%{_target}%")
+            stop
+        tpMsgV(player, "message.you_cancelled", "&c", "player", "&6%{_target}%")
+        tpMsgV({_target}, "message.cancelled", "&c", "player", "&6%player%")
 
-command /tpignore <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpignore <&egiocatore&6>&c.
-    description: Ignora la richiesta di teletrasporto di un giocatore.
+command /tpignore [<target: offline player>]:
+    usage: {@prefix} &c/tpignore
+    description: Ignore a teleport request.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-et.tp_requests_list::%player%::*} and {-et.tphere_requests_list::%player%::*}
     trigger:
-        if {_target} is online:
-            if {_target} is not player:
-                if {-et.tp_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tp_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tp_requests_count::%player%}
-                else if {-et.tphere_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tphere_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tphere_requests_count::%player%}
-                else:
-                    send "{@prefix} &6%{_target}% &cnon ti ha inviato richieste di teletrasporto di recente."
-                    stop
-                send "{@prefix} &cHai ignorato la richiesta di teletrasporto di &6%{_target}%&c."
-                #send "{@prefix} &6Non preoccuparti! Non informerò &c%{_target}% &6della tua scelta."
-                stop
-            else:
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                    stop
-        else:
-            send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            tpUsage(sender, "/tpignore")
             stop
+        if tpValid(player, {_target}) is false:
+            stop
+        if tpRemove(player, {_target}) is "":
+            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%{_target}%")
+            stop
+        tpMsgV(player, "message.ignored", "&c", "player", "&6%{_target}%")
 
-command /tpblock <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpblock <&egiocatore&6>&c.
-    description: Impedisci a un giocatore di inviarti richieste di teletrasporto.
+command /tpblock [<target: offline player>]:
+    usage: {@prefix} &c/tpblock
+    description: Block teleport requests from a player.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {players::*}
     trigger:
-        if {_target} is not player:
-            if {et.tp_requests_blacklist::%player%::*} does not contain {_target}:
-                add {_target} to {et.tp_requests_blacklist::%player%::*}
-                if {-et.tp_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tp_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tp_requests_count::%player%}
-                else if {-et.tphere_requests_list::%player%::*} contains {_target}:
-                    remove {_target} from {-et.tphere_requests_list::%player%::*}
-                    subtract 1 from {-et.tp_requests_totalcount::%player%}
-                    subtract 1 from {-et.tphere_requests_count::%player%}
-                send "{@prefix} &cDa adesso &6%{_target}% &cnon potrà più inviarti richieste di teletrasporto."
-                stop
-            else:
-                send "{@prefix} &cHai già bloccato le richieste di teletrasporto di &6%{_target}%&c!"
-                stop
-        else:
-            if {@genre_p} is "%{-server.genre.male}%":
-                send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                stop
-            else:
-                send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                stop
+        if {_target} is not set:
+            tpUsage(sender, "/tpblock")
+            stop
+        if {_target} is player:
+            tpSelf(player)
+            stop
+        if {et.tp_requests_blacklist::%player%::*} contains {_target}:
+            tpMsgV(player, "error.already_blocked", "&c", "player", "&6%{_target}%")
+            stop
+        add {_target} to {et.tp_requests_blacklist::%player%::*}
+        set {_x} to tpRemove(player, {_target})
+        tpMsgV(player, "message.blocked", "&c", "player", "&6%{_target}%")
 
-command /tpunblock <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tpunblock <&egiocatore&6>&c.
-    description: Permetti nuovamente a un giocatore di inviarti richieste di teletrasporto.
+command /tpunblock [<target: offline player>]:
+    usage: {@prefix} &c/tpunblock
+    description: Unblock a player.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {et.tp_requests_blacklist::%player%::*}
     trigger:
-        if sender is player:
-            if {_target} is not player:
-                if {et.tp_requests_blacklist::%player%::*} contains {_target}:
-                    remove {_target} from {et.tp_requests_blacklist::%player%::*}
-                    send "{@prefix} &6Da adesso &c%{_target}% &6potrà inviarti richieste di teletrasporto."
-                    stop
-                else:
-                    send "{@prefix} &cNon hai bloccato le richieste di teletrasporto di &6%{_target}%&c!"
-                    stop
-            else:
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                    stop
-            
+        if {_target} is not set:
+            tpUsage(sender, "/tpunblock")
+            stop
+        if {_target} is player:
+            tpSelf(player)
+            stop
+        if {et.tp_requests_blacklist::%player%::*} does not contain {_target}:
+            tpMsgV(player, "error.not_blocked", "&c", "player", "&6%{_target}%")
+            stop
+        remove {_target} from {et.tp_requests_blacklist::%player%::*}
+        tpMsgV(player, "message.unblocked", "&6", "player", "&c%{_target}%")
+
 command /tptoggle [<target: offline player>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/tptoggle&c.
-    description: Attiva o disattiva la ricezione di richieste di teletrasporto da parte dei giocatori.
+    usage: {@prefix} &c/tptoggle
+    description: Toggle teleport requests for a player.
     executable by: console
     suggestions:
         if sender has permission "et.admin.tptoggle":
             set the suggestions for the offline player argument to all players
     trigger:
         if {_target} is not set:
-            send "{@prefix} &cSpecifica il nome di un giocatore!"
+            send "{@prefix} %tc(sender, "error.player_name_required", "&c")%"
             stop
+        if {@can_receive_others_tp_requests_arg} is not true:
+            {@can_receive_others_tp_requests_toggle_arg}
+            tpMsgV(console, "toggle.console_enabled", "&6", "player", "&c%{_target}%")
+            tpMsg({_target}, "toggle.enabled", "&6")
         else:
-            if {@can_receive_others_tp_requests_arg} is not true:
-                set {@can_receive_others_tp_requests_arg} to true
-                set {@can_receive_others_tp_requests_marker_arg} to "{@yes}"
-                send "{@prefix} &6Hai attivato la ricezione di richieste di teletrasporto per &c%{_target}%&6." to console
-                send "{@prefix} &6Da adesso gli altri giocatori potranno inviarti richieste di teletrasporto." to {_target}
-                stop
-            else:
-                delete {@can_receive_others_tp_requests_arg}
-                set {@can_receive_others_tp_requests_marker_arg} to "{@no}"
-                send "{@prefix} &cHai disattivato la ricezione di richieste di teletrasporto per &6%{_target}%&c." to console
-                send "{@prefix} &cDa adesso gli altri giocatori non potranno più inviarti richieste di teletrasporto." to {_target}
-                stop
+            {@can_receive_others_tp_requests_toggle_arg}
+            tpMsgV(console, "toggle.console_disabled", "&c", "player", "&6%{_target}%")
+            tpMsg({_target}, "toggle.disabled")
 
 command /tpinfo [<target: offline player>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/tpinfo&c.
-    description: Visualizza le tue informazioni di teletrasporto.
+    usage: {@prefix} &c/tpinfo
+    description: Show teleport information.
     executable by: player and console
     suggestions:
         if sender has permission "et.admin.tpinfo":
             set the suggestions for the offline player argument to {players::*}
         else:
             set the suggestions for the offline player argument to ""
-    trigger: 
+    trigger:
         if sender is player:
-            if {_target} is not set:
-                send "&6----------- &c&lINFO TP &6-----------"
-                send " &fGiocatore: &b%player%"
-                send " &fRichieste di teletrasporto: &e%{-et.tp_requests_totalcount::%player%}%"
-                send ""
-                if {-et.tp_requests_count::%player%} != 0:
-                    send " &fRichieste attive (&c/tpa&f): &a%{-et.tp_requests_count::%player%}% &f- &3%{-et.tp_requests_list::%player%::*}%"
-                else:
-                    send " &fRichieste attive (&c/tpa&f): &a-"
-                if {-et.tphere_requests_count::%player%} != 0:
-                    send " &fRichieste attive (&c/tpahere&f): &a%{-et.tphere_requests_count::%player%}% &f- &3%{-et.tphere_requests_list::%player%::*}%"
-                else:
-                    send " &fRichieste attive (&c/tpahere&f): &a-"
-                if {-et.last_loc.%player%} is set:
-                    send " &fUltima posizione: &b%{-et.last_loc.%player%}%"
-                send "&6-------------------------------"
-                stop
-            else:
+            if {_target} is set:
                 if player has permission "et.admin.tpinfo":
-                    send "&6----------- &c&lINFO TP &6-----------"
-                    send " &fGiocatore: &b%{_target}%"
-                    send " &fRichieste di teletrasporto: &e%{-et.tp_requests_totalcount::%{_target}%}%"
-                    send ""
-                    if {-et.tp_requests_count::%{_target}%} != 0:
-                        send " &fRichieste attive (&c/tpa&f): &a%{-et.tp_requests_count::%{_target}%}% &f- &3%{-et.tp_requests_list::%{_target}%::*}%"
-                    else:
-                        send " &fRichieste attive (&c/tpa&f): &a-"
-                    if {-et.tphere_requests_count::%{_target}%} != 0:
-                        send " &fRichieste attive (&c/tpahere&f): &a%{-et.tphere_requests_count::%{_target}%}% &f- &3%{-et.tphere_requests_list::%{_target}%::*}%"
-                    else:
-                        send " &fRichieste attive (&c/tpahere&f): &a-"
-                    if {-et.last_loc.%{_target}%} is set:
-                        send formatted " &fUltima posizione: <hover:show_text:'Clicca qui per teletrasportarti'><click:run_command:'/tpinfotp %{_target}%'>&b%{-et.last_loc.%{_target}%}%</click></hover><reset>"
-                    send "&6-------------------------------"
+                    tpInfo(sender, {_target}, true)
                     stop
-                else:
-                    execute player command "/tpinfo"
-                    stop
-        else:
-            if {_target} is not set:
-                send "{@prefix} &cSpecifica il nome di un giocatore!"
-                stop
-            else:
-                send "&6----------- &c&lINFO TP &6-----------"
-                send " &fGiocatore: &b%{_target}%"
-                send " &fRichieste di teletrasporto: &e%{-et.tp_requests_totalcount::%{_target}%}%"
-                send ""
-                if {-et.tp_requests_count::%{_target}%} != 0:
-                    send " &fRichieste attive (&c/tpa&f): &a%{-et.tp_requests_count::%{_target}%}% &f- &3%{-et.tp_requests_list::%{_target}%::*}%"
-                else:
-                    send " &fRichieste attive (&c/tpa&f): &a-"
-                if {-et.tphere_requests_count::%{_target}%} != 0:
-                    send " &fRichieste attive (&c/tpahere&f): &a%{-et.tphere_requests_count::%{_target}%}% &f- &3%{-et.tphere_requests_list::%{_target}%::*}%"
-                else:
-                    send " &fRichieste attive (&c/tpahere&f): &a-"
-                if {-et.last_loc.%{_target}%} is set:
-                    send " &fUltima posizione: &b%{-et.last_loc.%{_target}%}%"
-                send "&6-------------------------------"
-                stop
+            tpInfo(sender, player, false)
+            stop
+        if {_target} is not set:
+            send "{@prefix} %tc(sender, "error.player_name_required", "&c")%"
+            stop
+        tpInfo(sender, {_target}, false)
 
-command /tpinfotp <target: offline player>:
-    description: Teletrasportati all'ultima posizione di un giocatore (usato dal click in /tpinfo).
+command /tpinfotp [<target: offline player>]:
+    usage: {@prefix} &c/tpinfotp
+    description: Teleport to a player's last location.
     permission: et.admin.tpinfo
     executable by: player
     trigger:
+        if {_target} is not set:
+            tpUsage(sender, "/tpinfotp")
+            stop
         if {-et.last_loc.%{_target}%} is not set:
-            send "{@prefix} &cNon ho trovato l'ultima posizione di &6%{_target}%&c!"
+            tpMsgV(player, "error.no_last_location", "&c", "player", "&6%{_target}%")
             stop
         etTeleport(player, {-et.last_loc.%{_target}%})
-        if {@genre_p} is "%{-server.genre.male}%":
-            send "{@prefix} &6Ti ho portato all'ultima posizione di &c%{_target}%&6."
-            stop
-        else:
-            send "{@prefix} &6Ti ho portata all'ultima posizione di &c%{_target}%&6."
-            stop
+        tpMsgG(player, player, "teleport.last_location", "&6", "&c%{_target}%")
 
-command /tphere <target: offline player>:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/tphere <&egiocatore&6>&c.
-    description: Teletrasporta un giocatore presso la tua posizione.
+command /tphere [<target: offline player>]:
+    usage: {@prefix} &c/tphere
+    description: Teleport a player to you.
     permission: et.admin.tphere
     executable by: player
     suggestions:
         set the suggestions for offline player argument to all players
     trigger:
-        if {_target} is online:
-            if {_target} is not player:
-                etTeleport({_target}, player's location)
-                send "{@prefix} &6Hai portato &c%{_target}% &6da te." to player
-                if {@genre_arg} is "%{-server.genre.male}%":
-                    if {@genre_p} is "%{-server.genre.male}%":
-                        send "{@prefix} &c%player% &6ti ha portato da lui." to {_target}
-                        stop
-                    else:
-                        send "{@prefix} &c%player% &6ti ha portato da lei." to {_target}
-                        stop
-                else:
-                    if {@genre_p} is "%{-server.genre.male}%":
-                        send "{@prefix} &c%player% &6ti ha portata da lui." to {_target}
-                        stop
-                    else:
-                        send "{@prefix} &c%player% &6ti ha portata da lei." to {_target}
-                        stop
-            else:
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &cNon puoi teletrasportarti da te stesso!"
-                    stop
-                else:
-                    send "{@prefix} &cNon puoi teletrasportarti da te stessa!"
-                    stop
-        else:
-            send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            tpUsage(sender, "/tphere")
             stop
+        if {_target} is not online:
+            tpOffline(player, {_target})
+            stop
+        if {_target} is player:
+            send "{@prefix} %tg(player, player, "tp", "error.self_teleport", "&c")%"
+            stop
+        etTeleport({_target}, player's location)
+        tpMsgV(player, "teleport.brought_to_you", "&6", "player", "&c%{_target}%")
+        set {_k} to "teleport.brought_by.%tc_gender({_target})%"
+        tpMsgG({_target}, player, {_k}, "&6", "&c%player%")
 
 command /tprandom:
-    description: Teletrasportati in un punto casuale in superficie.
+    description: Teleport to a random location.
     aliases: /tpr
     executable by: player
     trigger:
         if {-et.tpr_searching::%player%} is set:
-            send "{@prefix} &cSto già cercando un posto per te, attendi un attimo!"
+            tpMsg(player, "random.already_searching")
             stop
         set {_w} to player's world
         if {_w} is world "{@tpr_world}":
@@ -573,11 +479,8 @@ command /tprandom:
         else if {_w} is world "{@tpr_world_nether}":
             set {_dim} to "nether"
             set {_radius} to {@tpr_radius_nether}
-#        else if {_w} is world "{@tpr_world_end}":
-#            set {_dim} to "end"
-#            set {_radius} to {@tpr_radius_end}
         else:
-            send "{@prefix} &cNon puoi usare questo comando in questo mondo!"
+            tpMsg(player, "random.wrong_world")
             stop
         if player does not have permission "et.admin.tprandom.bypass.cooldown":
             if {-et.tpr_cooldown::%player%} is set:
@@ -585,24 +488,18 @@ command /tprandom:
                 if {_left} > 0:
                     set {_min} to floor({_left} / 60)
                     set {_sec} to {_left} - ({_min} * 60)
-                    if {_min} is 1:
-                        set {_txt_min} to "1 minuto"
-                    else:
-                        set {_txt_min} to "%{_min}% minuti"
-                    if {_sec} is 1:
-                        set {_txt_sec} to "1 secondo"
-                    else:
-                        set {_txt_sec} to "%{_sec}% secondi"
                     if {_min} is 0:
-                        set {_time} to {_txt_sec}
+                        set {_time} to tc_time(player, "second", {_sec})
                     else if {_sec} is 0:
-                        set {_time} to {_txt_min}
+                        set {_time} to tc_time(player, "minute", {_min})
                     else:
-                        set {_time} to "%{_txt_min}% e %{_txt_sec}%"
-                    send "{@prefix} &cDevi attendere ancora &6%{_time}% &cprima di usare di nuovo &6/tpr&c."
+                        set {_a} to tc_time(player, "minute", {_min})
+                        set {_b} to tc_time(player, "second", {_sec})
+                        set {_time} to tcv(player, "time.and", "", ("first", "second"), ({_a}, {_b}))
+                    tpMsgV(player, "random.cooldown", "&c", ("time", "command"), ("&6%{_time}%", "%colored "&6"%/tpr"))
                     stop
         set {-et.tpr_searching::%player%} to true
-        send "{@prefix} &7Sto cercando un posto sicuro..."
+        tpMsg(player, "random.searching", "&7")
         loop {@tpr_attempts} times:
             if player is not online:
                 delete {-et.tpr_searching::%player%}
@@ -619,14 +516,6 @@ command /tprandom:
                         if {_up2} is air:
                             if sky light level of {_up1} is 15:
                                 set {_ok} to true
-#            else if {_dim} is "end":
-#                set {_ground} to highest solid block at location({_x}, 100, {_z}, {_w})
-#                set {_up1} to block above {_ground}
-#                set {_up2} to block above {_up1}
-#                if {_ground} is {@tpr_ground_end}:
-#                    if {_up1} is air:
-#                        if {_up2} is air:
-#                            set {_ok} to true
             else if {_dim} is "nether":
                 set {_y} to random integer between {@tpr_nether_min} and {@tpr_nether_max}
                 while {_y} >= {@tpr_nether_min}:
@@ -649,25 +538,18 @@ command /tprandom:
                 etTeleport(player, {_dest})
                 set {-et.tpr_cooldown::%player%} to now
                 delete {-et.tpr_searching::%player%}
-                if {_w} is world "{@tpr_world}":
-                    if {@genre_p} is "%{-server.genre.male}%":
-                        send "{@prefix} &7Ti ho portato in un posto casuale &8(&a%{_x}%&8, &a%{_z}%&8)&7."
-                    else:
-                        send "{@prefix} &7Ti ho portata in un posto casuale &8(&a%{_x}%&8, &a%{_z}%&8)&7."
-                else if {_w} is world "{@tpr_world_nether}":
-                    if {@genre_p} is "%{-server.genre.male}%":
-                        send "{@prefix} &7Ti ho portato in un posto casuale &8(&6%{_x}%&8, &6%{_z}%&8)&7."
-                    else:
-                        send "{@prefix} &7Ti ho portata in un posto casuale &8(&6%{_x}%&8, &6%{_z}%&8)&7."
+                set {_coords} to "&8(&a%{_x}%&8, &a%{_z}%&8)"
+                if {_dim} is "nether":
+                    set {_coords} to "&8(&6%{_x}%&8, &6%{_z}%&8)"
+                send "{@prefix} %tgv(player, player, "tp", "random.done", "&7", "coordinates", {_coords})%"
                 stop
             wait 1 tick
         delete {-et.tpr_searching::%player%}
-        send "{@prefix} &cNon ho trovato un posto sicuro, riprova!"
-        stop
+        tpMsg(player, "random.failed")
 
 command /top [<target: offline player>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/top [<&egiocatore&6>]&c.
-    description: Torna in superficie.
+    usage: {@prefix} &c/top
+    description: Go to the highest block.
     permission: et.admin.top
     executable by: player and console
     suggestions:
@@ -676,196 +558,132 @@ command /top [<target: offline player>]:
         else:
             set the suggestions for the offline player argument to ""
     trigger:
-        if sender is player:
-            if {_target} is not set:
-                if player is not flying:
-                    set {_loc} to location at player
-                    set y-coord of {_loc} to 320
-                    loop 320 times:
-                        if y-coord of {_loc} is y-coord of location at player:
-                            send "{@prefix} &cSei già in cima!"
-                            stop
-                        if block at {_loc} is solid:
-                            teleport player to block above {_loc}
-                            if {@genre_p} is "%{-server.genre.male}%":
-                                send "{@prefix} &aTi ho portato in cima."
-                                stop
-                            else:
-                                send "{@prefix} &aTi ho portata in cima."
-                                stop
-                        else:
-                            remove 1 from y-coord of {_loc}
-                else:
-                    send "{@prefix} &cQuesta funzione è disabilitata se sei in volo."
-                    stop
-            else:
-                if {_target} is online:
-                    if {_target} is not player:
-                        if {_target} is not flying:
-                            set {_loc} to location at {_target}
-                            set y-coord of {_loc} to 320
-                            loop 320 times:
-                                if y-coord of {_loc} is y-coord of location at {_target}:
-                                    send "{@prefix} &c%{_target}% è già in cima!"
-                                    stop
-                                if block at {_loc} is solid:
-                                    teleport {_target} to block above {_loc}
-                                    send "{@prefix} &aHo portato &e%{_target}% &ain cima."
-                                    if {@genre_arg} is "%{-server.genre.male}%":
-                                        send "{@prefix} &e%player% &ati ha portato in cima." to {_target}
-                                        stop
-                                    else:
-                                        send "{@prefix} &e%player% &ati ha portata in cima." to {_target}
-                                        stop
-                                else:
-                                    remove 1 from y-coord of {_loc}
-                        else:
-                            send "{@prefix} &cQuesta funzione è disabilitata se %{_target}% è in volo."
-                            stop
-                    else:
-                        if {@genre_p} is "%{-server.genre.male}%":
-                            send "{@prefix} &cNon puoi utilizzare questo comando su te stesso!"
-                            stop
-                        else:
-                            send "{@prefix} &cNon puoi utilizzare questo comando su te stessa!"
-                            stop
-                else:
-                    send "{@prefix} &6%{_target}% &cè offline."
-                    stop
-        else:
-            if {_target} is online:
-                if {_target} is not flying:
-                    set {_loc} to location at {_target}
-                    set y-coord of {_loc} to 320
-                    loop 320 times:
-                        if y-coord of {_loc} is y-coord of location at {_target}:
-                            send "{@prefix} &6%{_target}% &cè già in cima!"
-                            stop
-                        if block at {_loc} is solid:
-                            teleport {_target} to block above {_loc}
-                            if {@genre_arg} is "%{-server.genre.male}%":
-                                send "{@prefix} &aLa &econsole &ati ha portato in cima." to {_target}
-                                stop
-                            else:
-                                send "{@prefix} &aLa &econsole &ati ha portata in cima." to {_target}
-                                stop
-                        else:
-                            remove 1 from y-coord of {_loc}
-                else:
-                    send "{@prefix} &cQuesta funzione è disabilitata se &6%{_target}% &cè in volo."
-                    stop
-            else:
-                send "{@prefix} &6%{_target}% &cè offline."
+        if {_target} is not set:
+            if sender is not a player:
+                send "{@prefix} %tc(sender, "error.player_name_required", "&c")%"
                 stop
+            if player is flying:
+                tpMsg(player, "top.flying_you")
+                stop
+            set {_b} to tpTopBlock(player)
+            if {_b} is not set:
+                tpMsg(player, "top.already_you")
+                stop
+            teleport player to {_b}
+            tpMsgG(player, player, "top.done", "&a")
+            stop
+        if {_target} is not online:
+            tpOffline(sender, {_target})
+            stop
+        if sender is a player:
+            if {_target} is player:
+                tpSelf(player)
+                stop
+        if {_target} is flying:
+            tpMsgV(sender, "top.flying_player", "&c", "player", "&6%{_target}%")
+            stop
+        set {_b} to tpTopBlock({_target})
+        if {_b} is not set:
+            tpMsgV(sender, "top.already_player", "&c", "player", "&6%{_target}%")
+            stop
+        teleport {_target} to {_b}
+        if sender is a player:
+            tpMsgV(sender, "top.done_other", "&a", "player", "&e%{_target}%")
+            tpMsgG({_target}, {_target}, "top.by_player", "&a", "&e%player%")
+        else:
+            set {_con} to "%colored "&e"%%tc({_target}, "label.console")%"
+            send "{@prefix} %tgv({_target}, {_target}, "tp", "top.by_console", "&a", "console", {_con})%" to {_target}
 
-command /tpoffline <target: offline player>:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/tpoffline <&egiocatore&6>&c.
-    description: Teletrasportati all'ultima posizione conosciuta di un giocatore.
+command /tpoffline [<target: offline player>]:
+    usage: {@prefix} &c/tpoffline
+    description: Teleport to a player's last known location.
     permission: et.admin.tpoffline
     aliases: /tpoffl
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {players::*}
     trigger:
-        if {_target} is not player:
-            if {et.last_online_loc.%{_target}%} is set:
-                etTeleport(player, {et.last_online_loc.%{_target}%})
-                if {@genre_p} is "%{-server.genre.male}%":
-                    send "{@prefix} &6Ti ho portato all'ultima posizione conosciuta di &c%{_target}%&6."
-                    stop
-                else:
-                    send "{@prefix} &6Ti ho portata all'ultima posizione conosciuta di &c%{_target}%&6."
-                    stop
-            else:
-                send "{@prefix} &cNon ho trovato l'ultima posizione conosciuta di &6%{_target}%&c!"
-                send "{@prefix} &cProbabilmente non esiste ancora o è online?"
-                stop
-        else:
-            if {@genre_p} is "%{-server.genre.male}%":
-                send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-                stop
-            else:
-                send "{@prefix} &cNon puoi usare questo comando su te stessa!"
-                stop
+        if {_target} is not set:
+            tpUsage(sender, "/tpoffline")
+            stop
+        if {_target} is player:
+            tpSelf(player)
+            stop
+        if {et.last_online_loc.%{_target}%} is not set:
+            tpMsgV(player, "error.no_known_location", "&c", "player", "&6%{_target}%")
+            tpMsg(player, "error.maybe_online")
+            stop
+        etTeleport(player, {et.last_online_loc.%{_target}%})
+        tpMsgG(player, player, "teleport.known_location", "&6", "&c%{_target}%")
 
-command /tpofflinehere <target: offline player>:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/tpofflinehere <&egiocatore&6>&c.
-    description: Sposta l'ultima posizione conosciuta di un giocatore alla tua posizione.
+command /tpofflinehere [<target: offline player>]:
+    usage: {@prefix} &c/tpofflinehere
+    description: Move a player's last known location to you.
     permission: et.admin.tpofflinehere
     aliases: /tpofflhere
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {players::*}
     trigger:
-        if {_target} is not online:
-            set {et.last_online_loc.%{_target}%} to player's location
-            send "{@prefix} &6Hai spostato l'ultima posizione conosciuta di &c%{_target}% &6alla tua posizione."
+        if {_target} is not set:
+            tpUsage(sender, "/tpofflinehere")
             stop
-        else:
-            send "{@prefix} &cNon puoi eseguire questo comando se &6%{_target}% &cè online!"
+        if {_target} is online:
+            tpMsgV(player, "error.target_is_online", "&c", "player", "&6%{_target}%")
             stop
+        set {et.last_online_loc.%{_target}%} to player's location
+        tpMsgV(player, "teleport.offline_moved", "&6", "player", "&c%{_target}%")
 
 command /tphelp:
-    description: Mostra la lista di tutti i comandi disponibili per il teletrasporto.
+    description: List the teleport commands.
     executable by: player and console
     trigger:
-        if sender is player:
-            send ""
-            send "&cLISTA COMANDI PER IL TELETRASPORTO"
-            send "&f- &6/back &f- &7Torna alla tua posizione precedente, se ne hai una."
-            send "&f- &6/tpa <&egiocatore&6>&7: &oChiedi a un giocatore di andare alla sua posizione."
-            send "&f- &6/tpahere <&egiocatore&6>&7: &oChiedi a un giocatore di venire alla tua posizione."
-            send "&f- &6/tpaccept <&egiocatore&6>&7: &oAccetta una richiesta di teletrasporto di un giocatore."
-            send "&f- &6/tpdeny <&egiocatore&6>&7: &oRifiuta una richiesta di teletrasporto di un giocatore."
-            send "&f- &6/tpcancel <&egiocatore&6>&7: &oAnnulla una tua richiesta di teletrasporto."
-            send "&f- &6/tpignore <&egiocatore&6>&7: &oIgnora una richiesta di teletrasporto di un giocatore."
-            send "&f- &6/tpblock <&egiocatore&6>&7: &oImpedisci a un giocatore di inviarti richieste di teletrasporto."
-            send "&f- &6/tpunblock <&egiocatore&6>&7: &oPermetti nuovamente a un giocatore di inviarti richieste di teletrasporto."
-            send "&f- &6/tprandom &7(&6/tpr&7): &oTeletrasportati in una posizione casuale nel mondo."
+        set {_p} to tc_arg(sender, "global", "argument.player")
+        set {_op} to tc_arg(sender, "global", "argument.player", false)
+        send ""
+        send "&c%tr(sender, "tp", "help.title")%"
+        if sender is a player:
+            tpHelp(sender, "/back", "back")
+            loop "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "tpignore", "tpblock" and "tpunblock":
+                tpHelp(sender, "/%loop-value% %{_p}%", loop-value)
+            tpHelp(sender, "/tprandom (/tpr)", "tprandom")
             if player has permission "et.admin.tphelp":
-                send "&f- &6/tpinfo [&egiocatore&6]&7: &oVisualizza le informazioni di teletrasporto (tue o di un giocatore)."
-                send "&f- &6/tphere <&egiocatore&6>&7: &oTeletrasporta istantaneamente un giocatore alla tua posizione."
-                send "&f- &6/top [&egiocatore&6]&7: &oTeletrasporta te o un giocatore al blocco in cima alla sua posizione."
-                send "&f- &6/tpoffline <&egiocatore&6>&7: &oTeletrasportati all'ultima posizione conosciuta di un giocatore (solo offline)."
-                send "&f- &6/tpofflinehere <&egiocatore&6>&7: &oSposta l'ultima posizione conosciuta di un giocatore alla tua posizione."
+                tpHelp(sender, "/tpinfo %{_op}%", "tpinfo_admin")
+                tpHelp(sender, "/tphere %{_p}%", "tphere")
+                tpHelp(sender, "/top %{_op}%", "top_admin")
+                tpHelp(sender, "/tpoffline %{_p}%", "tpoffline")
+                tpHelp(sender, "/tpofflinehere %{_p}%", "tpofflinehere")
             else:
-                send "&f- &6/tpinfo&7: &oVisualizza le tue informazioni di teletrasporto."
-            send "&f- &6/tphelp&7: &oMostra questa lista."
-            send ""
-            stop
+                tpHelp(sender, "/tpinfo", "tpinfo")
         else:
-            send ""
-            send "&cLISTA COMANDI PER IL TELETRASPORTO"
-            send "&f- &6/top <&egiocatore&6>&7: &oTeletrasporta un giocatore al blocco in cima alla sua posizione."
-            send "&f- &6/tptoggle <&egiocatore&6>&7: &oAttiva o disattiva la ricezione di richieste di teletrasporto di un giocatore."
-            send "&f- &6/tpinfo <&egiocatore&6>&7: &oVisualizza le informazioni di teletrasporto di un giocatore."
-            send "&f- &6/tphelp&7: &oMostra questa lista."
-            send ""
-            stop
+            tpHelp(sender, "/top %{_p}%", "console_top")
+            tpHelp(sender, "/tptoggle %{_p}%", "console_tptoggle")
+            tpHelp(sender, "/tpinfo %{_p}%", "console_tpinfo")
+        tpHelp(sender, "/tphelp", "tphelp")
+        send ""
 
-# ZONA DEBUG
+# ---------------------- ZONA DEBUG ----------------------
+
 command /resetalltpsettings [<target: offline player>]:
     permission: debug.commands
     suggestions:
         set the suggestions for the offline player argument to {players::*}
     trigger:
+        set {_t} to {_target}
         if {_target} is not set:
-            delete {-et.tp_requests_list::%player%::*}
-            delete {-et.tphere_requests_list::%player%::*}
-            set {@can_receive_others_tp_requests} to true
-            set {@can_receive_others_tp_requests_marker} to "{@yes}"
-            set {-et.tp_requests_totalcount::%player%} to 0
-            set {-et.tp_requests_count::%player%} to 0
-            set {-et.tphere_requests_count::%player%} to 0
-            send "&e&l[Debug] &fTutti i tuoi dati di teletrasporto sono stati eliminati."
-            stop
+            set {_t} to player
+            if {@can_receive_others_tp_requests} is not true:
+                {@can_receive_others_tp_requests_toggle_silent}
         else:
-            delete {-et.tp_requests_list::%{_target}%::*}
-            delete {-et.tphere_requests_list::%{_target}%::*}
-            set {@can_receive_others_tp_requests_arg} to true
-            set {@can_receive_others_tp_requests_marker_arg} to "{@yes}"
-            set {-et.tp_requests_totalcount::%{_target}%} to 0
-            set {-et.tp_requests_count::%{_target}%} to 0
-            set {-et.tphere_requests_count::%{_target}%} to 0
-            send "&e&l[Debug] &fTutti i dati di teletrasporto di %{_target}% sono stati eliminati."
-            stop
+            if {@can_receive_others_tp_requests_arg} is not true:
+                {@can_receive_others_tp_requests_toggle_arg}
+        delete {-et.tp_requests_list::%{_t}%::*}
+        delete {-et.tphere_requests_list::%{_t}%::*}
+        set {-et.tp_requests_totalcount::%{_t}%} to 0
+        set {-et.tp_requests_count::%{_t}%} to 0
+        set {-et.tphere_requests_count::%{_t}%} to 0
+        if {_target} is not set:
+            send "%{-server.prefix::debug}% %tr(sender, "tp", "debug.own_deleted", "&f")%"
+        else:
+            set {_v} to "%{_target}%"
+            send "%{-server.prefix::debug}% %trv(sender, "tp", "debug.player_deleted", "&f", "player", {_v})%"

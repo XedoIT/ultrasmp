@@ -227,7 +227,7 @@ on quit:
 
 function openLogMessagesGui_1(p: player):
     set {_gui} to a new chest inventory with 6 rows named "Messaggi in/out (1/1)"
-    if {@gui_background} is true:
+    if sGet({_p}, "customization.gui_background") is true:
         set slot 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 51 and 52 of {_gui} to black stained glass pane named "&r"
         set slot 37, 38, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named "&r"
     if {@genre_p} is "%{-server.genre.male}%":

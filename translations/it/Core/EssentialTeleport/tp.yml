@@ -1,0 +1,153 @@
+error:
+  no_back_location: "Non ho trovato una posizione in cui teletrasportarti!"
+  blocked_you: "{player} ha bloccato le tue richieste di teletrasporto."
+  cannot_receive: "{player} non può ricevere richieste di teletrasporto."
+  recently_asked_to_come: "Di recente hai chiesto a {player} di venire da te."
+  # male/female = gender of {player}
+  recently_asked_to_go:
+    male: "Di recente hai chiesto a {player} di andare da lui."
+    female: "Di recente hai chiesto a {player} di andare da lei."
+  wait_before_new_request: "Attendi prima di inviare un'altra richiesta di teletrasporto!"
+  already_sent: "Hai già inviato una richiesta di teletrasporto a {player}!"
+  no_request_from: "{player} non ti ha inviato richieste di teletrasporto di recente."
+  no_request_to: "Non hai inviato richieste di teletrasporto a {player} di recente."
+  already_blocked: "Hai già bloccato le richieste di teletrasporto di {player}!"
+  not_blocked: "Non hai bloccato le richieste di teletrasporto di {player}!"
+  no_last_location: "Non ho trovato l'ultima posizione di {player}!"
+  no_known_location: "Non ho trovato l'ultima posizione conosciuta di {player}!"
+  maybe_online: "Probabilmente non esiste ancora o è online?"
+  target_is_online: "Non puoi eseguire questo comando se {player} è online!"
+  self_teleport:
+    male: "Non puoi teletrasportarti da te stesso!"
+    female: "Non puoi teletrasportarti da te stessa!"
+
+back:
+  done:
+    male: "Ti ho portato alla tua ultima posizione."
+    female: "Ti ho portata alla tua ultima posizione."
+
+request:
+  sent: "Hai inviato una richiesta di teletrasporto a {player}."
+  sent_here: "Hai chiesto a {player} di venire da te."
+  # Said about the other player
+  they_have_time: "Ha {time} per accettare."
+  you_have_time: "Hai {time} per accettare."
+  to_cancel: "Per annullare questa richiesta:"
+  wants_to_come: "{player} vorrebbe venire da te."
+  # male/female = gender of {player}
+  wants_you_there:
+    male: "{player} vorrebbe che tu vada da lui."
+    female: "{player} vorrebbe che tu vada da lei."
+  expired_sender: "{player} non ha accettato la tua richiesta di teletrasporto entro il tempo limite."
+  expired_target: "La tua richiesta di teletrasporto da parte di {player} è scaduta."
+
+button:
+  cancel: "ANNULLA"
+  accept: "ACCETTA"
+  deny: "RIFIUTA"
+  block: "BLOCCA"
+  ignore: "IGNORA"
+  message: "MESSAGGIO"
+
+hover:
+  accept: "Clicca per accettare la richiesta di {player}"
+  deny: "Clicca per rifiutare la richiesta di {player}"
+  block: "Clicca per bloccare {player}"
+  ignore: "Clicca per ignorare questa richiesta"
+  message: "Clicca per scrivere a {player}"
+  teleport: "Clicca qui per teletrasportarti"
+
+message:
+  you_accepted: "Hai accettato la richiesta di {player}."
+  accepted: "{player} ha accettato la tua richiesta di teletrasporto."
+  you_denied: "Hai rifiutato la richiesta di {player}."
+  denied: "{player} ha rifiutato la tua richiesta di teletrasporto."
+  you_cancelled: "Hai annullato la richiesta di teletrasporto per {player}."
+  cancelled: "{player} ha annullato la richiesta di teletrasporto che ti aveva inviato."
+  ignored: "Hai ignorato la richiesta di teletrasporto di {player}."
+  blocked: "Da adesso {player} non potrà più inviarti richieste di teletrasporto."
+  unblocked: "Da adesso {player} potrà inviarti richieste di teletrasporto."
+
+toggle:
+  console_enabled: "Hai attivato la ricezione di richieste di teletrasporto per {player}."
+  console_disabled: "Hai disattivato la ricezione di richieste di teletrasporto per {player}."
+  enabled: "Da adesso gli altri giocatori potranno inviarti richieste di teletrasporto."
+  disabled: "Da adesso gli altri giocatori non potranno più inviarti richieste di teletrasporto."
+
+info:
+  title: "INFO TP"
+  requests: "Richieste di teletrasporto"
+  active_requests: "Richieste attive ({command})"
+  last_location: "Ultima posizione"
+
+teleport:
+  last_location:
+    male: "Ti ho portato all'ultima posizione di {player}."
+    female: "Ti ho portata all'ultima posizione di {player}."
+  known_location:
+    male: "Ti ho portato all'ultima posizione conosciuta di {player}."
+    female: "Ti ho portata all'ultima posizione conosciuta di {player}."
+  brought_to_you: "Hai portato {player} da te."
+  # First level = gender of the reader, second level = gender of {player}
+  brought_by:
+    male:
+      male: "{player} ti ha portato da lui."
+      female: "{player} ti ha portato da lei."
+    female:
+      male: "{player} ti ha portata da lui."
+      female: "{player} ti ha portata da lei."
+  offline_moved: "Hai spostato l'ultima posizione conosciuta di {player} alla tua posizione."
+
+random:
+  already_searching: "Sto già cercando un posto per te, attendi un attimo!"
+  wrong_world: "Non puoi usare questo comando in questo mondo!"
+  cooldown: "Devi attendere ancora {time} prima di usare di nuovo {command}."
+  searching: "Sto cercando un posto sicuro..."
+  done:
+    male: "Ti ho portato in un posto casuale {coordinates}."
+    female: "Ti ho portata in un posto casuale {coordinates}."
+  failed: "Non ho trovato un posto sicuro, riprova!"
+
+top:
+  already_you: "Sei già in cima!"
+  already_player: "{player} è già in cima!"
+  done:
+    male: "Ti ho portato in cima."
+    female: "Ti ho portata in cima."
+  done_other: "Ho portato {player} in cima."
+  by_player:
+    male: "{player} ti ha portato in cima."
+    female: "{player} ti ha portata in cima."
+  # {console} = global label.console
+  by_console:
+    male: "La {console} ti ha portato in cima."
+    female: "La {console} ti ha portata in cima."
+  flying_you: "Questa funzione è disabilitata se sei in volo."
+  flying_player: "Questa funzione è disabilitata se {player} è in volo."
+
+help:
+  title: "LISTA COMANDI PER IL TELETRASPORTO"
+  back: "Torna alla tua posizione precedente, se ne hai una."
+  tpa: "Chiedi a un giocatore di andare alla sua posizione."
+  tpahere: "Chiedi a un giocatore di venire alla tua posizione."
+  tpaccept: "Accetta una richiesta di teletrasporto di un giocatore."
+  tpdeny: "Rifiuta una richiesta di teletrasporto di un giocatore."
+  tpcancel: "Annulla una tua richiesta di teletrasporto."
+  tpignore: "Ignora una richiesta di teletrasporto di un giocatore."
+  tpblock: "Impedisci a un giocatore di inviarti richieste di teletrasporto."
+  tpunblock: "Permetti nuovamente a un giocatore di inviarti richieste di teletrasporto."
+  tprandom: "Teletrasportati in una posizione casuale nel mondo."
+  tpinfo_admin: "Visualizza le informazioni di teletrasporto (tue o di un giocatore)."
+  tpinfo: "Visualizza le tue informazioni di teletrasporto."
+  tphere: "Teletrasporta istantaneamente un giocatore alla tua posizione."
+  top_admin: "Teletrasporta te o un giocatore al blocco in cima alla sua posizione."
+  tpoffline: "Teletrasportati all'ultima posizione conosciuta di un giocatore (solo offline)."
+  tpofflinehere: "Sposta l'ultima posizione conosciuta di un giocatore alla tua posizione."
+  tphelp: "Mostra questa lista."
+  console_top: "Teletrasporta un giocatore al blocco in cima alla sua posizione."
+  console_tptoggle: "Attiva o disattiva la ricezione di richieste di teletrasporto di un giocatore."
+  console_tpinfo: "Visualizza le informazioni di teletrasporto di un giocatore."
+
+debug:
+  own_deleted: "Tutti i tuoi dati di teletrasporto sono stati eliminati."
+  player_deleted: "Tutti i dati di teletrasporto di {player} sono stati eliminati."

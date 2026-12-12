@@ -75,7 +75,7 @@ on item spawn:
 on death of player:
     set {_loc} to victim's location
     wait 1 tick
-    loop entities in radius 5 around {_loc}:
+    loop entities in radius 10 around {_loc}:
         if loop-entity is a dropped item:
             if loop-entity.getTicksLived() <= 5:
                 glowApplica(loop-entity)

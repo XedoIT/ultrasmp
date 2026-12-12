@@ -1,0 +1,498 @@
+import:
+    java.io.File
+    java.lang.String
+    java.lang.reflect.Array
+    java.net.URL
+    java.util.Base64
+    java.util.UUID
+    org.bukkit.Bukkit
+    org.bukkit.Material
+    org.bukkit.inventory.ItemStack
+    org.bukkit.configuration.file.YamlConfiguration
+
+options:
+    base_path: plugins/Skript/translations
+    default_locale: it
+    prefix: &6[&aLANG&6]
+
+on load:
+    # Campo "Value" della testa da minecraft-heads.com (una per lingua, chiave = nome della cartella)
+    set {-tr.flag::it} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODVjZTg5MjIzZmE0MmZlMDZhZDY1ZDhkNDRjYTQxMmFlODk5YzgzMTMwOWQ2ODkyNGRmZTBkMTQyZmRiZWVhNCJ9fX0="
+    set {-tr.flag::en} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGNhYzk3NzRkYTEyMTcyNDg1MzJjZTE0N2Y3ODMxZjY3YTEyZmRjY2ExY2YwY2I0YjM4NDhkZTZiYzk0YjQifX19"
+    set {-tr.flag::pl} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTIxYjJhZjhkMjMyMjI4MmZjZTRhMWFhNGYyNTdhNTJiNjhlMjdlYjMzNGY0YTE4MWZkOTc2YmFlNmQ4ZWIifX19"
+    set {-tr.flag::ro} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGNlYjE3MDhkNTQwNGVmMzI2MTAzZTdiNjA1NTljOTE3OGYzZGNlNzI5MDA3YWM5YTBiNDk4YmRlYmU0NjEwNyJ9fX0="
+    tr_load()
+    # Rilegge lingua e rilevamento automatico dei giocatori già online (utile dopo /sk reload)
+    loop all players:
+        tr_pload(loop-player)
+
+on join:
+    # Il client invia la sua lingua poco dopo l'ingresso
+    wait 1 second
+    if player is online:
+        tr_refresh_auto(player)
+
+on quit:
+    delete {-tr.p::%player%::*}
+
+# ============================================================
+# GESTIONE CARTELLE E FILE
+# ============================================================
+
+# Crea una cartella (o sottocartella) dentro la cartella di una lingua. Es: tr_mkdir("en", "gui/shop")
+function tr_mkdir(loc: string, sub: string = "") :: boolean:
+    set {_f} to new File("{@base_path}/%{_loc}%/%{_sub}%")
+    return {_f}.mkdirs()
+
+# Crea un file vuoto (e le cartelle mancanti). Es: tr_mkfile("en", "gui/shop.yml"). Non sovrascrive.
+function tr_mkfile(loc: string, rel: string) :: boolean:
+    set {_f} to new File("{@base_path}/%{_loc}%/%{_rel}%")
+    {_f}.getParentFile().mkdirs()
+    if {_f}.exists() is true:
+        return false
+    return {_f}.createNewFile()
+
+# ============================================================
+# CARICAMENTO FILE
+# ============================================================
+
+# Ricarica tutte le lingue: ogni cartella dentro translations/ è una lingua. Restituisce il numero di file caricati.
+function tr_load() :: number:
+    delete {-tr::cfg::*}
+    delete {-tr::locales::*}
+    delete {-tr::cache::*}
+    set {-tr.count} to 0
+    set {_base} to new File("{@base_path}")
+    {_base}.mkdirs()
+    set {_files} to {_base}.listFiles()
+    if {_files} is not set:
+        return 0
+    set {_len} to Array.getLength({_files})
+    set {_i} to 0
+    while {_i} < {_len}:
+        set {_entry} to Array.get({_files}, {_i})
+        if {_entry}.isDirectory() is true:
+            set {_loc} to {_entry}.getName() in lowercase
+            add {_loc} to {-tr::locales::*}
+            tr_scan({_loc}, {_entry})
+        add 1 to {_i}
+    return {-tr.count}
+
+# Legge tutti i .yml di una cartella e, ricorsivamente, di tutte le sottocartelle.
+# La chiave è solo il nome del file (senza estensione), a prescindere dalla cartella.
+function tr_scan(loc: string, dir: object):
+    set {_files} to {_dir}.listFiles()
+    if {_files} is not set:
+        stop
+    set {_len} to Array.getLength({_files})
+    set {_i} to 0
+    while {_i} < {_len}:
+        set {_f} to Array.get({_files}, {_i})
+        set {_name} to {_f}.getName()
+        if {_f}.isDirectory() is true:
+            tr_scan({_loc}, {_f})
+        else if {_name} ends with ".yml":
+            set {_key} to {_name}.substring(0, {_name}.length() - 4)
+            set {_key} to {_key} in lowercase
+            # Più file con lo stesso nome in cartelle diverse vengono uniti
+            add YamlConfiguration.loadConfiguration({_f}) to {-tr::cfg::%{_loc}%::%{_key}%::*}
+            add 1 to {-tr.count}
+        add 1 to {_i}
+
+# ============================================================
+# DATI DEL GIOCATORE (salvati nel suo file Impostazioni, vedi Main.sk)
+#   language: Italiano
+#   auto-detect_language: true
+# ============================================================
+
+# Converte il nome di una lingua (es. "Italiano") nella sua cartella (es. "it").
+# Accetta anche direttamente il codice. Se non la trova usa la lingua di default.
+function tr_code(n: string) :: string:
+    set {_n} to {_n} in lowercase
+    # Le lingue non sono ancora state caricate: tengo il valore così com'è (verrà risolto dopo)
+    if {-tr::locales::*} is not set:
+        return {_n}
+    loop {-tr::locales::*}:
+        if loop-value is {_n}:
+            return loop-value
+        if tr_locale_name(loop-value) is {_n}:
+            return loop-value
+    return "{@default_locale}"
+
+# Legge dal file del giocatore e riempie la cache. Restituisce true se mancava qualche chiave
+# (giocatore nuovo o file vecchio): in quel caso va salvato il file
+function tr_pload(p: offlineplayer) :: boolean:
+    set {_c} to YamlConfiguration.loadConfiguration(sFile({_p}))
+    set {_miss} to false
+    if {_c}.contains("auto-detect_language") is true:
+        set {-tr.p::%{_p}%::auto} to {_c}.getBoolean("auto-detect_language")
+    else:
+        set {-tr.p::%{_p}%::auto} to true
+        set {_miss} to true
+    if {_c}.contains("language") is true:
+        set {-tr.p::%{_p}%::lang} to tr_code({_c}.getString("language"))
+    else:
+        set {-tr.p::%{_p}%::lang} to "{@default_locale}"
+        set {_miss} to true
+    return {_miss}
+
+# Rilevamento automatico attivo? (cache -> file -> default). Funziona anche per i giocatori offline
+function tr_auto(p: offlineplayer) :: boolean:
+    if {-tr.p::%{_p}%::auto} is set:
+        return {-tr.p::%{_p}%::auto}
+    set {_f} to sFile({_p})
+    if {_f}.exists() is true:
+        set {_c} to YamlConfiguration.loadConfiguration({_f})
+        if {_c}.contains("auto-detect_language") is true:
+            return {_c}.getBoolean("auto-detect_language")
+    return true
+
+# Lingua salvata (cartella) del giocatore (cache -> file -> default)
+function tr_pcode(p: offlineplayer) :: string:
+    if {-tr.p::%{_p}%::lang} is set:
+        return {-tr.p::%{_p}%::lang}
+    set {_f} to sFile({_p})
+    if {_f}.exists() is true:
+        set {_c} to YamlConfiguration.loadConfiguration({_f})
+        if {_c}.contains("language") is true:
+            return tr_code({_c}.getString("language"))
+    return "{@default_locale}"
+
+# Nome della lingua da scrivere nel file (es. "Italiano"). Usata da sSave in Main.sk
+function tr_stored_name(p: offlineplayer) :: string:
+    set {_code} to tr_pcode({_p})
+    if {-tr::locales::*} is not set:
+        return {_code}
+    if {-tr::locales::*} does not contain {_code}:
+        set {_code} to "{@default_locale}"
+    return tr_locale_name({_code})
+
+# Se il rilevamento automatico è attivo, aggiorna la lingua salvata con quella del client
+function tr_refresh_auto(p: player):
+    if tr_auto({_p}) is not true:
+        stop
+    set {_d} to tr_match(tr_client_locale({_p}))
+    if {-tr.p::%{_p}%::lang} is not {_d}:
+        set {-tr.p::%{_p}%::lang} to {_d}
+        sSave({_p})
+
+function tr_set_lang(p: player, code: string):
+    set {-tr.p::%{_p}%::lang} to {_code}
+    set {-tr.p::%{_p}%::auto} to false
+    sSave({_p})
+
+function tr_set_auto(p: player, v: boolean):
+    set {-tr.p::%{_p}%::auto} to {_v}
+    if {_v} is true:
+        set {-tr.p::%{_p}%::lang} to tr_match(tr_client_locale({_p}))
+    sSave({_p})
+
+# ============================================================
+# LINGUA DEL GIOCATORE
+# ============================================================
+
+function tr_client_locale(p: player) :: string:
+    set {_l} to {_p}.getLocale()
+    if {_l} is not set:
+        return ""
+    return "%{_l}%"
+
+# Converte la lingua del client (es. "it_it", "pt_br") nella cartella disponibile più adatta (es. "it")
+function tr_match(raw: string) :: string:
+    set {_r} to {_raw} in lowercase
+    replace all "_" with "-" in {_r}
+    if {-tr::locales::*} contains {_r}:
+        return {_r}
+    set {_x::*} to {_r} split at "-"
+    if {-tr::locales::*} contains {_x::1}:
+        return {_x::1}
+    return "{@default_locale}"
+
+function tr_lang(p: object) :: string:
+    # Accetta anche una lingua già calcolata (es. "it")
+    if {_p} is a text:
+        if {-tr::locales::*} contains {_p}:
+            return {_p}
+    # La console (o chi non è online) usa la lingua di default
+    if {_p} is not a player:
+        set {_pl} to "%{_p}%" parsed as player
+        if {_pl} is not set:
+            return "{@default_locale}"
+        set {_p} to {_pl}
+    if tr_auto({_p}) is true:
+        return tr_match(tr_client_locale({_p}))
+    set {_st} to tr_pcode({_p})
+    if {-tr::locales::*} contains {_st}:
+        return {_st}
+    return "{@default_locale}"
+
+# ============================================================
+# RECUPERO STRINGHE
+# ============================================================
+
+# Cerca la chiave in tutti i file con quel nome per quella lingua ("" se non trovata)
+function tr_find(loc: string, f: string, k: string) :: string:
+    loop {-tr::cfg::%{_loc}%::%{_f}%::*}:
+        set {_c} to loop-value
+        set {_v} to {_c}.getString({_k})
+        if {_v} is set:
+            if "%{_v}%" is not "":
+                return "%{_v}%"
+    return ""
+
+# Lingua del giocatore -> lingua di default -> "file.chiave"
+function tr_raw(loc: string, f: string, k: string) :: string:
+    set {_f} to {_f} in lowercase
+    if {-tr::cache::%{_loc}%::%{_f}%::%{_k}%} is set:
+        return {-tr::cache::%{_loc}%::%{_f}%::%{_k}%}
+    set {_s} to tr_find({_loc}, {_f}, {_k})
+    if {_s} is "":
+        set {_s} to tr_find("{@default_locale}", {_f}, {_k})
+    if {_s} is "":
+        set {_s} to "%{_f}%.%{_k}%"
+    set {-tr::cache::%{_loc}%::%{_f}%::%{_k}%} to {_s}
+    return {_s}
+
+# Stringa semplice. "base" = codice colore da applicare a tutta la stringa. {server} viene sostituito in automatico
+function tr(p: object, f: string, k: string, base: string = "") :: string:
+    set {_s} to tr_raw(tr_lang({_p}), {_f}, {_k})
+    replace all "{server}" with "%{-server.name}%%{_base}%" in {_s}
+    return colored "%{_base}%%{_s}%"
+
+# Stringa con segnaposto: names = nomi (senza graffe), vals = valori nello stesso ordine
+function trv(p: object, f: string, k: string, base: string, names: strings, vals: objects) :: string:
+    set {_s} to tr_raw(tr_lang({_p}), {_f}, {_k})
+    loop {_names::*}:
+        replace all "{%loop-value%}" with "%{_vals::%loop-index%}%%{_base}%" in {_s}
+    replace all "{server}" with "%{-server.name}%%{_base}%" in {_s}
+    return colored "%{_base}%%{_s}%"
+
+# Aggiunge uno spazio iniziale per ogni livello di rientro (0 = nessuno)
+function tr_indent(s: text, i: number = 0) :: text:
+    set {_r} to {_s}
+    loop {_i} times:
+        set {_r} to " %{_r}%"
+    return {_r}
+
+# Stringhe comuni (file global.yml). Stessa logica di tr/trv, ma il file è sempre "global"
+function tc(p: object, k: string, base: string = "") :: string:
+    return tr({_p}, "global", {_k}, {_base})
+
+function tcv(p: object, k: string, base: string, names: strings, vals: objects) :: string:
+    return trv({_p}, "global", {_k}, {_base}, {_names::*}, {_vals::*})
+
+function tc_raw(p: object, k: string) :: string:
+    return tr_raw(tr_lang({_p}), "global", {_k})
+
+# "Profilo SMP" con SMP in grassetto. pre = colore prima di SMP, post = colore da ripristinare dopo (default = pre)
+function tc_smp(p: object, pre: string = "&7", post: string = "") :: string:
+    set {_t} to tc_raw({_p}, "common.smp_profile")
+    if {_post} is "":
+        set {_post} to {_pre}
+    replace all "SMP" with "%{_pre}%&lSMP&r%{_post}%" in {_t}
+    return {_t}
+
+function tr_locale_name(loc: string) :: string:
+    return tr_raw({_loc}, "translations", "language.name")
+
+# ============================================================
+# FUNZIONI DI SUPPORTO PER GLI SCRIPT
+# ============================================================
+
+# Genere grammaticale di un giocatore: "male" o "female"
+function tc_gender(p: offlineplayer) :: string:
+    if {genre.%{_p}%} is "%{-server.genre.female}%":
+        return "female"
+    return "male"
+
+# Stringa che cambia in base al genere di "who"
+function tg(p: object, who: offlineplayer, f: string, k: string, base: string = "") :: string:
+    return tr({_p}, {_f}, "%{_k}%.%tc_gender({_who})%", {_base})
+
+function tgv(p: object, who: offlineplayer, f: string, k: string, base: string, names: strings, vals: objects) :: string:
+    return trv({_p}, {_f}, "%{_k}%.%tc_gender({_who})%", {_base}, {_names::*}, {_vals::*})
+
+# Singolare (.one) se n è 1, altrimenti plurale (.many)
+function tc_pkey(p: object, k: string, n: number) :: string:
+    if {_n} is 1:
+        return "%{_k}%.one"
+    return "%{_k}%.many"
+
+# unit: second, minute, hour, day, month, year
+function tc_time(p: object, unit: string, n: number) :: string:
+    set {_k} to tc_pkey({_p}, "time.%{_unit}%", {_n})
+    return tcv({_p}, {_k}, "", "count", "%{_n}%")
+
+# "Etichetta: valore"
+function tc_field(p: object, label: string, value: string, base: string = "&f") :: string:
+    set {_l} to tc({_p}, {_label})
+    return tcv({_p}, "format.label_value", {_base}, ("label", "value"), ({_l}, {_value}))
+
+# Suggerimento "↪ ..." delle GUI. side = "left", "right" o "" se non serve
+function tc_hint(p: object, f: string, k: string, side: string = "") :: string:
+    if {_side} is "":
+        set {_t} to tr({_p}, {_f}, {_k}, "&e")
+    else:
+        set {_c} to tc({_p}, "gui.%{_side}%", "&6")
+        set {_t} to trv({_p}, {_f}, {_k}, "&e", "click", {_c})
+    return "%colored "&e&l↪ "%%{_t}%"
+
+# Argomento di un comando: <nome> se obbligatorio, [nome] se facoltativo
+function tc_arg(p: object, f: string, k: string, required: boolean = true) :: string:
+    set {_n} to tr({_p}, {_f}, {_k})
+    if {_required} is true:
+        return "%colored "&6<&e"%%{_n}%%colored "&6>"%"
+    return "%colored "&6[&e"%%{_n}%%colored "&6]"%"
+
+# Messaggio "comando incompleto" + sintassi corretta
+function tc_usage(s: commandsender, prefix: string, error: string, syntax: string):
+    send "%{_prefix}% %tc({_s}, {_error}, "&c")%" to {_s}
+    set {_c} to "%colored "&6"%%{_syntax}%"
+    send "%{_prefix}% %tcv({_s}, "command.use_sentence", "&c", "command", {_c})%" to {_s}
+    
+# ============================================================
+# COMANDI
+# ============================================================
+
+command /trreload:
+    description: Ricarica i file di traduzione.
+    permission: translations.reload
+    trigger:
+        set {_files} to tr_load()
+        # Ri-risolve la lingua salvata dei giocatori online (un nome potrebbe essere cambiato)
+        loop all players:
+            tr_pload(loop-player)
+        set {_n} to size of {-tr::locales::*}
+        set {_m} to trv(sender, "translations", "message.reload_done", "&a", ("locales", "files"), ({_n}, {_files}))
+        send "{@prefix} %{_m}%"
+
+# Scorciatoia: apre le impostazioni rapide, dove c'è il pulsante della lingua
+command /language:
+    description: Scegli la tua lingua.
+    aliases: /lang
+    executable by: players
+    trigger:
+        openQuickSettingsGui(player)
+
+# ============================================================
+# PULSANTE LINGUA (da inserire nello slot 50 delle GUI Impostazioni)
+# ============================================================
+
+# Testa con la texture della bandiera (decodifica il Value base64 e ne ricava l'URL)
+function tr_flag(loc: string) :: itemtype:
+    if {-tr.head::%{_loc}%} is set:
+        return {-tr.head::%{_loc}%}
+    set {_tex} to {-tr.flag::%{_loc}%}
+    if {_tex} is not set:
+        return player head
+    set {_json} to new String(Base64.getDecoder().decode({_tex}))
+    set {_x::*} to {_json} split at "http://textures.minecraft.net/texture/"
+    set {_h::*} to {_x::2} split at """"
+    set {_profile} to Bukkit.createProfile(UUID.nameUUIDFromBytes({_loc}.getBytes()))
+    set {_tx} to {_profile}.getTextures()
+    {_tx}.setSkin(new URL("http://textures.minecraft.net/texture/%{_h::1}%"))
+    {_profile}.setTextures({_tx})
+    set {_stack} to new ItemStack(Material.PLAYER_HEAD)
+    set {_meta} to {_stack}.getItemMeta()
+    {_meta}.setPlayerProfile({_profile})
+    {_stack}.setItemMeta({_meta})
+    set {-tr.head::%{_loc}%} to {_stack}
+    return {_stack}
+
+# Il pulsante: testa con la bandiera della lingua attuale + elenco delle lingue nella lore
+function tr_lang_button(p: player) :: itemtype:
+    set {_cur} to tr_lang({_p})
+    set {_item} to tr_flag({_cur})
+    set name of {_item} to tr({_p}, "translations", "button.language.name", "&a")
+    add tr({_p}, "translations", "button.language.description.line_1", "&7") to {_l::*}
+    add tr({_p}, "translations", "button.language.description.line_2", "&7") to {_l::*}
+    add "" to {_l::*}
+    loop sorted {-tr::locales::*}:
+        set {_n} to tr_locale_name(loop-value)
+        if loop-value is {_cur}:
+            add colored "&6&l→ &a%{_n}%" to {_l::*}
+        else:
+            add colored " &7%{_n}%" to {_l::*}
+    add "" to {_l::*}
+    if tr_auto({_p}) is true:
+        set {_status} to tr({_p}, "translations", "button.language.auto_detection_enabled", "&a")
+    else:
+        set {_status} to tr({_p}, "translations", "button.language.auto_detection_disabled", "&c")
+    add trv({_p}, "translations", "button.language.auto_detection_status", "&7", "status", {_status}) to {_l::*}
+    add "" to {_l::*}
+    set {_left} to tc({_p}, "gui.left", "&6")
+    set {_right} to tc({_p}, "gui.right", "&6")
+    add trv({_p}, "translations", "button.language.hint.next_language", "&e", "click", {_left}) to {_l::*}
+    add trv({_p}, "translations", "button.language.hint.previous_language", "&e", "click", {_right}) to {_l::*}
+    add trv({_p}, "translations", "button.language.hint.toggle_auto_detection", "&e", ("shift", "click"), ("Shift +", {_left})) to {_l::*}
+    set lore of {_item} to {_l::*}
+    return {_item}
+
+# action: "next" | "previous" | "auto"
+function tr_lang_action(p: player, action: string):
+    set {_locs::*} to sorted {-tr::locales::*}
+    set {_n} to size of {_locs::*}
+    set {_cur} to tr_lang({_p})
+    if {_action} is "auto":
+        if tr_auto({_p}) is true:
+            # Disattivando, resta la lingua che stava usando
+            tr_set_auto({_p}, false)
+            tr_set_lang({_p}, {_cur})
+            set {_m} to tr({_p}, "translations", "message.auto_disabled", "&c")
+        else:
+            tr_set_auto({_p}, true)
+            set {_m} to tr({_p}, "translations", "message.auto_enabled", "&a")
+    else:
+        set {_i} to 1
+        loop {_locs::*}:
+            if loop-value is {_cur}:
+                set {_i} to loop-index parsed as number
+                stop loop
+        if {_action} is "next":
+            add 1 to {_i}
+            if {_i} > {_n}:
+                set {_i} to 1
+        else:
+            remove 1 from {_i}
+            if {_i} < 1:
+                set {_i} to {_n}
+        set {_new} to {_locs::%{_i}%}
+        tr_set_lang({_p}, {_new})
+        set {_name} to "&a%tr_locale_name({_new})%"
+        set {_m} to trv({_p}, "translations", "message.language_changed", "&7", "language", {_name})
+    send "{@prefix} %{_m}%" to {_p}
+
+# ============================================================
+# INVIO MESSAGGI E CHAT INTERATTIVA
+# ============================================================
+
+# Messaggio con prefisso, tradotto per chi lo riceve
+function tr_send(s: commandsender, prefix: string, f: string, k: string, base: string = ""):
+    send "%{_prefix}% %tr({_s}, {_f}, {_k}, {_base})%" to {_s}
+
+function tr_sendv(s: commandsender, prefix: string, f: string, k: string, base: string, names: strings, vals: objects):
+    send "%{_prefix}% %trv({_s}, {_f}, {_k}, {_base}, {_names::*}, {_vals::*})%" to {_s}
+
+# Come broadcast, ma ognuno lo riceve nella propria lingua
+function tr_broadcast(prefix: string, f: string, k: string, base: string, names: strings, vals: objects):
+    loop all players:
+        tr_sendv(loop-player, {_prefix}, {_f}, {_k}, {_base}, {_names::*}, {_vals::*})
+    tr_sendv(console, {_prefix}, {_f}, {_k}, {_base}, {_names::*}, {_vals::*})
+
+# Pulsante cliccabile da usare con "send formatted"
+function tr_button(label: string, cmd: string, hover: string = "") :: string:
+    set {_b} to "<click:run_command:%{_cmd}%>%{_label}%</click>"
+    if {_hover} is not "":
+        set {_h} to {_hover}
+        replace all "'" with "\'" in {_h}
+        set {_b} to "<hover:show_text:'%{_h}%'>%{_b}%</hover>"
+    return "%{_b}%<reset>"
+
+# Riga delle liste comandi. arg = chiave in global.yml dell'argomento ("" se non c'è)
+function tr_help_line(s: commandsender, color: string, cmd: string, f: string, k: string, arg: string = ""):
+    set {_c} to "%{_color}%/%{_cmd}%"
+    if {_arg} is not "":
+        set {_c} to "%{_c}% <&e%tc({_s}, {_arg})%%{_color}%>"
+    set {_d} to tr({_s}, {_f}, {_k}, "&o")
+    set {_start} to colored "&f- %{_c}%&7: "
+    send "%{_start}%%{_d}%" to {_s}

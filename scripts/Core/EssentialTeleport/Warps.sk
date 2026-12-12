@@ -35,7 +35,7 @@ import:
 
 options:
     prefix: &4[&6&lW&e&lA&6&lR&e&lP&6&lS&4]
-    dir: plugins/EssentialTeleport/Warps
+    dir: plugins/Skript/Dati/EssentialTeleport/Warps
 
 # ---------------------- FUNZIONI DI SUPPORTO ----------------------
 
@@ -138,20 +138,21 @@ function wOwnNames(p: player) :: objects:
 # Nome valido: solo lettere, numeri, "-" e "_" (max 32 caratteri)
 function wValidName(s: commandsender, n: text) :: boolean:
     if {_n} contains " ":
-        send "{@prefix} &cIl nome del warp non può contenere spazi! Riprova." to {_s}
+        wMsg({_s}, "name.no_spaces")
         return false
     if {_n} does not match "^[A-Za-z0-9_-]+$":
-        send "{@prefix} &cIl nome del warp che hai inserito contiene caratteri non supportati. Riprova." to {_s}
-        send "{@prefix} &cPuoi usare soltanto lettere &nNON&c accentate, numeri, trattini e trattini bassi." to {_s}
+        wMsg({_s}, "name.invalid_characters")
+        set {_not} to "&n%tr({_s}, "warps", "name.not_word")%"
+        wMsgV({_s}, "name.allowed_characters", "&c", "not", {_not})
         return false
     if length of {_n} > 32:
-        send "{@prefix} &cIl nome del warp non può contenere più di 32 caratteri! Riprova." to {_s}
+        wMsgV({_s}, "name.too_long", "&c", "max", "32")
         return false
     return true
 
 function wValidPw(s: commandsender, p: text) :: boolean:
     if {_p} contains " ":
-        send "{@prefix} &cLa password non può contenere spazi! Inseriscine un'altra e riprova." to {_s}
+        wMsg({_s}, "error.password_spaces")
         return false
     return true
 
@@ -390,36 +391,45 @@ function wGetUsed(c: object, p: player) :: object:
 function wInfo(s: commandsender, n: text):
     set {_c} to wRead({_n})
     if {_c}.contains("name") is false:
-        send "{@prefix} &cNon esiste nessun warp con quel nome!" to {_s}
+        wMsg({_s}, "error.not_found")
         stop
     if wCanEdit({_s}, {_c}, "et.admin.warpinfo") is false:
-        send "{@prefix} &cSoltanto il giocatore a cui appartiene questo warp può visualizzarne le informazioni!" to {_s}
+        wMsg({_s}, "owner_only.info")
         stop
     set {_owner} to {_c}.getString("owner")
     set {_creator} to {_owner} parsed as offlineplayer
     set {_wn} to {_c}.getString("world")
     set {_cs} to {_c}.getString("coordinates")
-    set {_pos} to "%{_cs}% &7[%{_wn}%]"
     set {_lock} to wLock({_c})
     set {_nm} to {_c}.getString("name")
     set {_created} to {_c}.getString("created")
-    set {_lu} to "Mai"
+    set {_lu} to tc({_s}, "common.never")
     if {_s} is a player:
         set {_lp} to wGetUsed({_c}, {_s})
         if {_lp} is set:
             set {_lu} to "%{_lp}%"
-    send "&6----------- &c&lINFO WARP &6-----------" to {_s}
-    send " &fCreato da: &6%{_creator}%" to {_s}
-    send " &fNome: &c%{_nm}%" to {_s}
-    send " &fPosizione: &e%{_pos}%" to {_s}
-    send " &fData creazione: &3%{_created}%" to {_s}
-    send " &fUltimo utilizzo: &3%{_lu}%" to {_s}
+    send "&6----------- &c&l%tr({_s}, "warps", "info.title")% &6-----------" to {_s}
+    set {_l} to tr({_s}, "warps", "info.created_by")
+    set {_v} to "&6%{_creator}%"
+    send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
+    set {_v} to "&c%{_nm}%"
+    send " %tc_field({_s}, "field.name", {_v})%" to {_s}
+    set {_v} to "&e%{_cs}% &7[%{_wn}%]"
+    send " %tc_field({_s}, "field.position", {_v})%" to {_s}
+    set {_v} to "&3%{_created}%"
+    send " %tc_field({_s}, "field.created_date", {_v})%" to {_s}
+    set {_v} to "&3%{_lu}%"
+    send " %tc_field({_s}, "field.last_used", {_v})%" to {_s}
     if {_lock} is not set:
-        send " &fProtetto: &cNo" to {_s}
-        send " &fPassword: &b-" to {_s}
+        set {_v} to tc({_s}, "common.answer_no", "&c")
+        set {_pw} to "&b-"
     else:
-        send " &fProtetto: &aSì" to {_s}
-        send " &fPassword: &b%{_lock}%" to {_s}
+        set {_v} to tc({_s}, "common.answer_yes", "&a")
+        set {_pw} to "&b%{_lock}%"
+    set {_l} to tr({_s}, "warps", "info.locked")
+    send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
+    set {_l} to tr({_s}, "warps", "info.password")
+    send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_pw}))%" to {_s}
     send "&6---------------------------------" to {_s}
 
 # Segna il warp come appena usato dal giocatore (c = config già letta del warp)
@@ -520,15 +530,24 @@ function wRename(c: object, old: text, new: text):
     wUsedCacheSet({_c})
     wFavCacheSet({_c})
 
-function wPortato(p: player) :: text:
-    if {genre.%{_p}%} is "%{-server.genre.female}%":
-        return "portata"
-    return "portato"
+function wMsg(s: commandsender, k: string, base: string = "&c"):
+    send "{@prefix} %tr({_s}, "warps", {_k}, {_base})%" to {_s}
 
-function wSeiPortato(p: player) :: text:
-    if {genre.%{_p}%} is "%{-server.genre.female}%":
-        return "stata portata"
-    return "stato portato"
+function wMsgV(s: commandsender, k: string, base: string, names: strings, vals: objects):
+    send "{@prefix} %trv({_s}, "warps", {_k}, {_base}, {_names::*}, {_vals::*})%" to {_s}
+
+# key = "by_other", "not_locked", "normal" o "locked"
+function wTeleported(p: player, key: string, warp: string):
+    set {_v} to "&c%{_warp}%"
+    set {_k} to "teleport.%{_key}%"
+    send "{@prefix} %tgv({_p}, {_p}, "warps", {_k}, "&6", "warp", {_v})%" to {_p}
+
+# Nome di chi trasferisce, nella lingua di chi legge
+function wWho(viewer: object, s: commandsender) :: string:
+    if {_s} is a player:
+        return "%{_s}%"
+    set {_c} to "%colored "&c"%%tc({_viewer}, "label.console")%"
+    return trv({_viewer}, "warps", "transfer.console_sender", "&6", "console", {_c})
 
 on load:
     wCacheLoad()
@@ -574,16 +593,40 @@ on join:
 
 # ---------------------- COMANDI ----------------------
 
-command /setwarp <warp: text> [<password: text>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/setwarp <&ewarp&6> [&epassword&6]&c.
-    description: Crea un warp alla tua posizione (protetto da password, se la indichi).
+# Sintassi: /comando <warp> + eventuali altri argomenti
+function wUsage(s: commandsender, command: string, rest: string = ""):
+    set {_w} to tc_arg({_s}, "warps", "argument.warp")
+    tc_usage({_s}, "{@prefix}", "error.incomplete_or_unknown", "%{_command}% %{_w}%%{_rest}%")
+
+function wPwArg(s: commandsender, required: boolean) :: string:
+    return " %tc_arg({_s}, "warps", "argument.password", {_required})%"
+
+# Controlla la password di un warp protetto. action = delete, move, rename, transfer
+function wCheckPw(s: commandsender, lock: object, pw: object, action: string, name: string) :: boolean:
+    if {_lock} is not set:
+        return true
+    if {_pw} is not set:
+        wMsgV({_s}, "password_required.%{_action}%", "&c", "warp", "&6%{_name}%")
+        return false
+    if wValidPw({_s}, "%{_pw}%") is false:
+        return false
+    if wPwOk("%{_pw}%", "%{_lock}%") is false:
+        wMsg({_s}, "error.wrong_password")
+        return false
+    return true
+
+command /setwarp [<warp: text>] [<password: text>]:
+    description: Create a warp at your location.
     permission: et.admin.setwarp
     executable by: player
     trigger:
+        if {_warp} is not set:
+            wUsage(sender, "/setwarp", wPwArg(sender, false))
+            stop
         if wValidName(sender, {_warp}) is false:
             stop
         if wExists({_warp}) is true:
-            send "{@prefix} &cEsiste già un warp con quel nome!"
+            wMsg(sender, "name.already_used")
             stop
         set {_pw} to ""
         if {_password} is set:
@@ -593,13 +636,12 @@ command /setwarp <warp: text> [<password: text>]:
         set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
         if wCreate({_warp}, player's location, "%player's uuid%", {_date}, {_pw}) is true:
             if {_pw} is "":
-                send "{@prefix} &cHai creato il warp &6%{_warp}%&c."
+                wMsgV(sender, "message.created", "&c", "warp", "&6%{_warp}%")
             else:
-                send "{@prefix} &cHai creato il warp &6%{_warp}% &ccon password &e%{_pw}%&c."
+                wMsgV(sender, "message.created_locked", "&c", ("warp", "password"), ("&6%{_warp}%", "&e%{_pw}%"))
 
-command /delwarp <warp: text> [<password: text>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/delwarp <&ewarp&6> [&epassword&6]&c.
-    description: Elimina un warp (se è protetto serve la password).
+command /delwarp [<warp: text>] [<password: text>]:
+    description: Delete a warp.
     permission: et.admin.delwarp
     executable by: player and console
     suggestions:
@@ -610,33 +652,28 @@ command /delwarp <warp: text> [<password: text>]:
         if sender has permission "et.admin.delwarp.bypass":
             set arg-2's suggestions to wLock({_c})
     trigger:
+        if {_warp} is not set:
+            wUsage(sender, "/delwarp", wPwArg(sender, false))
+            stop
         set {_c} to wRead({_warp})
         if {_c}.contains("name") is false:
-            send "{@prefix} &cNon esiste nessun warp con quel nome!"
+            wMsg(sender, "error.not_found")
             stop
         if wCanEdit(sender, {_c}, "et.admin.delwarp.bypass") is false:
-            send "{@prefix} &cSoltanto chi ha creato questo warp può eliminarlo!"
+            wMsg(sender, "owner_only.delete")
             stop
         set {_name} to {_c}.getString("name")
         set {_lock} to wLock({_c})
-        if {_lock} is set:
-            if {_password} is not set:
-                send "{@prefix} &cPer eliminare il warp protetto &6%{_name}% &cè richiesta la password!"
-                stop
-            if wValidPw(sender, {_password}) is false:
-                stop
-            if wPwOk({_password}, {_lock}) is false:
-                send "{@prefix} &cPassword non corretta! Riprova."
-                stop
+        if wCheckPw(sender, {_lock}, {_password}, "delete", {_name}) is false:
+            stop
         wDelete({_warp})
         if {_lock} is set:
-            send "{@prefix} &cHai eliminato il warp protetto &6%{_name}%&c."
+            wMsgV(sender, "message.deleted_locked", "&c", "warp", "&6%{_name}%")
         else:
-            send "{@prefix} &cHai eliminato il warp &6%{_name}%&c."
+            wMsgV(sender, "message.deleted", "&c", "warp", "&6%{_name}%")
 
-command /movewarp <warp: text> [<password: text>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/movewarp <&ewarp&6> [&epassword&6]&c.
-    description: Sposta un warp alla tua posizione (se è protetto serve la password).
+command /movewarp [<warp: text>] [<password: text>]:
+    description: Move a warp to your location.
     permission: et.admin.movewarp
     executable by: player
     suggestions:
@@ -647,59 +684,55 @@ command /movewarp <warp: text> [<password: text>]:
         if sender has permission "et.admin.movewarp.bypass":
             set arg-2's suggestions to wLock({_c})
     trigger:
+        if {_warp} is not set:
+            wUsage(sender, "/movewarp", wPwArg(sender, false))
+            stop
         set {_c} to wRead({_warp})
         if {_c}.contains("name") is false:
-            send "{@prefix} &cNon esiste nessun warp con quel nome!"
+            wMsg(sender, "error.not_found")
             stop
         if wCanEdit(sender, {_c}, "et.admin.movewarp.bypass") is false:
-            send "{@prefix} &cSoltanto chi ha creato questo warp può spostarlo!"
+            wMsg(sender, "owner_only.move")
             stop
         set {_name} to {_c}.getString("name")
-        set {_lock} to wLock({_c})
-        if {_lock} is set:
-            if {_password} is not set:
-                send "{@prefix} &cPer spostare il warp protetto &6%{_name}% &cè richiesta la password!"
-                stop
-            if wValidPw(sender, {_password}) is false:
-                stop
-            if wPwOk({_password}, {_lock}) is false:
-                send "{@prefix} &cPassword non corretta! Riprova."
-                stop
+        if wCheckPw(sender, wLock({_c}), {_password}, "move", {_name}) is false:
+            stop
         if wSamePos({_c}, player's location) is true:
-            send "{@prefix} &cLa tua posizione coincide con quella del warp che stai cercando di spostare!"
+            wMsg(sender, "error.same_position")
             stop
         wPutLoc({_c}, player's location)
         wWrite({_warp}, {_c})
-        send "{@prefix} &cIl warp &6%{_name}% &cè stato spostato alla tua posizione."
+        wMsgV(sender, "message.moved", "&c", "warp", "&6%{_name}%")
 
-command /lockwarp <warp: text> <password: text>:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/lockwarp <&ewarp&6> <&epassword&6>&c.
-    description: Blocca un warp non protetto con una password.
+command /lockwarp [<warp: text>] [<password: text>]:
+    description: Protect a warp with a password.
     permission: et.admin.lockwarp
     executable by: player and console
     suggestions:
         set arg-1's suggestions to wNamesFor(sender, "et.admin.lockwarp.bypass", "unlocked")
     trigger:
+        if {_password} is not set:
+            wUsage(sender, "/lockwarp", wPwArg(sender, true))
+            stop
         if wValidPw(sender, {_password}) is false:
             stop
         set {_c} to wRead({_warp})
         if {_c}.contains("name") is false:
-            send "{@prefix} &cNon esiste nessun warp con quel nome!"
+            wMsg(sender, "error.not_found")
             stop
         if wCanEdit(sender, {_c}, "et.admin.lockwarp.bypass") is false:
-            send "{@prefix} &cSoltanto il giocatore a cui appartiene questo warp può bloccarlo!"
+            wMsg(sender, "owner_only.lock")
             stop
         set {_name} to {_c}.getString("name")
         if wLock({_c}) is set:
-            send "{@prefix} &cIl warp &6%{_name}% &cè già protetto!"
+            wMsgV(sender, "error.already_locked", "&c", "warp", "&6%{_name}%")
             stop
         wSetLock({_c}, {_password})
         wWrite({_warp}, {_c})
-        send "{@prefix} &cHai protetto il warp &6%{_name}% &ccon la password &6%{_password}%&c."
+        wMsgV(sender, "message.locked", "&c", ("warp", "password"), ("&6%{_name}%", "&6%{_password}%"))
 
-command /unlockwarp <warp: text> <password: text>:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/unlockwarp <&ewarp&6> <&epassword&6>&c.
-    description: Sblocca un warp protetto e rendilo non protetto.
+command /unlockwarp [<warp: text>] [<password: text>]:
+    description: Remove the password from a warp.
     permission: et.admin.unlockwarp
     executable by: player and console
     suggestions:
@@ -710,30 +743,32 @@ command /unlockwarp <warp: text> <password: text>:
         if sender has permission "et.admin.unlockwarp.bypass":
             set arg-2's suggestions to wLock({_c})
     trigger:
+        if {_password} is not set:
+            wUsage(sender, "/unlockwarp", wPwArg(sender, true))
+            stop
         if wValidPw(sender, {_password}) is false:
             stop
         set {_c} to wRead({_warp})
         if {_c}.contains("name") is false:
-            send "{@prefix} &cNon esiste nessun warp con quel nome!"
+            wMsg(sender, "error.not_found")
             stop
         if wCanEdit(sender, {_c}, "et.admin.unlockwarp.bypass") is false:
-            send "{@prefix} &cSoltanto il giocatore a cui appartiene questo warp può sbloccarlo!"
+            wMsg(sender, "owner_only.unlock")
             stop
         set {_name} to {_c}.getString("name")
         set {_lock} to wLock({_c})
         if {_lock} is not set:
-            send "{@prefix} &cIl warp &6%{_name}% &cnon è protetto!"
+            wMsgV(sender, "error.not_locked", "&c", "warp", "&6%{_name}%")
             stop
         if wPwOk({_password}, {_lock}) is false:
-            send "{@prefix} &cPassword non corretta! Riprova."
+            wMsg(sender, "error.wrong_password")
             stop
         wSetLock({_c}, "")
         wWrite({_warp}, {_c})
-        send "{@prefix} &cHai sbloccato il warp &6%{_name}%&c. Da adesso non è richiesta nessuna password per usarlo."
+        wMsgV(sender, "message.unlocked", "&c", "warp", "&6%{_name}%")
 
-command /renwarp <warp: text> <newname: text> [<password: text>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/renwarp <&ewarp&6> <&enuovo nome&6> [&epassword&6]&c.
-    description: Rinomina un warp (se è protetto serve la password).
+command /renwarp [<warp: text>] [<newname: text>] [<password: text>]:
+    description: Rename a warp.
     permission: et.admin.renwarp
     executable by: player and console
     suggestions:
@@ -744,39 +779,34 @@ command /renwarp <warp: text> <newname: text> [<password: text>]:
         if sender has permission "et.admin.renwarp.bypass":
             set arg-3's suggestions to wLock({_c})
     trigger:
+        if {_newname} is not set:
+            set {_n} to tc_arg(sender, "global", "argument.new_name")
+            wUsage(sender, "/renwarp", " %{_n}%%wPwArg(sender, false)%")
+            stop
         set {_c} to wRead({_warp})
         if {_c}.contains("name") is false:
-            send "{@prefix} &cNon esiste nessun warp con quel nome!"
+            wMsg(sender, "error.not_found")
             stop
         if wCanEdit(sender, {_c}, "et.admin.renwarp.bypass") is false:
-            send "{@prefix} &cSoltanto chi ha creato questo warp può modificarne il nome!"
+            wMsg(sender, "owner_only.rename")
             stop
         set {_old} to {_c}.getString("name")
-        set {_lock} to wLock({_c})
-        if {_lock} is set:
-            if {_password} is not set:
-                send "{@prefix} &cPer rinominare il warp protetto &6%{_old}% &cè richiesta la password!"
-                stop
-            if wValidPw(sender, {_password}) is false:
-                stop
-            if wPwOk({_password}, {_lock}) is false:
-                send "{@prefix} &cPassword non corretta! Riprova."
-                stop
+        if wCheckPw(sender, wLock({_c}), {_password}, "rename", {_old}) is false:
+            stop
         if {_newname}.equals({_old}) is true:
-            send "{@prefix} &cInserisci un nome diverso da quello del warp che vuoi rinominare!"
+            wMsg(sender, "error.same_name")
             stop
         if wValidName(sender, {_newname}) is false:
             stop
         if wKey({_newname}) is not wKey({_warp}):
             if wExists({_newname}) is true:
-                send "{@prefix} &cEsiste già un warp con quel nome!"
+                wMsg(sender, "name.already_used")
                 stop
         wRename({_c}, {_warp}, {_newname})
-        send "{@prefix} &cHai rinominato il warp &6%{_old}% &cin &6%{_newname}%&c."
+        wMsgV(sender, "message.renamed", "&c", ("old_name", "new_name"), ("&6%{_old}%", "&6%{_newname}%"))
 
-command /transferwarp <warp: text> <target: text> [<password: text>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/transferwarp <&ewarp&6> <&egiocatore&6> [&epassword&6]&c.
-    description: Trasferisce un warp a un altro giocatore.
+command /transferwarp [<warp: text>] [<target: text>] [<password: text>]:
+    description: Transfer a warp to another player.
     permission: et.admin.transferwarp
     executable by: player and console
     suggestions:
@@ -791,73 +821,69 @@ command /transferwarp <warp: text> <target: text> [<password: text>]:
         if sender has permission "et.admin.transferwarp.bypass":
             set arg-3's suggestions to wLock({_c})
     trigger:
+        if {_target} is not set:
+            set {_pl} to tc_arg(sender, "global", "argument.player")
+            wUsage(sender, "/transferwarp", " %{_pl}%%wPwArg(sender, false)%")
+            stop
         set {_c} to wRead({_warp})
         if {_c}.contains("name") is false:
-            send "{@prefix} &cNon esiste nessun warp con quel nome!"
+            wMsg(sender, "error.not_found")
             stop
         if wCanEdit(sender, {_c}, "et.admin.transferwarp.bypass") is false:
-            send "{@prefix} &cSoltanto il giocatore a cui appartiene questo warp può trasferirlo!"
+            wMsg(sender, "owner_only.transfer")
             stop
         set {_name} to {_c}.getString("name")
         set {_t} to {_target} parsed as offlineplayer
-        if {_t} is not set:
-            send "{@prefix} &cNon conosco nessun giocatore con quel nome!"
-            stop
-        set {_ok} to {_t}.isOnline()
-        if {_ok} is false:
-            set {_ok} to {_t}.hasPlayedBefore()
-        if {_ok} is false:
-            send "{@prefix} &cNon conosco nessun giocatore con quel nome!"
-            stop
-        set {_tn} to {_t}.getName()
+        set {_ok} to false
+        if {_t} is set:
+            set {_ok} to {_t}.isOnline()
+            if {_ok} is false:
+                set {_ok} to {_t}.hasPlayedBefore()
+            set {_tn} to {_t}.getName()
         if {_tn} is not set:
-            send "{@prefix} &cNon conosco nessun giocatore con quel nome!"
+            set {_ok} to false
+        if {_ok} is false:
+            send "{@prefix} %tc(sender, "error.player_unknown", "&c")%"
             stop
         set {_u} to "%uuid of {_t}%"
         set {_prev} to {_c}.getString("owner")
         if {_u} is {_prev}:
             if sender is a player:
                 if "%player's uuid%" is {_prev}:
-                    send "{@prefix} &cQuesto warp appartiene già a te!"
+                    wMsg(sender, "error.already_yours")
                     stop
-            send "{@prefix} &cQuesto warp appartiene già a %{_tn}%!"
+            wMsgV(sender, "error.already_owned", "&c", "player", "%{_tn}%")
             stop
-        set {_lock} to wLock({_c})
-        if {_lock} is set:
-            if {_password} is not set:
-                send "{@prefix} &cPer trasferire il warp protetto &6%{_name}% &cè richiesta la password!"
-                stop
-            if wValidPw(sender, {_password}) is false:
-                stop
-            if wPwOk({_password}, {_lock}) is false:
-                send "{@prefix} &cPassword non corretta! Riprova."
-                stop
-        set {_who} to "%sender%"
-        set {_whoLog} to "%sender%"
-        if sender is console:
-            set {_who} to "&6La &cconsole"
-            set {_whoLog} to "La console"
+        if wCheckPw(sender, wLock({_c}), {_password}, "transfer", {_name}) is false:
+            stop
         {_c}.set("owner", {_u})
         {_c}.set("ownername", {_tn})
         wWrite({_warp}, {_c})
         set {_k} to wKey({_warp})
         set {-warpowner::%{_k}%} to {_u}
-        send "{@prefix} &cHai trasferito il warp &6%{_name}% &ca &6%{_tn}%&c."
-        log "[TRASFERIMENTO WARP] %{_whoLog}% ha trasferito il warp %{_name}% a %{_tn}%" to "trasferimenti warp.log"
+        wMsgV(sender, "transfer.done", "&c", ("warp", "player"), ("&6%{_name}%", "&6%{_tn}%"))
+        # Il log del server usa la lingua di default
+        set {_whoLog} to "%sender%"
+        if sender is console:
+            set {_cl} to tc("console", "label.console")
+            set {_whoLog} to trv("console", "warps", "transfer.console_sender", "", "console", {_cl})
+        set {_line} to trv("console", "warps", "transfer.log", "", ("sender", "warp", "player"), ({_whoLog}, {_name}, {_tn}))
+        log "[%tr("console", "warps", "transfer.log_title")%] %{_line}%" to "trasferimenti warp.log"
         set {_op} to {_t}.getPlayer()
         if {_op} is set:
-            send "{@prefix} &6%{_who}%&6 ti ha trasferito il warp &c%{_name}%&6." to {_op}
+            set {_who} to wWho({_op}, sender)
+            wMsgV({_op}, "transfer.received", "&6", ("sender", "warp"), ({_who}, "&c%{_name}%"))
         set {_pp} to {_prev} parsed as offlineplayer
         set {_po} to {_pp}.getPlayer()
         if {_po} is set:
             if {_po} is not sender:
-                send "{@prefix} &6%{_who}%&6 ha trasferito il tuo warp &c%{_name}% &6a &c%{_tn}%&6." to {_po}
+                set {_who} to wWho({_po}, sender)
+                wMsgV({_po}, "transfer.lost", "&6", ("sender", "warp", "player"), ({_who}, "&c%{_name}%", "&c%{_tn}%"))
 
 # Il secondo parametro è la password; per chi ha et.admin.warp.others
 # è il giocatore da portare al warp (in quel caso la password viene ignorata)
-command /warp <warp: text> [<extra: text>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/warp <&ewarp&6> [&epassword&6]&c.
-    description: Vai a un warp.
+command /warp [<warp: text>] [<extra: text>]:
+    description: Teleport to a warp.
     executable by: player
     suggestions:
         set arg-1's suggestions to wNames()
@@ -876,12 +902,15 @@ command /warp <warp: text> [<extra: text>]:
                     add loop-player's name to {_s::*}
             set arg-2's suggestions to {_s::*}
     trigger:
+        if {_warp} is not set:
+            wUsage(sender, "/warp", wPwArg(sender, false))
+            stop
         if {_extra} is set:
             if wValidPw(sender, {_extra}) is false:
                 stop
         set {_c} to wRead({_warp})
         if {_c}.contains("name") is false:
-            send "{@prefix} &cNon esiste nessun warp con quel nome!"
+            wMsg(sender, "error.not_found")
             stop
         set {_name} to {_c}.getString("name")
         set {_lock} to wLock({_c})
@@ -896,108 +925,117 @@ command /warp <warp: text> [<extra: text>]:
         if {_other} is false:
             if {_lock} is set:
                 if {_extra} is not set:
-                    send "{@prefix} &cPer usare il warp &6%{_name}% &cè richiesta una password!"
+                    wMsgV(sender, "password_required.use", "&c", "warp", "&6%{_name}%")
                     stop
                 if wPwOk({_extra}, {_lock}) is false:
-                    send "{@prefix} &cPassword del warp non corretta! &cRiprova."
+                    wMsg(sender, "error.wrong_warp_password")
                     stop
         set {_loc} to wGetLoc({_c})
         if {_loc} is not set:
-            send "{@prefix} &cIl mondo di questo warp non è caricato!"
+            wMsg(sender, "error.world_not_loaded")
             stop
         etTeleport({_target}, {_loc})
         wMarkUsed({_c}, {_target})
         if {_other} is true:
-            send "{@prefix} &6Hai portato &c%{_target}% &6al warp &c%{_name}%&6."
+            wMsgV(sender, "teleport.other", "&6", ("player", "warp"), ("&c%{_target}%", "&c%{_name}%"))
             if {_target} is not player:
-                send "{@prefix} &6Sei %wSeiPortato({_target})% al warp &c%{_name}%&6." to {_target}
+                wTeleported({_target}, "by_other", {_name})
         else if {_lock} is not set:
             if {_extra} is set:
-                send "{@prefix} &6Questo warp non è protetto: ti ho %wPortato(player)% al warp &c%{_name}%&6."
+                wTeleported(player, "not_locked", {_name})
             else:
-                send "{@prefix} &6Ti ho %wPortato(player)% al warp &c%{_name}%&6."
+                wTeleported(player, "normal", {_name})
         else:
-            send "{@prefix} &6Ti ho %wPortato(player)% al warp protetto &c%{_name}%&6."
+            wTeleported(player, "locked", {_name})
 
-command /warps:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/warps&c.
-    description: Mostra tutti i warp del server.
+command /warps [<text>]:
+    description: List all warps.
     executable by: player and console
     trigger:
+        if arg-1 is set:
+            tc_usage(sender, "{@prefix}", "error.incomplete_or_unknown", "/warps")
+            stop
         set {_names::*} to wNames()
         set {_total} to size of {_names::*}
         if {_total} = 0:
-            send "{@prefix} &cAl momento non sono stati creati warp."
+            wMsg(sender, "error.no_warps")
             stop
         set {_list} to join {_names::*} with ", "
-        if {_total} = 1:
-            send "{@prefix} &e%{_total}% &6warp disponibile: &f%{_list}%&6."
-        else:
-            send "{@prefix} &e%{_total}% &6warp disponibili: &f%{_list}%&6."
+        set {_k} to tc_pkey(sender, "list.available", {_total})
+        wMsgV(sender, {_k}, "&6", ("count", "warps"), ("&e%{_total}%", "&f%{_list}%"))
 
 command /warpinfo [<warp: text>]:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/warpinfo <&ewarp&6>&c.
-    description: Mostra le informazioni di uno o più warp.
+    usage: {@prefix} &c/warpinfo
+    description: Show information about warps.
     executable by: player and console
     suggestions:
         set the suggestions for the text argument to wNamesFor(sender, "et.admin.warpinfo", "all")
     trigger:
-        if {_warp} is not set:
-            if sender is player:
-                if player does not have permission "et.admin.warpinfo":
-                    send "{@prefix} &cSpecifica il nome di un warp!"
-                    stop
-            set {_names::*} to wNames()
-            set {_total} to size of {_names::*}
-            set {_nlock} to 0
-            loop {_names::*}:
-                set {_cc} to wRead(loop-value)
-                if wLock({_cc}) is set:
-                    add 1 to {_nlock}
-            set {_free} to {_total} - {_nlock}
-            set {_list} to join {_names::*} with ", "
-            send "&6----------- &c&lINFO WARP &6-----------"
-            send " &fWarp totali: &e%{_total}% &f(&7%{_list}%&f)"
-            send ""
-            send " &fWarp non protetti: &a%{_free}%"
-            send " &fWarp protetti: &c%{_nlock}%"
-            send "&6---------------------------------"
+        if {_warp} is set:
+            wInfo(sender, {_warp})
             stop
-        wInfo(sender, {_warp})
+        if sender is player:
+            if player does not have permission "et.admin.warpinfo":
+                wMsg(sender, "error.warp_name_required")
+                stop
+        set {_names::*} to wNames()
+        set {_total} to size of {_names::*}
+        set {_nlock} to 0
+        loop {_names::*}:
+            set {_cc} to wRead(loop-value)
+            if wLock({_cc}) is set:
+                add 1 to {_nlock}
+        set {_free} to {_total} - {_nlock}
+        set {_list} to join {_names::*} with ", "
+        send "&6----------- &c&l%tr(sender, "warps", "info.title")% &6-----------"
+        set {_l} to tr(sender, "warps", "info.total")
+        set {_v} to "&e%{_total}% &f(&7%{_list}%&f)"
+        send " %tcv(sender, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%"
+        send ""
+        set {_l} to tr(sender, "warps", "info.total_unlocked")
+        set {_v} to "&a%{_free}%"
+        send " %tcv(sender, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%"
+        set {_l} to tr(sender, "warps", "info.total_locked")
+        set {_v} to "&c%{_nlock}%"
+        send " %tcv(sender, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%"
+        send "&6---------------------------------"
 
-command /warphelp:
-    usage: {@prefix} &cQuesto comando non richiede parametri aggiuntivi.%nl%{@prefix} &cUtilizza &6/warphelp&c.
-    description: Mostra la lista di tutti i comandi disponibili per i warp.
+function wHelpLine(s: commandsender, syntax: string, key: string):
+    set {_d} to tr({_s}, "warps", "help.%{_key}%", "&7")
+    send " %colored "&f- &6"%%{_syntax}% %colored "&f- "%%{_d}%" to {_s}
+
+command /warphelp [<text>]:
+    description: List the warp commands.
     executable by: player and console
     trigger:
-        if sender is player:
-            send ""
-            send "&cLISTA COMANDI PER I WARP"
-            send " &f- &6/setwarp <&ewarp&6> [&epassword&6] &f- &7Crea un warp (protetto, se indichi la password)."
-            send " &f- &6/delwarp <&ewarp&6> [&epassword&6] &f- &7Elimina un warp."
-            send " &f- &6/movewarp <&ewarp&6> [&epassword&6] &f- &7Sposta un warp alla tua posizione."
-            send " &f- &6/lockwarp <&ewarp&6> <&epassword&6> &f- &7Blocca un warp non protetto con una password."
-            send " &f- &6/unlockwarp <&ewarp&6> <&epassword&6> &f- &7Sblocca un warp protetto e rendilo non protetto."
-            send " &f- &6/renwarp <&ewarp&6> <&enuovo_nome&6> [&epassword&6] &f- &7Rinomina un warp."
-            send " &f- &6/transferwarp <&ewarp&6> <&egiocatore&6> [&epassword&6] &f- &7Trasferisce un tuo warp a un altro giocatore."
-            send " &f- &6/warp <&ewarp&6> [&epassword&6] &f- &7Vai in un warp."
-            send " &f- &6/warps &f- &7Mostra tutti i warp del server."
-            send " &f- &6/warpinfo <&ewarp&6> &f- &7Mostra le informazioni di un determinato warp."
-            send " &f- &6/warphelp &f- &7Mostra questa lista."
-            send ""
+        if arg-1 is set:
+            tc_usage(sender, "{@prefix}", "error.no_extra_parameters", "/warphelp")
+            stop
+        set {_w} to tc_arg(sender, "warps", "argument.warp")
+        set {_pw} to wPwArg(sender, false)
+        set {_rpw} to wPwArg(sender, true)
+        set {_n} to tc_arg(sender, "global", "argument.new_name")
+        set {_p} to tc_arg(sender, "global", "argument.player")
+        send ""
+        send "&c%tr(sender, "warps", "help.title")%"
+        if sender is a player:
+            wHelpLine(sender, "/setwarp %{_w}%%{_pw}%", "setwarp")
+        wHelpLine(sender, "/delwarp %{_w}%%{_pw}%", "delwarp")
+        if sender is a player:
+            wHelpLine(sender, "/movewarp %{_w}%%{_pw}%", "movewarp")
+        wHelpLine(sender, "/lockwarp %{_w}%%{_rpw}%", "lockwarp")
+        wHelpLine(sender, "/unlockwarp %{_w}%%{_rpw}%", "unlockwarp")
+        wHelpLine(sender, "/renwarp %{_w}% %{_n}%%{_pw}%", "renwarp")
+        if sender is a player:
+            wHelpLine(sender, "/transferwarp %{_w}% %{_p}%%{_pw}%", "transferwarp")
+            wHelpLine(sender, "/warp %{_w}%%{_pw}%", "warp")
         else:
-            send ""
-            send "&cLISTA COMANDI PER I WARP"
-            send " &f- &6/delwarp <&ewarp&6> [&epassword&6] &f- &7Elimina un warp."
-            send " &f- &6/lockwarp <&ewarp&6> <&epassword&6> &f- &7Blocca un warp non protetto con una password."
-            send " &f- &6/unlockwarp <&ewarp&6> <&epassword&6> &f- &7Sblocca un warp protetto e rendilo non protetto."
-            send " &f- &6/renwarp <&ewarp&6> <&enuovo_nome&6> [&epassword&6] &f- &7Rinomina un warp."
-            send " &f- &6/transferwarp <&ewarp&6> <&egiocatore&6> [&epassword&6] &f- &7Trasferisce un warp a un altro giocatore."
-            send " &f- &6/warp <&ewarp&6> <&egiocatore&6> &f- &7Porta un giocatore a un warp."
-            send " &f- &6/warps &f- &7Mostra tutti i warp del server."
-            send " &f- &6/warpinfo <&ewarp&6> &f- &7Mostra le informazioni di un determinato warp."
-            send " &f- &6/warphelp &f- &7Mostra questa lista."
-            send ""
+            wHelpLine(sender, "/transferwarp %{_w}% %{_p}%%{_pw}%", "console_transferwarp")
+            wHelpLine(sender, "/warp %{_w}% %{_p}%", "console_warp")
+        wHelpLine(sender, "/warps", "warps")
+        wHelpLine(sender, "/warpinfo %{_w}%", "warpinfo")
+        wHelpLine(sender, "/warphelp", "warphelp")
+        send ""
 
 # ---------------------- ZONA DEBUG ----------------------
 
@@ -1005,7 +1043,9 @@ command /reloadwarps:
     permission: debug.commands
     trigger:
         wCacheLoad()
-        send "&e&l[Debug] &fCache dei warp ricaricata: &e%size of {-warps::*}% &fwarp."
+        set {_n} to size of {-warps::*}
+        set {_v} to "&e%{_n}%"
+        send "%{-server.prefix::debug}% %trv(sender, "warps", "debug.reloaded", "&f", "count", {_v})%"
 
 command /resetallwarps:
     permission: debug.commands
@@ -1023,21 +1063,4 @@ command /resetallwarps:
         delete {-warpused::*}
         delete {-warpfav::*}
         add 1 to {-warpgui.version}
-        send "&e&l[Debug] &fTutti i warp sono stati eliminati."
-
-# MIGRAZIONE: importa dalle vecchie variabili {et.warps_*}
-command /migrawarps:
-    permission: debug.commands
-    trigger:
-        set {_n} to 0
-        loop {et.warps_name::*}:
-            set {_w} to loop-value
-            set {_lk} to ""
-            if {et.warps_lock::%{_w}%} is set:
-                set {_lk} to {et.warps_lock::%{_w}%}
-            set {_date} to {et.warps_whenset::%{_w}%} formatted as "dd/MM/yyyy, HH:mm"
-            if wCreate({_w}, {et.warps_loc::%{_w}%}, {et.warps_owner::%{_w}%}, {_date}, {_lk}) is true:
-                add 1 to {_n}
-            else:
-                send "&e&l[Debug] &fSaltato (variabili): &c%{_w}% &f(nome non valido o già presente)."
-        send "&e&l[Debug] &fMigrati &e%{_n}% &fwarp in {@dir}."
+        send "%{-server.prefix::debug}% %tr(sender, "warps", "debug.all_deleted", "&f")%"

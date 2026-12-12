@@ -16,7 +16,7 @@ import:
 options:
     prefix: &c[&e&lINV&d&lENDER&6&lSEE&c]
     # --- Cartella delle copie offline (un file .dat per giocatore) ---
-    dir: plugins/InvSee
+    dir: plugins/Skript/Dati/InvSee
 
     # --- Titoli GUI (%{_c}% = colore del pallino, %{_n}% = nome del giocatore osservato) ---
     title_inv: %{_c}%| &rInventario di %{_n}%
@@ -27,7 +27,7 @@ options:
     btn_close_lore: &7Torna alla Ultra SMP
     btn_to_ender: &dEnderchest di %{_n}%
     btn_to_inv: &6Inventario di %{_n}%
-    #btn_lore: &7Clicca per aprire
+    # btn_lore: &7Clicca per aprire
 
     # --- Messaggi ---
     msg_self: &cNon puoi aprire il tuo inventario.
@@ -49,9 +49,9 @@ options:
     offhand: &dMano secondaria
 
     # --- Pulizia automatica copie offline ---
-    snap_days: 7
-    cleanup_interval: 1 hour
-    msg_cleanup: &7[InvSee] Pulizia automatica: %{_n}% copie eliminate (inattive da oltre {@snap_days} giorni).
+    # snap_days: 7
+    # cleanup_interval: 1 hour
+    # msg_cleanup: &7[InvSee] Pulizia automatica: %{_n}% copie eliminate (inattive da oltre {@snap_days} giorni).
 
     # --- Salvataggio periodico (copia di sicurezza per i crash) ---
     snapshot_interval: 1 minute
@@ -351,31 +351,31 @@ function oiOpen(v: player, t: offlineplayer, e: boolean):
         #send "{@prefix} {@msg_offline_edit}" to {_v}
 
 # Elimina le copie dei giocatori offline piu' vecchie del limite impostato nelle options
-function oiCleanup():
-    set {_dir} to new File("{@dir}")
-    if {_dir}.exists() is false:
-        stop
-    set {_fs} to {_dir}.listFiles()
-    set {_len} to JArray.getLength({_fs})
-    if {_len} <= 0:
-        stop
-    set {_max} to {@snap_days} * 86400
-    set {_now} to unix timestamp of now
-    set {_n} to 0
-    loop integers from 0 to ({_len} - 1):
-        set {_f} to JArray.get({_fs}, loop-value)
-        set {_name} to {_f}.getName()
-        if {_name} ends with ".dat":
-            set {_u} to {_name}
-            replace ".dat" in {_u} with ""
-            # salto chi ha modifiche in attesa di essere applicate
-            if oiHas({_u}, "pending") is false:
-                set {_age} to {_now} - ({_f}.lastModified() / 1000)
-                if {_age} > {_max}:
-                    {_f}.delete()
-                    add 1 to {_n}
-    if {_n} > 0:
-        send "{@prefix} {@msg_cleanup}" to console
+# function oiCleanup():
+#     set {_dir} to new File("{@dir}")
+#     if {_dir}.exists() is false:
+#         stop
+#     set {_fs} to {_dir}.listFiles()
+#     set {_len} to JArray.getLength({_fs})
+#     if {_len} <= 0:
+#         stop
+#     set {_max} to {@snap_days} * 86400
+#     set {_now} to unix timestamp of now
+#     set {_n} to 0
+#     loop integers from 0 to ({_len} - 1):
+#         set {_f} to JArray.get({_fs}, loop-value)
+#         set {_name} to {_f}.getName()
+#         if {_name} ends with ".dat":
+#             set {_u} to {_name}
+#             replace ".dat" in {_u} with ""
+#             # salto chi ha modifiche in attesa di essere applicate
+#             if oiHas({_u}, "pending") is false:
+#                 set {_age} to {_now} - ({_f}.lastModified() / 1000)
+#                 if {_age} > {_max}:
+#                     {_f}.delete()
+#                     add 1 to {_n}
+#     if {_n} > 0:
+#         send "{@prefix} {@msg_cleanup}" to console
 
 # ---------- EVENTI ----------
 
@@ -553,7 +553,7 @@ every {@snapshot_interval}:
 on load:
     loop all players:
         oiSnapshot(loop-player)
-    oiCleanup()
+    # oiCleanup()
 
-every {@cleanup_interval}:
-    oiCleanup()
+# every {@cleanup_interval}:
+#     oiCleanup()

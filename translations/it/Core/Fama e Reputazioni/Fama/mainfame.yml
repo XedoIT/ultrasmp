@@ -1,0 +1,70 @@
+activity:
+  playtime: "TEMPO DI GIOCO"
+  sale: "VENDITA"
+  purchase: "ACQUISTO"
+
+playtime:
+  # {fame} = amount of Fame (e.g. 50 Fame)
+  reward: "+{fame}! (Tempo di gioco)"
+  disabled: "Non posso assegnare la Fama ai giocatori perché l'assegnazione automatica è disattivata!"
+  # {here} = clickable word "here"
+  click_to_enable: "Per attivarla, clicca {here}."
+
+balance:
+  own: "Hai accumulato {fame}."
+  other: "{player} ha accumulato {fame}."
+
+top:
+  title: "TOP 5 FAMA"
+
+reset:
+  own: "Hai azzerato la tua Fama."
+  own_empty: "Non possiedi Fama!"
+  players_only: "Solo i giocatori possono azzerare la propria Fama."
+  done: "Hai azzerato la Fama di {player}."
+  by_player: "{player} ha azzerato la tua Fama."
+  by_console: "La {console} ha azzerato la tua Fama."
+  target_empty: "{player} non possiede Fama!"
+
+set:
+  done: "Hai impostato la Fama di {player} a {amount}."
+  by_player: "{player} ha impostato la tua Fama a {amount}. Adesso hai {total} Fama."
+  by_console: "La {console} ha impostato la tua Fama a {amount}. Adesso hai {total} Fama."
+
+add:
+  done: "Hai aggiunto {fame} alla Fama totale di {player}."
+  by_player: "{player} ha aggiunto {fame} alla tua Fama totale. Adesso hai {total} Fama."
+  by_console: "La {console} ha aggiunto {fame} alla tua Fama totale. Adesso hai {total} Fama."
+  zero: "Che senso ha aggiungere 0 Fama?"
+
+remove:
+  done: "Hai rimosso {fame} dalla Fama totale di {player}."
+  by_player: "{player} ha rimosso {fame} dalla tua Fama totale. Adesso hai {total} Fama."
+  by_console: "La {console} ha rimosso {fame} dalla tua Fama totale. Adesso hai {total} Fama."
+  zero: "Che senso ha togliere 0 Fama?"
+
+pay:
+  received: "Hai ricevuto {fame} da {player}."
+  sent: "Hai pagato {fame} a {player}."
+  not_enough: "Non hai abbastanza Fama per effettuare questo pagamento!"
+  zero: "Che senso ha pagare 0 Fama?"
+  # Server log file
+  log: "[TRANSAZIONE FAMA] {player} ha pagato {fame} a {target}."
+
+idle:
+  message: "Assegnazione automatica della Fama {status}."
+  status_enabled: "attivata"
+  status_disabled: "disattivata"
+
+help:
+  balance: "Visualizza quanta Fama possiedi."
+  top: "Consulta la top 5 dei giocatori con più Fama."
+  pay: "Paga un giocatore utilizzando la tua Fama."
+  help: "Mostra questa lista comandi."
+  check: "Controlla quanta Fama ha un giocatore."
+  reset: "Azzera la tua Fama o quella di un giocatore."
+  reset_other: "Azzera la Fama di un giocatore."
+  set: "Imposta il valore della Fama di un giocatore."
+  add: "Aggiungi Fama a un giocatore."
+  remove: "Rimuovi Fama da un giocatore."
+  idle: "Attiva o disattiva l'assegnazione automatica della Fama ai giocatori."

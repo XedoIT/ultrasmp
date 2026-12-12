@@ -191,7 +191,7 @@ function medalGuiItem(p: offlineplayer, id: text) :: itemtype:
 function openMedalsGui(p: player):
     set {_gui} to a new chest inventory with 5 rows named "Medaglie &c[BETA]"
     set metadata tag "MedalsGUI" of {_p} to {_gui}
-    if {@gui_background} is true:
+    if sGet({_p}, "customization.gui_background") is true:
         loop integers from 0 to 44:
             set slot loop-value of {_gui} to black stained glass pane named "&r"
         set slot 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33 and 34 of {_gui} to gray stained glass pane named "&r"

@@ -2,7 +2,7 @@ import:
     org.bukkit.event.inventory.InventoryDragEvent
 
 options:
-    prefix: &8[&b&lSCAMBIO&8]
+    prefix: &8[&b&lTRADE&8]
     time: 30
 
     accept_sound: block.note_block.pling    # Accetta lo scambio
@@ -12,41 +12,48 @@ options:
     melody_sound: entity.player.levelup     # Sinfonia di sottofondo per conclusione scambio
     error_sound: entity.enderman.teleport   # Errore di qualsiasi tipo o di sistema
 
+    can_receive_trade_requests_arg: sGet({_target}, "privacy.can_receive_trade_requests")
+    can_receive_trade_requests_arg_toggle: sToggle({_target}, "privacy.can_receive_trade_requests", true)
+
 # ============================================================
 #  COMANDI
 # ============================================================
 
-command /trade <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/trade <&egiocatore&6>&c.
+command /trade [<target: offline player>]:
     description: Scambia oggetti con un giocatore, anche a distanza.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to all players
     trigger:
-        set {_a} to tradeGenre(player)
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/trade %tc_arg(player, "global", "argument.player")%")
+            stop
         if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline."
+            tr_sendv(player, "{@prefix}", "global", "error.player_offline", "&c", "player", "&6%{_target}%")
             stop
         if {_target} is player:
-            send "{@prefix} &cNon puoi scambiare oggetti con te stess%{_a}%!"
+            send "{@prefix} %tg(player, player, "trade", "error.self", "&c")%"
             play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
             stop
         if {difficulty.info.hardcore_death::%player%} is true:
-            send "{@prefix} &cNon puoi scambiare oggetti finché sei un fantasma."
+            tr_send(player, "{@prefix}", "trade", "error.you_are_ghost", "&c")
             stop
         if {difficulty.info.hardcore_death::%{_target}%} is true:
-            send "{@prefix} &6%{_target}% &cè un fantasma e non può scambiare oggetti."
+            tr_sendv(player, "{@prefix}", "trade", "error.player_is_ghost", "&c", "player", "&6%{_target}%")
+            stop
+        if {@can_receive_trade_requests_arg} is not true:
+            tr_sendv(player, "{@prefix}", "trade", "error.cannot_receive", "&c", "player", "&6%{_target}%")
             stop
         if {-trade::%player%::gui} is set:
-            send "{@prefix} &cSei già in uno scambio!"
+            tr_send(player, "{@prefix}", "trade", "error.you_are_trading", "&c")
             play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
             stop
         if {-trade::%{_target}%::gui} is set:
-            send "{@prefix} &6%{_target}% &csta già facendo uno scambio. Riprova più tardi."
+            tr_sendv(player, "{@prefix}", "trade", "error.player_is_trading", "&c", "player", "&6%{_target}%")
             play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
             stop
         if {-trade.req::%{_target}%::%player%} is set:
-            send "{@prefix} &cHai già inviato una richiesta di scambio a &6%{_target}%&c!"
+            tr_sendv(player, "{@prefix}", "trade", "error.already_sent", "&c", "player", "&6%{_target}%")
             stop
         # se l'altro giocatore ti aveva già inviato una richiesta, la accetto in automatico
         if {-trade.req::%player%::%{_target}%} is set:
@@ -56,107 +63,111 @@ command /trade <target: offline player>:
         set {-trade.req::%{_target}%::%player%} to {_id}
         add player to {-trade.list::%{_target}%::*}
         send "" to player
-        send "{@prefix} &6Hai inviato una richiesta di scambio a &c%{_target}%&6." to player
-        send "{@prefix} &6Ha &c{@time} secondi &6per accettare." to player
+        tr_sendv(player, "{@prefix}", "trade", "request.sent", "&6", "player", "&c%{_target}%")
+        tr_sendv(player, "{@prefix}", "global", "request.time_to_accept", "&6", "time", "&c%tc_time(player, "second", {@time})%")
         send "" to player
-        send formatted "{@prefix} &6Per annullare la richiesta: <click:run_command:/tradecancel %{_target}%>&c&l[ANNULLA]</click>" to player
+        set {_btn} to tr_button("&c&l[%tc(player, "button.cancel")%]", "/tradecancel %{_target}%")
+        send formatted "{@prefix} &6%tc(player, "request.to_cancel")% %{_btn}%" to player
         send "" to player
         send "" to {_target}
-        send "{@prefix} &c%player% &6vorrebbe scambiare degli oggetti con te. Hai &c{@time} secondi &6per accettare." to {_target}
-        send formatted "{@prefix} <hover:show_text:'&2Clicca per accettare la richiesta di &a%player%&2'><click:run_command:/tradeaccept %player%>&a&l[ACCETTA]</click></hover><reset> <hover:show_text:'&4Clicca per rifiutare la richiesta di &c%player%&4'><click:run_command:/tradedeny %player%>&c&l[RIFIUTA]</click></hover><reset>" to {_target}
+        set {_a} to trv({_target}, "trade", "request.received", "&6", "player", "&c%player%")
+        set {_b} to tcv({_target}, "request.you_have_time_to_accept", "&6", "time", "&c%tc_time({_target}, "second", {@time})%")
+        send "{@prefix} %{_a}% %{_b}%" to {_target}
+        set {_hy} to trv({_target}, "trade", "request.accept_hover", "&2", "player", "&a%player%")
+        set {_hn} to trv({_target}, "trade", "request.deny_hover", "&4", "player", "&c%player%")
+        set {_y} to tr_button("&a&l[%tc({_target}, "button.accept")%]", "/tradeaccept %player%", {_hy})
+        set {_n} to tr_button("&c&l[%tc({_target}, "button.deny")%]", "/tradedeny %player%", {_hn})
+        send formatted "{@prefix} %{_y}% %{_n}%" to {_target}
         send "" to {_target}
         wait {@time} seconds
         if {-trade.req::%{_target}%::%player%} is {_id}:
             delete {-trade.req::%{_target}%::%player%}
             remove player from {-trade.list::%{_target}%::*}
-            send "{@prefix} &6%{_target}% &cnon ha accettato la tua richiesta di scambio entro il tempo limite." to player
-            send "{@prefix} &cLa richiesta di scambio di &6%player% &cè scaduta." to {_target}
+            tr_sendv(player, "{@prefix}", "trade", "request.expired_sender", "&c", "player", "&6%{_target}%")
+            tr_sendv({_target}, "{@prefix}", "trade", "request.expired_receiver", "&c", "player", "&6%player%")
 
-command /tradeaccept <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradeaccept <&egiocatore&6>&c.
+command /tradeaccept [<target: offline player>]:
     description: Accetta una richiesta di scambio.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-trade.list::%player%::*}
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/tradeaccept %tc_arg(player, "global", "argument.player")%")
+            stop
         if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline."
+            tr_sendv(player, "{@prefix}", "global", "error.player_offline", "&c", "player", "&6%{_target}%")
             stop
         tradeAccept(player, {_target})
 
-command /tradedeny <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradedeny <&egiocatore&6>&c.
+command /tradedeny [<target: offline player>]:
     description: Rifiuta una richiesta di scambio.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-trade.list::%player%::*}
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/tradedeny %tc_arg(player, "global", "argument.player")%")
+            stop
         if {-trade.req::%player%::%{_target}%} is not set:
-            send "{@prefix} &6%{_target}% &cnon ti ha inviato richieste di scambio di recente."
+            tr_sendv(player, "{@prefix}", "trade", "request.none_received", "&c", "player", "&6%{_target}%")
             stop
         delete {-trade.req::%player%::%{_target}%}
         remove {_target} from {-trade.list::%player%::*}
-        send "{@prefix} &6Hai rifiutato la richiesta di scambio di &c%{_target}%&6."
+        tr_sendv(player, "{@prefix}", "trade", "request.you_denied", "&6", "player", "&c%{_target}%")
         if {_target} is online:
-            send "{@prefix} &c%player% &6ha rifiutato la tua richiesta di scambio." to {_target}
+            tr_sendv({_target}, "{@prefix}", "trade", "request.player_denied", "&6", "player", "&c%player%")
 
-command /tradecancel <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradecancel <&egiocatore&6>&c.
+command /tradecancel [<target: offline player>]:
     description: Annulla la richiesta di scambio che hai inviato.
     executable by: player
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/tradecancel %tc_arg(player, "global", "argument.player")%")
+            stop
         if {-trade.req::%{_target}%::%player%} is not set:
-            send "{@prefix} &cNon hai inviato richieste di scambio a &6%{_target}% &cdi recente."
+            tr_sendv(player, "{@prefix}", "trade", "request.none_sent", "&c", "player", "&6%{_target}%")
             stop
         delete {-trade.req::%{_target}%::%player%}
         remove player from {-trade.list::%{_target}%::*}
-        send "{@prefix} &cHai annullato la richiesta di scambio per &6%{_target}%&c."
+        tr_sendv(player, "{@prefix}", "trade", "request.you_cancelled", "&c", "player", "&6%{_target}%")
         if {_target} is online:
-            send "{@prefix} &6%player% &cha annullato la richiesta di scambio che ti aveva inviato." to {_target}
+            tr_sendv({_target}, "{@prefix}", "trade", "request.player_cancelled", "&c", "player", "&6%player%")
 
-command /tradetoggle <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/tradetoggle <&egiocatore&6>&c.
+command /tradetoggle [<target: offline player>]:
     description: Attiva o disattiva la ricezione di richieste di scambio di un giocatore.
     executable by: console
     suggestions:
         set the suggestions for the offline player argument to all players
     trigger:
-        if {settings.privacy.can_receive_trade_requests::%{_target}%} is not true:
-            delete {settings.privacy.can_receive_trade_requests_marker::%{_target}%}
-            set {settings.privacy.can_receive_trade_requests::%{_target}%} to true
-            set {-settings.privacy.can_receive_trade_requests_marker::%{_target}%} to "&a✔"
-            send "{@prefix} &6Hai attivato la ricezione di richieste di scambio per &c%{_target}%&6."
+        if {_target} is not set:
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/tradetoggle %tc_arg(sender, "global", "argument.player")%")
+            stop
+        {@can_receive_trade_requests_arg_toggle}
+        if {@can_receive_trade_requests_arg} is true:
+            tr_sendv(sender, "{@prefix}", "trade", "toggle.enabled", "&6", "player", "&c%{_target}%")
             if {_target} is online:
-                send "{@prefix} &6Da adesso gli altri giocatori potranno scambiare oggetti con te." to {_target}
+                tr_send({_target}, "{@prefix}", "trade", "toggle.enabled_target", "&6")
         else:
-            delete {settings.privacy.can_receive_trade_requests::%{_target}%}
-            set {-settings.privacy.can_receive_trade_requests_marker::%{_target}%} to "&c✘"
-            delete {settings.privacy.can_receive_trade_requests_marker::%{_target}%}
-            send "{@prefix} &cHai disattivato la ricezione di richieste di scambio per &6%{_target}%&c."
+            tr_sendv(sender, "{@prefix}", "trade", "toggle.disabled", "&c", "player", "&6%{_target}%")
             if {_target} is online:
-                send "{@prefix} &cDa adesso gli altri giocatori non potranno più scambiare oggetti con te." to {_target}
+                tr_send({_target}, "{@prefix}", "trade", "toggle.disabled_target", "&c")
 
 command /tradehelp:
     description: Mostra la lista di tutti i comandi disponibili per gli scambi.
     executable by: player and console
     trigger:
-        if sender is player:
-            send ""
-            send "&aLISTA COMANDI PER GLI SCAMBI"
-            send "&f- &b/trade <&egiocatore&b>&7: &oChiedi a un giocatore di avviare uno scambio."
-            send "&f- &b/tradeaccept <&egiocatore&b>&7: &oAccetta la richiesta di scambio di un giocatore."
-            send "&f- &b/tradedeny <&egiocatore&b>&7: &oRifiuta la richiesta di scambio di un giocatore."
-            send "&f- &b/tradecancel <&egiocatore&b>&7: &oAnnulla la richiesta di scambio inviata a un giocatore."
-            send "&f- &b/tradehelp&7: &oMostra questa lista."
-            send ""
-            stop
+        send "" to sender
+        send tr(sender, "trade", "help.title", "&a") to sender
+        if sender is a player:
+            tr_help_line(sender, "&b", "trade", "trade", "help.trade", "argument.player")
+            tr_help_line(sender, "&b", "tradeaccept", "trade", "help.accept", "argument.player")
+            tr_help_line(sender, "&b", "tradedeny", "trade", "help.deny", "argument.player")
+            tr_help_line(sender, "&b", "tradecancel", "trade", "help.cancel", "argument.player")
         else:
-            send ""
-            send "&aLISTA COMANDI PER GLI SCAMBI"
-            send "&f- &b/tradetoggle <&egiocatore&b>&7: &oAttiva o disattiva la ricezione di richieste di scambio per un giocatore."
-            send "&f- &b/tradehelp&7: &oMostra questa lista."
-            send ""
-            stop
+            tr_help_line(sender, "&b", "tradetoggle", "trade", "help.toggle", "argument.player")
+        tr_help_line(sender, "&b", "tradehelp", "global", "help_list.this_list")
+        send "" to sender
 
 # ============================================================
 #  FUNZIONI: RICHIESTE
@@ -165,29 +176,23 @@ command /tradehelp:
 # p = chi accetta, t = chi ha inviato la richiesta
 function tradeAccept(p: player, t: player):
     if {-trade.req::%{_p}%::%{_t}%} is not set:
-        send "{@prefix} &6%{_t}% &cnon ti ha inviato richieste di scambio di recente." to {_p}
+        tr_sendv({_p}, "{@prefix}", "trade", "request.none_received", "&c", "player", "&6%{_t}%")
         stop
     delete {-trade.req::%{_p}%::%{_t}%}
     remove {_t} from {-trade.list::%{_p}%::*}
     if {-trade::%{_p}%::gui} is set:
-        send "{@prefix} &cSei già in uno scambio!" to {_p}
+        tr_send({_p}, "{@prefix}", "trade", "error.you_are_trading", "&c")
         stop
     if {-trade::%{_t}%::gui} is set:
-        send "{@prefix} &6%{_t}% &csta già facendo uno scambio. Riprova più tardi." to {_p}
+        tr_sendv({_p}, "{@prefix}", "trade", "error.player_is_trading", "&c", "player", "&6%{_t}%")
         stop
-    send "{@prefix} &6Hai accettato la richiesta di &c%{_t}%&6." to {_p}
-    send "{@prefix} &c%{_p}% &6ha accettato la tua richiesta di scambio." to {_t}
+    tr_sendv({_p}, "{@prefix}", "trade", "request.you_accepted", "&6", "player", "&c%{_t}%")
+    tr_sendv({_t}, "{@prefix}", "trade", "request.player_accepted", "&6", "player", "&c%{_p}%")
     tradeOpen({_t}, {_p})
 
 # ============================================================
 #  FUNZIONI: GUI E SLOT
 # ============================================================
-
-# Restituisce la desinenza di genere del giocatore: "o" (maschile) o "a" (femminile)
-function tradeGenre(p: player) :: text:
-    if {genre.%{_p}%} is "%{-server.genre.female}%":
-        return "a"
-    return "o"
 
 # "a" = la TUA metà (sinistra), "b" = la metà dell'ALTRO (destra, sola lettura)
 function tradeSlots(side: text) :: numbers:
@@ -223,14 +228,28 @@ function tradeFree(p: player) :: number:
 function tradeLayout(g: inventory, m: player, o: player):
     set slot 45, 47, 51 and 53 of {_g} to black stained glass pane named "&r"
     set slot 4, 13, 22, 31 and 40 of {_g} to gray stained glass pane named "&r"
-    set slot 46 of {_g} to {_m}'s skull named "&9La tua offerta" with lore "&7Qui ci sono gli oggetti", "&7che offrirai."
-    set slot 52 of {_g} to {_o}'s skull named "&9Offerta di %{_o}%" with lore "&7Qui ci sono gli oggetti che", "&7riceverai da &6%{_o}%&7."
-    set slot 49 of {_g} to barrier named "&cAnnulla scambio" with lore "&7Gli oggetti torneranno" and "&7ai proprietari."
+
+    set {_name} to tr({_m}, "trade", "gui.your_offer.name", "&9")
+    add tr({_m}, "trade", "gui.your_offer.line_1", "&7") to {_a::*}
+    add tr({_m}, "trade", "gui.your_offer.line_2", "&7") to {_a::*}
+    set slot 46 of {_g} to {_m}'s skull named {_name} with lore {_a::*}
+
+    set {_name} to trv({_m}, "trade", "gui.partner_offer.name", "&9", "player", "%{_o}%")
+    add tr({_m}, "trade", "gui.partner_offer.line_1", "&7") to {_b::*}
+    add trv({_m}, "trade", "gui.partner_offer.line_2", "&7", "player", "&6%{_o}%") to {_b::*}
+    set slot 52 of {_g} to {_o}'s skull named {_name} with lore {_b::*}
+
+    set {_name} to tr({_m}, "trade", "gui.cancel_button.name", "&c")
+    add tr({_m}, "trade", "gui.cancel_button.line_1", "&7") to {_c::*}
+    add tr({_m}, "trade", "gui.cancel_button.line_2", "&7") to {_c::*}
+    set slot 49 of {_g} to barrier named {_name} with lore {_c::*}
 
 # a = chi ha inviato la richiesta, b = chi l'ha accettata
 function tradeOpen(a: player, b: player):
-    set {_ga} to a new chest inventory with 6 rows named "Scambio con &9%{_b}%"
-    set {_gb} to a new chest inventory with 6 rows named "Scambio con &9%{_a}%"
+    set {_na} to trv({_a}, "trade", "gui.title", "", "player", "&9%{_b}%")
+    set {_nb} to trv({_b}, "trade", "gui.title", "", "player", "&9%{_a}%")
+    set {_ga} to a new chest inventory with 6 rows named {_na}
+    set {_gb} to a new chest inventory with 6 rows named {_nb}
     tradeLayout({_ga}, {_a}, {_b})
     tradeLayout({_gb}, {_b}, {_a})
     set {-trade::%{_a}%::gui} to {_ga}
@@ -251,16 +270,30 @@ function tradeButtonsFor(p: player):
     if {_g} is not set:
         stop
     set {_o} to {-trade::%{_p}%::partner}
-    set {_gt} to tradeGenre({_p})
-    set {_gp} to tradeGenre({_o})
     if {-trade::%{_p}%::ready} is true:
-        set slot 48 of {_g} to lime dye named "&aPront%{_gt}%" with lore "&7Fatto! Attendi che &6%{_o}%", "&7finisca e sia pront%{_gp}%.", "" and "&e&l↪ &eClicca per modificare."
+        set {_name} to tg({_p}, {_p}, "trade", "gui.ready.name", "&a")
+        add trv({_p}, "trade", "gui.ready.line_1", "&7", "player", "&6%{_o}%") to {_a::*}
+        add tg({_p}, {_o}, "trade", "gui.ready.line_2", "&7") to {_a::*}
+        add "" to {_a::*}
+        add tc_hint({_p}, "trade", "gui.ready.hint") to {_a::*}
+        set slot 48 of {_g} to lime dye named {_name} with lore {_a::*}
     else:
-        set slot 48 of {_g} to gray dye named "&cNon pront%{_gt}%" with lore "&7Preparati e decidi bene", "&7cosa scambiare!", "" and "&e&l↪ &eClicca per confermare."
+        set {_name} to tg({_p}, {_p}, "trade", "gui.not_ready.name", "&c")
+        add tr({_p}, "trade", "gui.not_ready.line_1", "&7") to {_a::*}
+        add tr({_p}, "trade", "gui.not_ready.line_2", "&7") to {_a::*}
+        add "" to {_a::*}
+        add tc_hint({_p}, "trade", "gui.not_ready.hint") to {_a::*}
+        set slot 48 of {_g} to gray dye named {_name} with lore {_a::*}
     if {-trade::%{_o}%::ready} is true:
-        set slot 50 of {_g} to lime dye named "&a%{_o}% è pront%{_gp}%" with lore "&6%{_o}% &7ha confermato lo", "&7scambio e sta aspettando" and "&7te per concluderlo."
+        set {_name} to tgv({_p}, {_o}, "trade", "gui.partner_ready.name", "&a", "player", "%{_o}%")
+        add trv({_p}, "trade", "gui.partner_ready.line_1", "&7", "player", "&6%{_o}%") to {_b::*}
+        add tr({_p}, "trade", "gui.partner_ready.line_2", "&7") to {_b::*}
+        add tr({_p}, "trade", "gui.partner_ready.line_3", "&7") to {_b::*}
+        set slot 50 of {_g} to lime dye named {_name} with lore {_b::*}
     else:
-        set slot 50 of {_g} to gray dye named "&c%{_o}% non è pront%{_gp}%" with lore "&6%{_o}% &7non ha ancora finito."
+        set {_name} to tgv({_p}, {_o}, "trade", "gui.partner_not_ready.name", "&c", "player", "%{_o}%")
+        add trv({_p}, "trade", "gui.partner_not_ready.line_1", "&7", "player", "&6%{_o}%") to {_b::*}
+        set slot 50 of {_g} to gray dye named {_name} with lore {_b::*}
 
 # Aggiorna i pulsanti di entrambi i giocatori
 function tradeButtons(p: player):
@@ -350,8 +383,8 @@ function tradeReset(p: player):
     delete {-trade::%{_p}%::ready}
     delete {-trade::%{_o}%::ready}
     tradeButtons({_p})
-    send action bar "&cLo scambio è stato modificato: sono stati tolti gli stati di pronto." to {_p}
-    send action bar "&cLo scambio è stato modificato: sono stati tolti gli stati di pronto." to {_o}
+    send action bar tr({_p}, "trade", "status.trade_modified", "&c") to {_p}
+    send action bar tr({_o}, "trade", "status.trade_modified", "&c") to {_o}
     play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
     play sound "{@error_sound}" with volume 1 and pitch 0 at {_o} for {_o}
 
@@ -360,17 +393,15 @@ function tradeReady(p: player):
     if {-trade::%{_p}%::gui} is not set:
         stop
     set {_o} to {-trade::%{_p}%::partner}
-    set {_gt} to tradeGenre({_p})
-    set {_gp} to tradeGenre({_o})
     # prima allineo le GUI: se l'offerta è cambiata, la conferma viene ignorata
     if tradeRefresh({_p}) is true:
-        send action bar "&cL'offerta è cambiata: ricontrolla e conferma di nuovo lo stato di pronto." to {_p}
+        send action bar tr({_p}, "trade", "status.offer_changed", "&c") to {_p}
         stop
     if {-trade::%{_p}%::ready} is true:
         delete {-trade::%{_p}%::ready}
         tradeButtons({_p})
-        send action bar "&cNon sei più pront%{_gt}%." to {_p}
-        send action bar "&6%{_p}% &cnon è più pront%{_gt}%." to {_o}
+        send action bar tg({_p}, {_p}, "trade", "status.you_not_ready", "&c") to {_p}
+        send action bar tgv({_o}, {_p}, "trade", "status.player_not_ready", "&c", "player", "&6%{_p}%") to {_o}
         play sound "{@cancel_sound}" with volume 1 and pitch 1.3 at {_p} for {_p}
         stop
     set {-trade::%{_p}%::ready} to true
@@ -379,17 +410,17 @@ function tradeReady(p: player):
         tradeComplete({_p})
     else:
         play sound "{@ready_sound}" with volume 1 and pitch 1.3 at {_p} for {_p}
-        send action bar "&aSei pront%{_gt}%. In attesa di &6%{_o}%&a..." to {_p}
-        send action bar "&6%{_p}% &aè pront%{_gt}% e ti sta aspettando." to {_o}
+        send action bar tgv({_p}, {_p}, "trade", "status.you_ready", "&a", "player", "&6%{_o}%") to {_p}
+        send action bar tgv({_o}, {_p}, "trade", "status.player_ready", "&a", "player", "&6%{_p}%") to {_o}
 
-# Blocca il completamento e azzera le conferme. mp = messaggio per p, mo = messaggio per l'altro giocatore
-function tradeBlock(p: player, mp: text, mo: text):
+# Blocca il completamento e azzera le conferme. kp / ko = chiavi in trade.yml per p e per l'altro
+function tradeBlock(p: player, kp: text, ko: text, n: number = 0):
     set {_o} to {-trade::%{_p}%::partner}
     delete {-trade::%{_p}%::ready}
     delete {-trade::%{_o}%::ready}
     tradeButtons({_p})
-    send "{@prefix} %{_mp}%" to {_p}
-    send "{@prefix} %{_mo}%" to {_o}
+    tr_sendv({_p}, "{@prefix}", "trade", {_kp}, "&c", ("player", "slots"), ("&6%{_o}%", "&6%{_n}%"))
+    tr_sendv({_o}, "{@prefix}", "trade", {_ko}, "&c", ("player", "slots"), ("&6%{_p}%", "&6%{_n}%"))
     play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
     play sound "{@error_sound}" with volume 1 and pitch 0 at {_o} for {_o}
 
@@ -413,13 +444,13 @@ function tradeComplete(p: player):
             add 1 to {_nb}
     if {_na} = 0:
         if {_nb} = 0:
-            tradeBlock({_p}, "&cNon è stato possibile concludere lo scambio: nessuno ha offerto nulla.", "&cNon è stato possibile concludere lo scambio: nessuno ha offerto nulla.")
+            tradeBlock({_p}, "complete.nothing_offered", "complete.nothing_offered")
             stop
     if {_na} > tradeFree({_b}):
-        tradeBlock({_b}, "&cIl tuo inventario non ha abbastanza spazio: libera almeno &6%{_na}% &cslot e riprova.", "&6%{_b}% &cnon ha abbastanza spazio nell'inventario per ricevere gli oggetti.")
+        tradeBlock({_b}, tc_pkey({_b}, "complete.your_inventory_full", {_na}), "complete.player_inventory_full", {_na})
         stop
     if {_nb} > tradeFree({_a}):
-        tradeBlock({_a}, "&cIl tuo inventario non ha abbastanza spazio: libera almeno &6%{_nb}% &cslot e riprova.", "&6%{_a}% &cnon ha abbastanza spazio nell'inventario per ricevere gli oggetti.")
+        tradeBlock({_a}, tc_pkey({_a}, "complete.your_inventory_full", {_nb}), "complete.player_inventory_full", {_nb})
         stop
     # trasferimento: l'offerta di A va a B, quella di B va ad A
     loop {_s::*}:
@@ -433,19 +464,21 @@ function tradeComplete(p: player):
             give {_it} to {_a}
             add "%{_it}%" to {_lb::*}
         set slot loop-value of {_gb} to air
-    set {_ta} to "niente"
-    set {_tb} to "niente"
+    set {_ta} to tr(console, "trade", "log.nothing")
+    set {_tb} to tr(console, "trade", "log.nothing")
     if {_la::*} is set:
         set {_ta} to join {_la::*} with ", "
     if {_lb::*} is set:
         set {_tb} to join {_lb::*} with ", "
-    log "[TRADE] %{_a}% ha dato: %{_ta}% | %{_b}% ha dato: %{_tb}%" to "trade.log"
+    set {_x} to trv(console, "trade", "log.gave", "", ("player", "items"), ({_a}, {_ta}))
+    set {_y} to trv(console, "trade", "log.gave", "", ("player", "items"), ({_b}, {_tb}))
+    log "[TRADE] %{_x}% | %{_y}%" to "trade.log"
     delete {-trade::%{_a}%::*}
     delete {-trade::%{_b}%::*}
     close {_a}'s inventory
     close {_b}'s inventory
-    send "{@prefix} &aScambio con &b%{_b}% &aconcluso!" to {_a}
-    send "{@prefix} &aScambio con &b%{_a}% &aconcluso!" to {_b}
+    tr_sendv({_a}, "{@prefix}", "trade", "complete.success", "&a", "player", "&b%{_b}%")
+    tr_sendv({_b}, "{@prefix}", "trade", "complete.success", "&a", "player", "&b%{_a}%")
     play sound "{@trade_sound}" with volume 1 at {_a} for {_a}
     play sound "{@melody_sound}" with volume 1 and pitch 2 at {_a} for {_a}
     play sound "{@trade_sound}" with volume 1 at {_b} for {_b}
@@ -466,8 +499,8 @@ function tradeReturn(g: inventory, p: player) :: boolean:
         set slot loop-value of {_g} to air
     return {_dropped}
 
-# Annulla lo scambio: m = messaggio per l'altro giocatore
-function tradeCancel(p: player, m: text):
+# Annulla lo scambio: k = motivo mostrato all'altro (chiave "cancel.<k>" di trade.yml)
+function tradeCancel(p: player, k: text):
     set {_g} to {-trade::%{_p}%::gui}
     if {_g} is not set:
         stop
@@ -488,18 +521,23 @@ function tradeCancel(p: player, m: text):
     set {_do} to tradeReturn({_go}, {_o})
     close {_p}'s inventory
     close {_o}'s inventory
+    set {_mp} to tr({_p}, "trade", "cancel.by_you", "&c")
     if {_np} = 0:
-        send "{@prefix} &cHai annullato lo scambio." to {_p}
+        send "{@prefix} %{_mp}%" to {_p}
     else if {_dp} is true:
-        send "{@prefix} &cHai annullato lo scambio. Il tuo inventario era pieno: alcuni oggetti sono stati lasciati a terra ai tuoi piedi!" to {_p}
+        send "{@prefix} %{_mp}% %tr({_p}, "trade", "cancel.items_dropped", "&c")%" to {_p}
     else:
-        send "{@prefix} &cHai annullato lo scambio. I tuoi oggetti sono ritornati nell'inventario." to {_p}
+        send "{@prefix} %{_mp}% %tr({_p}, "trade", "cancel.items_returned", "&c")%" to {_p}
+    if {_k} is "partner_quit":
+        set {_mo} to tgv({_o}, {_p}, "trade", "cancel.partner_quit", "&c", "player", "&6%{_p}%")
+    else:
+        set {_mo} to trv({_o}, "trade", "cancel.%{_k}%", "&c", "player", "&6%{_p}%")
     if {_no} = 0:
-        send "{@prefix} %{_m}%" to {_o}
+        send "{@prefix} %{_mo}%" to {_o}
     else if {_do} is true:
-        send "{@prefix} %{_m}% &7Il tuo inventario era pieno: alcuni oggetti sono stati lasciati a terra ai tuoi piedi!" to {_o}
+        send "{@prefix} %{_mo}% %tr({_o}, "trade", "cancel.items_dropped", "&7")%" to {_o}
     else:
-        send "{@prefix} %{_m}% &7I tuoi oggetti sono ritornati nell'inventario." to {_o}
+        send "{@prefix} %{_mo}% %tr({_o}, "trade", "cancel.items_returned", "&7")%" to {_o}
     play sound "{@cancel_sound}" with volume 1 at {_p} for {_p}
     play sound "{@cancel_sound}" with volume 1 at {_o} for {_o}
 
@@ -519,7 +557,7 @@ on inventory click:
             cancel event
             if click type is left mouse button:
                 wait 1 tick
-                tradeCancel(player, "&6%player% &cha annullato lo scambio.")
+                tradeCancel(player, "by_partner")
             stop
         if {_s} is 48:
             cancel event
@@ -615,11 +653,11 @@ on inventory close:
         stop
     if event-inventory is not {_g}:
         stop
-    tradeCancel(player, "&6%player% &cha interrotto lo scambio.")
+    tradeCancel(player, "interrupted")
 
 on quit:
     if {-trade::%player%::gui} is set:
-        tradeCancel(player, "&6%player% &cè uscit%tradeGenre(player)% dal server: scambio annullato.")
+        tradeCancel(player, "partner_quit")
     delete {-trade.req::%player%::*}
     delete {-trade.list::%player%::*}
 
@@ -627,4 +665,4 @@ on quit:
 on unload:
     loop all players:
         if {-trade::%loop-player%::gui} is set:
-            tradeCancel(loop-player, "&cScambio annullato: il sistema è stato ricaricato.")
+            tradeCancel(loop-player, "reload")

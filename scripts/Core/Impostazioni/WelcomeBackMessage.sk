@@ -1,7 +1,13 @@
 options:
     genre: {genre.%player%}
-    wb_message: {settings.customization.wb_message::%player%}
-    scoreboard: {settings.customization.scoreboard::%player%}
+    wb_message: sGet(player, "customization.wb_message")
+    scoreboard: sGet(player, "customization.scoreboard")
+
+function wb(p: player, k: string, b: string = "", i: number = 0) :: string:
+    return tr_indent(tr({_p}, "welcomebackmessage", {_k}, {_b}), {_i})
+
+function wbv(p: player, k: string, b: string, names: strings, vals: objects, i: number = 0) :: string:
+    return tr_indent(trv({_p}, "welcomebackmessage", {_k}, {_b}, {_names::*}, {_vals::*}), {_i})
 
 on join:
     set {_uuid} to "%uuid of player%"
@@ -11,30 +17,38 @@ on join:
     set {players::%{_uuid}%} to player's name
     if {_giaRegistrato} is true:
         if {@genre} is set:
-            wait 3 ticks
+            wait 23 ticks
+            if player is not online:
+                stop
             if {@wb_message} is true:
                 set {_OnlinePlayers} to number of players
                 set {_air_temperature} to placeholder "rs_air_temperature" from player
-                wait 20 ticks
                 send "" to player
-                if {@genre} is "%{-server.genre.male}%":
-                    send " &bBentornato nella %{-server.name}%, &9%player%&b!" to player
-                else:
-                    send " &dBentornata nella %{-server.name}%, &5%player%&d!" to player
-                #send "" to player
+                set {_server} to "%{-server.name}%"
+                set {_g} to "male"
+                set {_nc} to "&9"
+                set {_bc} to "&b"
+                if {@genre} is "%{-server.genre.female}%":
+                    set {_g} to "female"
+                    set {_nc} to "&5"
+                    set {_bc} to "&d"
+                set {_n} to "%{_nc}%%player%"
+                set {_m} to wbv(player, "welcome.%{_g}%", {_bc}, "player", {_n}, 1)
+                send {_m} to player
                 if {_OnlinePlayers} = 1:
-                    send "  &6Al momento ci sei solo tu nel server." to player
+                    send wb(player, "online_players.only_you", "&6", 2) to player
                 else if {_OnlinePlayers} = 2:
-                    send  "  &6Al momento c'è un altro giocatore insieme a te." to player
+                    send wb(player, "online_players.one_other", "&6", 2) to player
                 else if {_OnlinePlayers} > 2:
-                    send  "  &6Al momento ci sono altri &e%({_OnlinePlayers} - 1)% giocatori &6insieme a te." to player
-                #send "" to player
-                send "  &7La temperatura esterna è di &a%{_air_temperature}%°C&7." to player
+                    set {_c} to "&e%({_OnlinePlayers} - 1)%"
+                    send wbv(player, "online_players.many_others", "&6", "count", {_c}, 2) to player
+                set {_t} to "&a%{_air_temperature}%°C"
+                send wbv(player, "outdoor_temperature", "&7", "temperature", {_t}, 2) to player
                 if {@scoreboard} is not true:
                     set {_temperature} to placeholder "rs_temperature" from player
                     set {_next_season_in} to placeholder "rs_days_until_next_season" from player
-                    set {_next_season} to placeholder "rs_next_season" from player
-                    set {_season} to placeholder "rs_season" from player
+                    set {_next_season} to seasonName(player, placeholder "rs_next_season" from player)
+                    set {_season} to seasonName(player, placeholder "rs_season" from player)
                     set {_time} to placeholder "rs_time_smp" from player
                     set {_weekday} to placeholder "rs_weekday" from player
                     set {_day} to placeholder "rs_day" from player
@@ -45,12 +59,24 @@ on join:
                     set {_player_z} to placeholder "player_z" from player
                     set {_player_biome} to placeholder "player_biome_capitalized" from player
                     send "" to player
-                    send formatted "&4&k0 <hover:show_text:'Clicca per riattivarla'><click:run_command:'/sbtoggle'>&c&n&lSCOREBOARD DISATTIVATA&r&c. &6Ecco a te alcune informazioni utili. &4&k0" to player
+                    # Intestazione con hover + click
+                    set {_hover} to wb(player, "scoreboard_disabled.hover_enable_again")
+                    replace all "'" with "’" in {_hover}
+                    set {_title} to wb(player, "scoreboard_disabled.title", "&c&n&l")
+                    set {_intro} to wb(player, "scoreboard_disabled.useful_info_intro", "&6")
+                    send formatted "&4&k0 <hover:show_text:'%{_hover}%'><click:run_command:'/sbtoggle'>%{_title}%&r %{_intro}% &4&k0" to player
                     send "" to player
-                    send formatted "  &7È <hover:show_text:'&7%{_next_season_in}% giorni &falla prossima stagione: %{_next_season}%&f'>&f%{_weekday}% %{_day}%/%{_month}%/%{_year}%</hover>&r&7, è %{_season}%&7 e sono le &b%{_time}%&7." to player
-                    if  {@genre} is "%{-server.genre.male}%":
-                        send "  &7Sei rientrato nel bioma &b%{_player_biome}% &7alle coordinate &a%{_player_x}% %{_player_y}% %{_player_z}%&7." to player
-                    else:
-                        send "  &7Sei rientrata nel bioma &b%{_player_biome}% &7alle coordinate &a%{_player_x}% %{_player_y}% %{_player_z}%&7." to player
-                    send "  &7La tua temperatura è di &e%{_temperature}%&7." to player
+                    # Data, stagione e ora
+                    set {_hv} to wbv(player, "scoreboard_disabled.date_hover", "&f", ("days", "next_season"), ("&7%{_next_season_in}%", {_next_season}))
+                    replace all "'" with "’" in {_hv}
+                    set {_date} to "<hover:show_text:'%{_hv}%'>&f%{_weekday}% %{_day}%/%{_month}%/%{_year}%</hover>&r"
+                    set {_tm} to "&b%{_time}%"
+                    set {_m} to wbv(player, "scoreboard_disabled.date_season_time", "&7", ("date", "season", "time"), ({_date}, {_season}, {_tm}), 2)
+                    send formatted "%{_m}%" to player
+                    # Bioma e coordinate
+                    set {_biome} to "&b%{_player_biome}%"
+                    set {_coords} to "&a%{_player_x}% %{_player_y}% %{_player_z}%"
+                    send wbv(player, "scoreboard_disabled.returned_to_biome.%{_g}%", "&7", ("biome", "coordinates"), ({_biome}, {_coords}), 2) to player
+                    set {_bt} to "&e%{_temperature}%"
+                    send wbv(player, "scoreboard_disabled.body_temperature", "&7", "temperature", {_bt}, 2) to player
                 send "" to player

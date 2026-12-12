@@ -1,0 +1,123 @@
+error:
+  self:
+    male: "Non puoi scambiare oggetti con te stesso!"
+    female: "Non puoi scambiare oggetti con te stessa!"
+  you_are_ghost: "Non puoi scambiare oggetti finché sei un fantasma."
+  player_is_ghost: "{player} è un fantasma e non può scambiare oggetti."
+  cannot_receive: "{player} non può ricevere richieste di scambio."
+  you_are_trading: "Sei già in uno scambio!"
+  player_is_trading: "{player} sta già facendo uno scambio. Riprova più tardi."
+  already_sent: "Hai già inviato una richiesta di scambio a {player}!"
+
+request:
+  sent: "Hai inviato una richiesta di scambio a {player}."
+  received: "{player} vorrebbe scambiare degli oggetti con te."
+  accept_hover: "Clicca per accettare la richiesta di {player}"
+  deny_hover: "Clicca per rifiutare la richiesta di {player}"
+  expired_sender: "{player} non ha accettato la tua richiesta di scambio entro il tempo limite."
+  expired_receiver: "La richiesta di scambio di {player} è scaduta."
+  none_received: "{player} non ti ha inviato richieste di scambio di recente."
+  none_sent: "Non hai inviato richieste di scambio a {player} di recente."
+  you_accepted: "Hai accettato la richiesta di {player}."
+  player_accepted: "{player} ha accettato la tua richiesta di scambio."
+  you_denied: "Hai rifiutato la richiesta di scambio di {player}."
+  player_denied: "{player} ha rifiutato la tua richiesta di scambio."
+  you_cancelled: "Hai annullato la richiesta di scambio per {player}."
+  player_cancelled: "{player} ha annullato la richiesta di scambio che ti aveva inviato."
+
+toggle:
+  enabled: "Hai attivato la ricezione di richieste di scambio per {player}."
+  enabled_target: "Da adesso gli altri giocatori potranno scambiare oggetti con te."
+  disabled: "Hai disattivato la ricezione di richieste di scambio per {player}."
+  disabled_target: "Da adesso gli altri giocatori non potranno più scambiare oggetti con te."
+
+help:
+  title: "LISTA COMANDI PER GLI SCAMBI"
+  trade: "Chiedi a un giocatore di avviare uno scambio."
+  accept: "Accetta la richiesta di scambio di un giocatore."
+  deny: "Rifiuta la richiesta di scambio di un giocatore."
+  cancel: "Annulla la richiesta di scambio inviata a un giocatore."
+  toggle: "Attiva o disattiva la ricezione di richieste di scambio per un giocatore."
+
+gui:
+  title: "Scambio con {player}"
+  your_offer:
+    name: "La tua offerta"
+    line_1: "Qui ci sono gli oggetti"
+    line_2: "che offrirai."
+  partner_offer:
+    name: "Offerta di {player}"
+    line_1: "Qui ci sono gli oggetti che"
+    line_2: "riceverai da {player}."
+  cancel_button:
+    name: "Annulla scambio"
+    line_1: "Gli oggetti torneranno"
+    line_2: "ai proprietari."
+  ready:
+    name:
+      male: "Pronto"
+      female: "Pronta"
+    line_1: "Fatto! Attendi che {player}"
+    line_2:
+      male: "finisca e sia pronto."
+      female: "finisca e sia pronta."
+    hint: "Clicca per modificare."
+  not_ready:
+    name:
+      male: "Non pronto"
+      female: "Non pronta"
+    line_1: "Preparati e decidi bene"
+    line_2: "cosa scambiare!"
+    hint: "Clicca per confermare."
+  partner_ready:
+    name:
+      male: "{player} è pronto"
+      female: "{player} è pronta"
+    line_1: "{player} ha confermato lo"
+    line_2: "scambio e sta aspettando"
+    line_3: "te per concluderlo."
+  partner_not_ready:
+    name:
+      male: "{player} non è pronto"
+      female: "{player} non è pronta"
+    line_1: "{player} non ha ancora finito."
+
+status:
+  trade_modified: "Lo scambio è stato modificato: sono stati tolti gli stati di pronto."
+  offer_changed: "L'offerta è cambiata: ricontrolla e conferma di nuovo lo stato di pronto."
+  you_not_ready:
+    male: "Non sei più pronto."
+    female: "Non sei più pronta."
+  player_not_ready:
+    male: "{player} non è più pronto."
+    female: "{player} non è più pronta."
+  you_ready:
+    male: "Sei pronto. In attesa di {player}..."
+    female: "Sei pronta. In attesa di {player}..."
+  player_ready:
+    male: "{player} è pronto e ti sta aspettando."
+    female: "{player} è pronta e ti sta aspettando."
+
+complete:
+  success: "Scambio con {player} concluso!"
+  nothing_offered: "Non è stato possibile concludere lo scambio: nessuno ha offerto nulla."
+  # one = singular, many = plural
+  your_inventory_full:
+    one: "Il tuo inventario non ha abbastanza spazio: libera almeno {slots} slot e riprova."
+    many: "Il tuo inventario non ha abbastanza spazio: libera almeno {slots} slot e riprova."
+  player_inventory_full: "{player} non ha abbastanza spazio nell'inventario per ricevere gli oggetti."
+
+cancel:
+  by_you: "Hai annullato lo scambio."
+  by_partner: "{player} ha annullato lo scambio."
+  interrupted: "{player} ha interrotto lo scambio."
+  partner_quit:
+    male: "{player} è uscito dal server: scambio annullato."
+    female: "{player} è uscita dal server: scambio annullato."
+  reload: "Scambio annullato: il sistema è stato ricaricato."
+  items_dropped: "Il tuo inventario era pieno: alcuni oggetti sono stati lasciati a terra ai tuoi piedi!"
+  items_returned: "I tuoi oggetti sono ritornati nell'inventario."
+
+log:
+  gave: "{player} ha dato: {items}"
+  nothing: "niente"

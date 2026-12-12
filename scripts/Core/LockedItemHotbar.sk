@@ -30,9 +30,15 @@ on right click:
         #play sound "ui.button.click" with volume 0.2 at player for player # SOSTITUIRE "ui.button.click" CON "%{settings.click_sound.profile.%player%}%"
 
 on inventory click:
+    # Impedisce lo scambio con lo slot 9 tramite il tasto numerico 9
+    if event.getHotbarButton() is 8:
+        cancel event
+        stop
     if type of event-inventory is player inventory:
         if index of event-slot is 8:
             cancel event
+            if gamemode of player is creative:
+                stop
             if {-trade::%player%::gui} is set:
                 stop
             if arenaIn(player) is true:

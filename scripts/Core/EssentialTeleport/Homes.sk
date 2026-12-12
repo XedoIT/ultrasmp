@@ -18,7 +18,7 @@ import:
 
 options:
     prefix: &4[&6&lH&e&lO&6&lM&e&lE&6&lS&4]
-    dir: plugins/EssentialTeleport/Homes
+    dir: plugins/Skript/Dati/EssentialTeleport/Homes
 
 # ---------------------- FUNZIONI DI SUPPORTO ----------------------
 
@@ -49,14 +49,15 @@ function hYaml(s: text) :: text:
 # Nome valido: solo lettere, numeri, "-" e "_" (max 32 caratteri)
 function hValidName(s: commandsender, n: text) :: boolean:
     if {_n} contains " ":
-        send "{@prefix} &cIl nome della casa non può contenere spazi! Riprova." to {_s}
+        hMsg({_s}, "name.no_spaces")
         return false
     if {_n} does not match "^[A-Za-z0-9_-]+$":
-        send "{@prefix} &cIl nome della casa che hai inserito contiene caratteri non supportati. Riprova." to {_s}
-        send "{@prefix} &cPuoi usare soltanto lettere &nNON&c accentate, numeri, trattini e trattini bassi." to {_s}
+        hMsg({_s}, "name.invalid_characters")
+        set {_not} to "&n%tr({_s}, "homes", "name.not_word")%"
+        hMsgV({_s}, "name.allowed_characters", "&c", "not", {_not})
         return false
     if length of {_n} > 32:
-        send "{@prefix} &cIl nome della casa non può contenere più di 32 caratteri! Riprova." to {_s}
+        hMsgV({_s}, "name.too_long", "&c", "max", "32")
         return false
     return true
     
@@ -254,33 +255,38 @@ function hMarkUsed(u: text, c: object):
     {_c}.set("lastused", {_d})
     hWrite({_u}, {_c})
 
+function hMsg(s: commandsender, k: string, base: string = "&c"):
+    send "{@prefix} %tr({_s}, "homes", {_k}, {_base})%" to {_s}
+
+function hMsgV(s: commandsender, k: string, base: string, names: strings, vals: objects):
+    send "{@prefix} %trv({_s}, "homes", {_k}, {_base}, {_names::*}, {_vals::*})%" to {_s}
+
 # Teletrasporta il giocatore alla casa. Restituisce false se il mondo non è caricato
 function hGo(p: player, n: text) :: boolean:
     set {_c} to hRead("%uuid of {_p}%", {_n})
     set {_loc} to hGetLoc({_c})
     if {_loc} is not set:
-        send "{@prefix} &cIl mondo di questa casa non è caricato!" to {_p}
+        hMsg({_p}, "error.world_not_loaded")
         return false
     etTeleport({_p}, {_loc})
     hMarkUsed("%uuid of {_p}%", {_c})
     return true
 
-function hPortato(p: player) :: text:
-    if {genre.%{_p}%} is "%{-server.genre.female}%":
-        return "portata"
-    return "portato"
+# key = "bed", "main" o "home"
+function hTeleported(p: player, key: string, home: string = ""):
+    set {_v} to "&c%{_home}%"
+    set {_k} to "teleport.%{_key}%"
+    send "{@prefix} %tgv({_p}, {_p}, "homes", {_k}, "&6", "home", {_v})%" to {_p}
 
 # Elenca le case di un altro giocatore (per admin e console)
 function hListOther(s: commandsender, u: text, n: text):
     set {_c} to size of {-homes::%{_u}%::*}
     if {_c} = 0:
-        send "{@prefix} &6%{_n}% &cnon possiede case." to {_s}
+        hMsgV({_s}, "error.other_no_homes", "&c", "player", "&6%{_n}%")
         stop
     set {_names} to join {-homes::%{_u}%::*} with ", "
-    if {_c} = 1:
-        send "{@prefix} &c%{_n}% &6possiede &e%{_c}% &6casa: &f%{_names}%" to {_s}
-    else:
-        send "{@prefix} &c%{_n}% &6possiede &e%{_c}% &6case: &f%{_names}%" to {_s}
+    set {_k} to tc_pkey({_s}, "list.other", {_c})
+    hMsgV({_s}, {_k}, "&6", ("player", "count", "homes"), ("&c%{_n}%", "&e%{_c}%", "&f%{_names}%"))
 
 # true se la posizione (mondo + X/Y/Z, a 2 decimali) coincide con quella salvata nella casa
 function hSamePos(c: object, l: location) :: boolean:
@@ -338,38 +344,42 @@ function hInfo(s: commandsender, u: text, pn: text, home: text, own: boolean):
     if {-homes::%{_u}%::%{_k}%} is not set:
         if {_home} is "Letto":
             if {_own} is true:
-                send "{@prefix} &cNon hai ancora un letto!" to {_s}
+                hMsg({_s}, "error.no_bed")
             else:
-                send "{@prefix} &6%{_pn}% &cnon ha ancora un letto!" to {_s}
+                hMsgV({_s}, "error.other_no_bed", "&c", "player", "&6%{_pn}%")
         else:
             if {_own} is true:
-                send "{@prefix} &cNon possiedi una casa con quel nome!" to {_s}
+                hMsg({_s}, "error.not_found")
             else:
-                send "{@prefix} &6%{_pn}% &cnon possiede una casa con quel nome!" to {_s}
+                hMsgV({_s}, "error.other_not_found", "&c", "player", "&6%{_pn}%")
         stop
     set {_name} to {-homes::%{_u}%::%{_k}%}
     set {_c} to hRead({_u}, {_name})
     set {_cr} to {_c}.getString("created")
     set {_label} to {_name}
-    set {_main} to false
-    if {-homemain::%{_u}%} is {_k}:
-        set {_main} to true
     if {_k} is "Letto":
-        set {_label} to "%{_name}% (&7AUTOMATICA&c)"
-    send "&6----------- &c&lINFO CASA &6-----------" to {_s}
+        set {_label} to "%{_name}% (&7%tr({_s}, "homes", "info.automatic")%&c)"
+    send "&6----------- &c&l%tr({_s}, "homes", "info.title")% &6-----------" to {_s}
     if {_own} is false:
-        send " &fProprietario: &6%{_pn}%" to {_s}
-    send " &fNome: &c%{_label}%" to {_s}
-    send " &fPosizione: &e%hPos({_c})%" to {_s}
-    send " &fData creazione: &3%{_cr}%" to {_s}
+        set {_v} to "&6%{_pn}%"
+        send " %tc_field({_s}, "field.owner", {_v})%" to {_s}
+    set {_v} to "&c%{_label}%"
+    send " %tc_field({_s}, "field.name", {_v})%" to {_s}
+    set {_v} to "&e%hPos({_c})%"
+    send " %tc_field({_s}, "field.position", {_v})%" to {_s}
+    set {_v} to "&3%{_cr}%"
+    send " %tc_field({_s}, "field.created_date", {_v})%" to {_s}
     set {_lu} to {_c}.getString("lastused")
     if {_lu} is not set:
-        set {_lu} to "Mai"
-    send " &fUltimo utilizzo: &3%{_lu}%" to {_s}
-    if {_main} is true:
-        send " &fPrincipale: &aSì" to {_s}
+        set {_lu} to tc({_s}, "common.never")
+    set {_v} to "&3%{_lu}%"
+    send " %tc_field({_s}, "field.last_used", {_v})%" to {_s}
+    if {-homemain::%{_u}%} is {_k}:
+        set {_v} to tc({_s}, "common.answer_yes", "&a")
     else:
-        send " &fPrincipale: &cNo" to {_s}
+        set {_v} to tc({_s}, "common.answer_no", "&c")
+    set {_l} to tr({_s}, "homes", "info.main")
+    send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
     send "&6---------------------------------" to {_s}
 
 # Ricostruisce le cache leggendo i file. Restituisce il numero di case caricate
@@ -427,40 +437,6 @@ function hSyncOwner(p: player):
             hWrite({_u}, {_c})
     hEnsureLetto({_u})
 
-# MIGRAZIONE di un giocatore dalle vecchie variabili {et.homes_*}. Gli spazi nei nomi diventano "_". Restituisce il numero di case migrate
-function hMigrate(s: commandsender, u: text) :: number:
-    set {_n} to 0
-    set {_mn} to {et.homes_main_name.%{_u}%}
-    if {_mn} is set:
-        replace " " in {_mn} with "_"
-    loop {et.homes_name::%{_u}%::*}:
-        set {_h} to loop-value
-        set {_nn} to {_h}
-        replace " " in {_nn} with "_"
-        set {_loc} to {et.homes_loc::%{_u}%::%{_h}%}
-        set {_when} to {et.homes_whenset::%{_u}%::%{_h}%}
-        if {_h} is "letto":
-            set {_loc} to {et.homes_loc::%{_u}%::bed}
-            set {_when} to {et.homes_whenset::%{_u}%::bed}
-        if {_when} is not set:
-            set {_when} to now
-        set {_date} to {_when} formatted as "dd/MM/yyyy, HH:mm"
-        set {_main} to false
-        if {_mn} is set:
-            if {_nn} is {_mn}:
-                set {_main} to true
-        set {_ok} to false
-        if {_loc} is set:
-            if world of {_loc} is set:
-                set {_ok} to hCreate({_u}, {_nn}, {_loc}, {_date}, {_main})
-        if {_ok} is true:
-            add 1 to {_n}
-            if {_nn} is not {_h}:
-                send "&e&l[Debug] &fRinominata: &c%{_h}% &fin &c%{_nn}%&f." to {_s}
-        else:
-            send "&e&l[Debug] &fSaltata (variabili): &c%{_h}% &f(nome o posizione non validi, oppure già presente)." to {_s}
-    return {_n}
-
 on load:
     set {_n} to hCacheLoad()
 
@@ -505,200 +481,194 @@ on bed leave:
 
 # ---------------------- COMANDI ----------------------
 
-command /sethome <home: text>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/sethome <&ecasa&6>&c.
-    description: Crea una casa alla tua posizione.
+command /sethome [<home: text>]:
+    description: Create a home at your location.
     executable by: player
     trigger:
+        if {_home} is not set:
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/sethome %tc_arg(sender, "homes", "argument.home")%")
+            stop
         set {_u} to "%uuid of player%"
         if hValidName(sender, {_home}) is false:
             stop
         set {_k} to hKey({_home})
         if {_home} is not "Letto":
-            if {-homes::%{_u}%::%{_k}%} is not set:
-                set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
-                set {_ok} to hCreate({_u}, {_home}, player's location, {_date}, false)
-                if {_ok} is true:
-                    send "{@prefix} &cHai creato la casa &6%{_home}%&c!"
-                else:
-                    send "{@prefix} &cNon è stato possibile creare la casa. Riprova."
+            if {-homes::%{_u}%::%{_k}%} is set:
+                hMsg(sender, "name.already_used")
                 stop
+            set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
+            if hCreate({_u}, {_home}, player's location, {_date}, false) is true:
+                hMsgV(sender, "message.created", "&c", "home", "&6%{_home}%")
             else:
-                send "{@prefix} &cHai già una casa con quel nome!"
-                stop
+                hMsg(sender, "error.create_failed")
+        else if {-homes::%{_u}%::Letto} is not set:
+            hMsgV(sender, "name.reserved_for_bed", "&c", "home", "&6%{_home}%")
         else:
-            if {-homes::%{_u}%::Letto} is not set:
-                send "{@prefix} &cNon puoi usare il nome ""&6%{_home}%&c"": verrà utilizzato non appena imposterai il tuo spawn su un letto!"
-                stop
-            else:
-                send "{@prefix} &cHai già una casa con quel nome!"
-                stop
+            hMsg(sender, "name.already_used")
 
-command /delhome <home: text>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/delhome <&ecasa&6>&c.
-    description: Elimina una delle tue case.
+command /delhome [<home: text>]:
+    description: Delete one of your homes.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
+        if {_home} is not set:
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/delhome %tc_arg(sender, "homes", "argument.home")%")
+            stop
+        if {_home} is "Letto":
+            hMsg(sender, "error.cannot_delete_bed")
+            stop
         set {_u} to "%uuid of player%"
         set {_k} to hKey({_home})
-        if {_home} is not "Letto":
-            if {-homes::%{_u}%::%{_k}%} is set:
-                set {_name} to {-homes::%{_u}%::%{_k}%}
-                hDelete({_u}, {_name})
-                send "{@prefix} &cHai eliminato la casa &6%{_name}%&c."
-                stop
-            else:
-                send "{@prefix} &cNon possiedi una casa con quel nome!"
-                stop
-        else:
-            send "{@prefix} &cNon puoi eliminare la posizione del tuo letto!"
+        if {-homes::%{_u}%::%{_k}%} is not set:
+            hMsg(sender, "error.not_found")
             stop
+        set {_name} to {-homes::%{_u}%::%{_k}%}
+        hDelete({_u}, {_name})
+        hMsgV(sender, "message.deleted", "&c", "home", "&6%{_name}%")
 
 command /home [<home: text>]:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/home [&ecasa&6]&c.
-    description: Vai in una delle tue case.
+    description: Teleport to one of your homes.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
         set {_u} to "%uuid of player%"
         if {_home} is not set:
-            if size of {-homes::%{_u}%::*} > 0:
-                set {_mk} to {-homemain::%{_u}%}
-                if {_mk} is set:
-                    set {_mname} to {-homes::%{_u}%::%{_mk}%}
-                    if hGo(player, {_mname}) is true:
-                        if {_mname} is "Letto":
-                            send "{@prefix} &6Ti ho %hPortato(player)% al tuo letto."
-                        else:
-                            send "{@prefix} &6Ti ho %hPortato(player)% alla tua casa principale &c%{_mname}%&6."
-                    stop
-                else if {-homes::%{_u}%::Letto} is set:
-                    if hGo(player, "Letto") is true:
-                        send "{@prefix} &6Ti ho %hPortato(player)% al tuo letto."
-                    stop
-                else:
-                    send "{@prefix} &cSpecifica il nome di una casa!"
-                    stop
-            else:
-                send formatted "{@prefix} &cNon possiedi case. Creane una con <click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&ecasa&6>&c."
+            if size of {-homes::%{_u}%::*} = 0:
+                set {_t} to tr_raw(tr_lang(player), "homes", "error.no_homes")
+                replace all "{command}" with "<click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&e%tr(player, "homes", "argument.home")%&6>&c" in {_t}
+                send formatted "{@prefix} &c%{_t}%"
                 stop
-        else:
-            set {_k} to hKey({_home})
-            if {_home} is not "Letto":
-                if {-homes::%{_u}%::%{_k}%} is set:
-                    set {_name} to {-homes::%{_u}%::%{_k}%}
-                    if hGo(player, {_name}) is true:
-                        send "{@prefix} &6Ti ho %hPortato(player)% alla casa &c%{_name}%&6."
-                    stop
-                else:
-                    send "{@prefix} &cNon possiedi una casa con quel nome!"
-                    stop
+            set {_mk} to {-homemain::%{_u}%}
+            if {_mk} is set:
+                set {_mname} to {-homes::%{_u}%::%{_mk}%}
+                if hGo(player, {_mname}) is true:
+                    if {_mname} is "Letto":
+                        hTeleported(player, "bed")
+                    else:
+                        hTeleported(player, "main", {_mname})
+            else if {-homes::%{_u}%::Letto} is set:
+                if hGo(player, "Letto") is true:
+                    hTeleported(player, "bed")
             else:
-                if {-homes::%{_u}%::Letto} is set:
-                    if hGo(player, "Letto") is true:
-                        send "{@prefix} &6Ti ho %hPortato(player)% al tuo letto."
-                    stop
-                else:
-                    send "{@prefix} &cNon hai ancora un letto!"
-                    stop
+                hMsg(sender, "error.home_name_required")
+            stop
+        set {_k} to hKey({_home})
+        if {_home} is "Letto":
+            if {-homes::%{_u}%::Letto} is not set:
+                hMsg(sender, "error.no_bed")
+                stop
+            if hGo(player, "Letto") is true:
+                hTeleported(player, "bed")
+            stop
+        if {-homes::%{_u}%::%{_k}%} is not set:
+            hMsg(sender, "error.not_found")
+            stop
+        set {_name} to {-homes::%{_u}%::%{_k}%}
+        if hGo(player, {_name}) is true:
+            hTeleported(player, "home", {_name})
 
-command /movehome <home: text>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/movehome <&ecasa&6>&c.
-    description: Sposta una delle tue case alla tua posizione.
+command /movehome [<home: text>]:
+    description: Move one of your homes to your location.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
+        if {_home} is not set:
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/movehome %tc_arg(sender, "homes", "argument.home")%")
+            stop
+        if {_home} is "Letto":
+            hMsg(sender, "error.cannot_move_bed")
+            stop
         set {_u} to "%uuid of player%"
         set {_k} to hKey({_home})
-        if {_home} is not "Letto":
-            if {-homes::%{_u}%::%{_k}%} is set:
-                set {_name} to {-homes::%{_u}%::%{_k}%}
-                set {_c} to hRead({_u}, {_name})
-                if hSamePos({_c}, player's location) is true:
-                    send "{@prefix} &cLa tua posizione coincide con quella della casa che stai cercando di spostare!"
-                    stop
-                hPutLoc({_c}, player's location)
-                hWrite({_u}, {_c})
-                send "{@prefix} &cLa casa &6%{_name}% &cè stata spostata alla tua posizione."
-                stop
-            else:
-                send "{@prefix} &cNon possiedi una casa con quel nome!"
-                stop
-        else:
-            send "{@prefix} &cNon puoi spostare la posizione del tuo letto!"
+        if {-homes::%{_u}%::%{_k}%} is not set:
+            hMsg(sender, "error.not_found")
             stop
+        set {_name} to {-homes::%{_u}%::%{_k}%}
+        set {_c} to hRead({_u}, {_name})
+        if hSamePos({_c}, player's location) is true:
+            hMsg(sender, "error.same_position")
+            stop
+        hPutLoc({_c}, player's location)
+        hWrite({_u}, {_c})
+        hMsgV(sender, "message.moved", "&c", "home", "&6%{_name}%")
 
-command /renhome <home: text> <newname: text>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/renhome <&ecasa&6> <&enuovo nome&6>&c.
-    description: Rinomina una delle tue case.
+command /renhome [<home: text>] [<newname: text>]:
+    description: Rename one of your homes.
     executable by: player
     suggestions:
         set arg-1's suggestions to {-homes::%player%::*}
     trigger:
+        if {_newname} is not set:
+            set {_a} to tc_arg(sender, "homes", "argument.home")
+            set {_b} to tc_arg(sender, "global", "argument.new_name")
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/renhome %{_a}% %{_b}%")
+            stop
         set {_u} to "%uuid of player%"
         if hValidName(sender, {_newname}) is false:
             stop
         set {_k} to hKey({_home})
         if {_home} is "Letto":
-            send "{@prefix} &cNon puoi rinominare la posizione del tuo letto!"
+            hMsg(sender, "error.cannot_rename_bed")
             stop
         if {-homes::%{_u}%::%{_k}%} is not set:
-            send "{@prefix} &cNon possiedi una casa con quel nome!"
+            hMsg(sender, "error.not_found")
             stop
         set {_old} to {-homes::%{_u}%::%{_k}%}
         if {_newname}.equals({_old}) is true:
-            send "{@prefix} &cInserisci un nome diverso da quello della casa che vuoi rinominare!"
+            hMsg(sender, "error.same_name")
             stop
         set {_kn} to hKey({_newname})
         if {_kn} is "Letto":
             if {-homes::%{_u}%::Letto} is set:
-                send "{@prefix} &cHai già una casa con quel nome!"
+                hMsg(sender, "name.already_used")
             else:
-                send "{@prefix} &cNon puoi usare il nome ""&6%{_home}%&c"": verrà utilizzato non appena imposterai il tuo spawn su un letto!"
+                hMsgV(sender, "name.reserved_for_bed", "&c", "home", "&6%{_newname}%")
             stop
         if {_kn} is not {_k}:
             if {-homes::%{_u}%::%{_kn}%} is set:
-                send "{@prefix} &cHai già una casa con quel nome!"
+                hMsg(sender, "name.already_used")
                 stop
         set {_c} to hRead({_u}, {_old})
         hRename({_u}, {_c}, {_old}, {_newname})
-        send "{@prefix} &cHai rinominato la casa &6%{_old}% &cin &6%{_newname}%&c."
+        hMsgV(sender, "message.renamed", "&c", ("old_name", "new_name"), ("&6%{_old}%", "&6%{_newname}%"))
 
-command /setmainhome <home: text>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/setmainhome <&ecasa&6>&c.
-    description: Imposta come principale una delle tue case.
+command /setmainhome [<home: text>]:
+    description: Set your main home.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
     trigger:
+        if {_home} is not set:
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/setmainhome %tc_arg(sender, "homes", "argument.home")%")
+            stop
         set {_u} to "%uuid of player%"
         set {_k} to hKey({_home})
         if {-homes::%{_u}%::%{_k}%} is not set:
             if {_k} is "Letto":
-                send "{@prefix} &cNon hai ancora un letto!"
+                hMsg(sender, "error.no_bed")
             else:
-                send "{@prefix} &cNon possiedi una casa con quel nome!"
+                hMsg(sender, "error.not_found")
             stop
         set {_name} to {-homes::%{_u}%::%{_k}%}
         if {-homemain::%{_u}%} is {_k}:
             if {_k} is "Letto":
-                send "{@prefix} &cIl tuo letto è già la tua casa principale!"
+                hMsg(sender, "main_home.bed_already")
             else:
-                send "{@prefix} &cLa casa &6%{_name}% &cè già la tua casa principale!"
+                hMsgV(sender, "main_home.already", "&c", "home", "&6%{_name}%")
             stop
         hSetMain({_u}, {_name})
         if {_k} is "Letto":
-            send "{@prefix} &6Hai impostato come principale il tuo &cletto&6."
+            set {_bed} to "&c%tr(sender, "homes", "bed.word")%"
+            hMsgV(sender, "main_home.bed_set", "&6", "bed", {_bed})
         else:
-            send "{@prefix} &6Hai impostato come principale la casa &c%{_name}%&6."
+            hMsgV(sender, "main_home.set", "&6", "home", "&c%{_name}%")
 
 command /homes [<target: offline player>]:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/homes&c.
-    description: Mostra tutte le tue case.
+    usage: {@prefix} &c/homes
+    description: List your homes.
     executable by: player and console
     suggestions:
         if sender has permission "et.admin.homes":
@@ -706,58 +676,57 @@ command /homes [<target: offline player>]:
         else:
             set the suggestions for the offline player argument to ""
     trigger:
-        if sender is player:
-            set {_u} to "%uuid of player%"
-            if {_target} is set:
-                if player has permission "et.admin.homes":
-                    if {_target} is player:
-                        execute player command "/homes"
-                        stop
+        if sender is not a player:
+            if {_target} is not set:
+                send "{@prefix} %tc(sender, "error.player_name_required", "&c")%"
+                stop
+            hListOther(sender, "%uuid of {_target}%", "%{_target}%")
+            stop
+        if {_target} is set:
+            if player has permission "et.admin.homes":
+                if {_target} is not player:
                     hListOther(sender, "%uuid of {_target}%", "%{_target}%")
                     stop
-            set {_count} to size of {-homes::%{_u}%::*}
-            if {_count} = 0:
-                if {_target} is not set:
-                    send formatted "{@prefix} &cNon possiedi case. Creane una con <click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&ecasa&6>&c."
-                else:
-                    send "{@prefix} &cNon possiedi case. Creane una con &6/sethome <&ecasa&6>&c."
-                stop
-            set {_names} to join {-homes::%{_u}%::*} with ", "
-            if {_count} = 1:
-                send "{@prefix} &6Possiedi &e%{_count}% &6casa: &f%{_names}%"
-                stop
-            if {_count} > 1:
-                send "{@prefix} &6Possiedi &e%{_count}% &6case: &f%{_names}%"
-                stop
-        else:
-            if {_target} is not set:
-                send "{@prefix} &cSpecifica il nome di un giocatore!"
-                stop
-            else:
-                hListOther(sender, "%uuid of {_target}%", "%{_target}%")
-                stop
+        set {_u} to "%uuid of player%"
+        set {_count} to size of {-homes::%{_u}%::*}
+        if {_count} = 0:
+            set {_t} to tr_raw(tr_lang(player), "homes", "error.no_homes")
+            replace all "{command}" with "<click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&e%tr(player, "homes", "argument.home")%&6>&c" in {_t}
+            send formatted "{@prefix} &c%{_t}%"
+            stop
+        set {_names} to join {-homes::%{_u}%::*} with ", "
+        set {_k} to tc_pkey(sender, "list.own", {_count})
+        hMsgV(sender, {_k}, "&6", ("count", "homes"), ("&e%{_count}%", "&f%{_names}%"))
 
-command /homeinfo <first: text> [<second: text>]:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/homeinfo [&egiocatore&6] <&ecasa&6>&c.
-    description: Mostra le informazioni di una o più case.
+command /homeinfo [<first: text>] [<second: text>]:
+    description: Show information about a home.
     executable by: player and console
     suggestions:
         set arg-1's suggestions to hInfoNames(sender)
         set arg-2's suggestions to hHomesOf(sender, arg-1)
     trigger:
+        set {_h} to tc_arg(sender, "homes", "argument.home")
+        if {_first} is not set:
+            if sender is a player:
+                set {_pl} to tc_arg(sender, "global", "argument.player", false)
+                tc_usage(sender, "{@prefix}", "error.incomplete_command", "/homeinfo %{_pl}% %{_h}%")
+            else:
+                set {_pl} to tc_arg(sender, "global", "argument.player")
+                tc_usage(sender, "{@prefix}", "error.incomplete_command", "/homeinfo %{_pl}% %{_h}%")
+            stop
         if {_second} is not set:
             if sender is a player:
                 hInfo(sender, "%uuid of player%", "%player%", {_first}, true)
                 stop
-            send "{@prefix} &cComando incompleto."
-            send "{@prefix} &cUtilizza &6/homeinfo <&egiocatore&6> <&ecasa&6>&c."
+            set {_pl} to tc_arg(sender, "global", "argument.player")
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/homeinfo %{_pl}% %{_h}%")
             stop
         set {_t} to {_first} parsed as offlineplayer
-        if {_t} is not set:
-            send "{@prefix} &cNon conosco nessun giocatore con quel nome!"
-            stop
-        if hIsKnown({_t}) is false:
-            send "{@prefix} &cNon conosco nessun giocatore con quel nome!"
+        set {_known} to false
+        if {_t} is set:
+            set {_known} to hIsKnown({_t})
+        if {_known} is false:
+            send "{@prefix} %tc(sender, "error.player_unknown", "&c")%"
             stop
         set {_tn} to {_t}.getName()
         set {_tu} to "%uuid of {_t}%"
@@ -766,40 +735,44 @@ command /homeinfo <first: text> [<second: text>]:
                 hInfo(sender, {_tu}, {_tn}, {_second}, true)
                 stop
             if player does not have permission "et.admin.homeinfo":
-                send "{@prefix} &cSoltanto il giocatore a cui appartiene questa casa può visualizzarne le informazioni!"
+                hMsg(sender, "error.info_owner_only")
                 stop
         hInfo(sender, {_tu}, {_tn}, {_second}, false)
 
-command /homehelp:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/homehelp&c.
-    description: Mostra la lista dei comandi per le case.
+function hHelpLine(s: commandsender, syntax: string, key: string):
+    set {_d} to tr({_s}, "homes", "help.%{_key}%", "&7")
+    send " %colored "&f- &6"%%{_syntax}% %colored "&f- "%%{_d}%" to {_s}
+
+command /homehelp [<text>]:
+    description: List the home commands.
     executable by: player and console
     trigger:
-        if sender is player:
-            send ""
-            send "&cLISTA COMANDI PER LE CASE"
-            send " &f- &6/sethome <&ecasa&6> &f- &7Crea una casa."
-            send " &f- &6/delhome <&ecasa&6> &f- &7Elimina una casa."
-            send " &f- &6/movehome <&ecasa&6> &f- &7Sposta una casa alla tua posizione."
-            send " &f- &6/renhome <&ecasa&6> <&enuovo_nome&6> &f- &7Rinomina una casa."
-            send " &f- &6/setmainhome <&ecasa&6> &f- &7Imposta come principale una delle tue case."
-            send " &f- &6/home <&ecasa&6> &f- &7Vai in una delle tue case."
-            send " &f- &6/homes &f- &7Mostra tutte le tue case."
+        if arg-1 is set:
+            tc_usage(sender, "{@prefix}", "error.unknown_parameter", "/homehelp")
+            stop
+        set {_h} to tc_arg(sender, "homes", "argument.home")
+        set {_n} to tc_arg(sender, "global", "argument.new_name")
+        set {_p} to tc_arg(sender, "global", "argument.player")
+        send ""
+        send "&c%tr(sender, "homes", "help.title")%"
+        if sender is a player:
+            hHelpLine(sender, "/sethome %{_h}%", "sethome")
+            hHelpLine(sender, "/delhome %{_h}%", "delhome")
+            hHelpLine(sender, "/movehome %{_h}%", "movehome")
+            hHelpLine(sender, "/renhome %{_h}% %{_n}%", "renhome")
+            hHelpLine(sender, "/setmainhome %{_h}%", "setmainhome")
+            hHelpLine(sender, "/home %{_h}%", "home")
+            hHelpLine(sender, "/homes", "homes")
             if sender has permission "et.admin.homeinfo":
-                send " &f- &6/homeinfo [&egiocatore&6] <&ecasa&6> &f- &7Mostra le informazioni di una tua casa o di quella di un altro giocatore."
+                set {_op} to tc_arg(sender, "global", "argument.player", false)
+                hHelpLine(sender, "/homeinfo %{_op}% %{_h}%", "homeinfo_admin")
             else:
-                send " &f- &6/homeinfo <&ecasa&6> &f- &7Mostra le informazioni di una casa."
-            send " &f- &6/homehelp &f- &7Mostra questa lista."
-            send ""
-            stop
+                hHelpLine(sender, "/homeinfo %{_h}%", "homeinfo")
         else:
-            send ""
-            send "&cLISTA COMANDI PER LE CASE"
-            send " &f- &6/homes <&egiocatore&6> &f- &7Mostra tutte le case di un giocatore."
-            send " &f- &6/homeinfo <&egiocatore&6> <&ecasa&6> &f- &7Mostra le informazioni di una casa di un giocatore."
-            send " &f- &6/homehelp &f- &7Mostra questa lista."
-            send ""
-            stop
+            hHelpLine(sender, "/homes %{_p}%", "console_homes")
+            hHelpLine(sender, "/homeinfo %{_p}% %{_h}%", "console_homeinfo")
+        hHelpLine(sender, "/homehelp", "homehelp")
+        send ""
 
 
 # FUNZIONE PER TELETRASPORTARE GIOCATORE E IL SUO NAMETAG TRA LE DIMENSIONI (vale anche per gli script Warps.sk e TPA.sk)
@@ -826,8 +799,9 @@ function etTeleport(p: player, l: location):
 command /reloadhomes:
     permission: debug.commands
     trigger:
-        set {_n} to hCacheLoad()
-        send "&e&l[Debug] &fCache delle case ricaricata: &e%{_n}% &fcase."
+        set {_k} to tc_pkey(sender, "debug.reloaded", {_n})
+        set {_v} to "&e%{_n}%"
+        send "%{-server.prefix::debug}% %trv(sender, "homes", {_k}, "&f", "count", {_v})%"
 
 # Senza parametro elimina le case di tutti i giocatori, altrimenti solo quelle del giocatore indicato
 command /resetallhomes [<target: offline player>]:
@@ -845,7 +819,7 @@ command /resetallhomes [<target: offline player>]:
                         hDeleteDir({_pd})
             delete {-homes::*}
             delete {-homemain::*}
-            send "&e&l[Debug] &fTutte le case di tutti i giocatori sono state eliminate."
+            send "%{-server.prefix::debug}% %tr(sender, "homes", "debug.all_deleted", "&f")%"
             stop
         else:
             set {_u} to "%uuid of {_target}%"
@@ -853,25 +827,6 @@ command /resetallhomes [<target: offline player>]:
             hDeleteDir({_pd})
             delete {-homes::%{_u}%::*}
             delete {-homemain::%{_u}%}
-            send "&e&l[Debug] &fTutte le case e i relativi dati di %{_target}% sono stati eliminati."
+            set {_v} to "%{_target}%"
+            send "%{-server.prefix::debug}% %trv(sender, "homes", "debug.player_deleted", "&f", "player", {_v})%"
             stop
-
-# MIGRAZIONE: importa dalle vecchie variabili {et.homes_*} (tutti i giocatori, oppure solo quello indicato)
-command /migratehomes [<target: offline player>]:
-    permission: debug.commands
-    suggestions:
-        set the suggestions for the offline player argument to {players::*}
-    trigger:
-        set {_t} to 0
-        set {_p} to 0
-        if {_target} is set:
-            set {_r} to hMigrate(sender, "%uuid of {_target}%")
-            add {_r} to {_t}
-            add 1 to {_p}
-        else:
-            loop {et.homes::*}:
-                set {_r} to hMigrate(sender, loop-index)
-                if {_r} > 0:
-                    add {_r} to {_t}
-                    add 1 to {_p}
-        send "&e&l[Debug] &fMigrate &e%{_t}% &fcase di &e%{_p}% &fgiocatori in {@dir}."

@@ -15,14 +15,81 @@ function barraAnimata(pos: number, evidenza: text, base: text) :: text:
             set {_testo} to "%{_testo}%-"
     return {_testo}
 
+# Resto della divisione (funziona anche con numeri negativi)
+function fmod(a: number, b: number) :: number:
+    return {_a} - floor({_a} / {_b}) * {_b}
+
+# Frame di un titolo con una lettera evidenziata che scorre (gli spazi vengono saltati).
+# step 0 = titolo base, step N = N-esima lettera evidenziata
+function titleFrame(text: text, step: number, hl: text, rest: text) :: text:
+    set {_len} to length of {_text}
+    if {_step} <= 0:
+        return colored "%{_rest}%&l%{_text}%"
+    set {_count} to 0
+    set {_j} to 0
+    loop {_len} times:
+        add 1 to {_j}
+        if character at {_j} of {_text} is not " ":
+            add 1 to {_count}
+            if {_count} is {_step}:
+                set {_end} to {_j}
+                if {_j} < {_len}:
+                    if character at ({_j} + 1) of {_text} is " ":
+                        set {_end} to {_j} + 1
+                set {_pre} to ""
+                if {_j} > 1:
+                    set {_pre} to first ({_j} - 1) characters of {_text}
+                set {_upto} to first {_end} characters of {_text}
+                set {_mid} to last ({_end} - {_j} + 1) characters of {_upto}
+                set {_post} to ""
+                if {_end} < {_len}:
+                    set {_post} to last ({_len} - {_end}) characters of {_text}
+                return colored "&f&l%{_pre}%%{_hl}%&l%{_mid}%%{_rest}%&l%{_post}%"
+    return colored "%{_rest}%&l%{_text}%"
+
+# Titolo animato "DUELLO SMP" nella lingua del giocatore
+function duelTitle(p: player) :: text:
+    set {_t} to tr_raw(tr_lang({_p}), "animations", "duel.title")
+    set {_t} to {_t} in upper case
+    set {_ns} to {_t}
+    replace all " " with "" in {_ns}
+    set {_intro} to 1 + length of {_ns}
+    set {_colori::*} to "&f", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6"
+    set {_k} to fmod({-animation.duel.tick}, {_intro} + 18)
+    if {_k} < {_intro}:
+        return titleFrame({_t}, {_k}, "&e", "&6")
+    set {_i} to {_k} - {_intro} + 1
+    return colored "%{_colori::%{_i}%}%&l%{_t}%"
+
+# Riga di benvenuto del TAB con la parola che si compone lettera per lettera
+function welcomeLine(p: player) :: text:
+    set {_l} to tr_lang({_p})
+    set {_g} to "male"
+    if {genre.%{_p}%} is "%{-server.genre.female}%":
+        set {_g} to "female"
+    set {_word} to tr_raw({_l}, "animations", "welcome.greeting.%{_g}%")
+    set {_n} to length of {_word}
+    set {_k} to fmod({-animation.welcome.tick}, 2 * {_n} + 4)
+    set {_v} to max(1, min({_k}, {_n}, 2 * {_n} + 3 - {_k}))
+    set {_anim} to "&6&l%first {_v} characters of {_word}%_"
+    set {_name} to "&c&l%{_p}%"
+    set {_line} to trv({_l}, "animations", "welcome.line", "&6&l", ("greeting", "player"), ({_anim}, {_name}))
+    return colored "&b&l>> %{_line}% &b&l<<"
+
 on load:
     set {-animation.UltraSMP} to "&e&lULTRA SMP"
     set {-animation.ArenaSMP} to "&e&lARENA SMP"
-    set {-animation.Benvenuto} to "&6&lB_"
-    set {-animation.Benvenuta} to "&6&lB_"
+    set {-animation.welcome.tick} to 0
+    set {-animation.duel.tick} to 0
     set {-animation.OverWorld} to barraAnimata(1, "&b", "&a")
     set {-animation.Nether} to barraAnimata(1, "&c", "&5")
     set {-animation.End} to barraAnimata(1, "&5", "&d")
+
+every 9 ticks: # Contatore Benvenuto
+    add 1 to {-animation.welcome.tick}
+
+every 10 ticks: # Contatore Duello SMP
+    add 1 to {-animation.duel.tick}
 
 every 14 seconds: # Ultra SMP
     set {_intro::*} to "&e&lULTRA SMP", "&6&lU&e&lLTRA SMP", "&f&lU&6&lL&e&lTRA SMP", "&f&lUL&6&lT&e&lRA SMP", "&f&lULT&6&lR&e&lA SMP", "&f&lULTR&6&lA &e&lSMP", "&f&lULTRA&6&l S&e&lMP", "&f&lULTRA S&6&lM&e&lP", "&f&lULTRA SM&6&lP"
@@ -43,25 +110,6 @@ every 14 seconds: # Arena SMP
     loop {_colori::*}:
         set {-animation.ArenaSMP} to "%loop-value%&lARENA SMP"
         wait 10 ticks
-
-every 14 seconds: # Duello SMP
-    set {_intro::*} to "&6&lDUELLO SMP", "&e&lD&6&lUELLO SMP", "&f&lD&e&lU&6&lELLO SMP", "&f&lDU&e&lE&6&lLLO SMP", "&f&lDUE&e&lL&6&lLO SMP", "&f&lDUEL&e&lL&6&lO SMP", "&f&lDUELL&e&lO &6&lSMP", "&f&lDUELLO &e&lS&6&lMP", "&f&lDUELLO S&e&lM&6&lP", "&f&lDUELLO SM&e&lP"
-    loop {_intro::*}:
-        set {-animation.DuelloSMP} to loop-value
-        wait 10 ticks
-    set {_colori::*} to "&f", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6", "&6", "", "&f", "", "&6", "&6"
-    loop {_colori::*}:
-        set {-animation.DuelloSMP} to "%loop-value%&lDUELLO SMP"
-        wait 10 ticks
-
-every 198 ticks: # Benvenuto/Benvenuta
-    set {_m} to "Benvenuto"
-    set {_f} to "Benvenuta"
-    set {_lettere::*} to 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1
-    loop {_lettere::*}:
-        set {-animation.Benvenuto} to "&6&l%first loop-value characters of {_m}%_"
-        set {-animation.Benvenuta} to "&6&l%first loop-value characters of {_f}%_"
-        wait 9 ticks
 
 every 145 ticks: # OverWorld
     loop 29 times:

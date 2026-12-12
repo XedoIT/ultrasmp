@@ -50,6 +50,7 @@ options:
     mace_color: "<##b0b7c3>"
 
     god: {playerinfo.god::%victim%}
+    damage_indicator: sGet(loop-player, "customization.damage_indicator_%{_t}%")
 
     blacklist: a player or a fireball or a boat or an armor stand or an item frame
 
@@ -159,7 +160,7 @@ function DamageIndicatorAnimate(l: location, name: text, t: text, h: text = ""):
     loop all players:
         if "%loop-player's uuid%" is {_h}:
             hide {_a} from loop-player
-        else if {settings.customization.damage_indicator_%{_t}%::%loop-player%} is not true:
+        else if {@damage_indicator} is not true:
             hide {_a} from loop-player
     wait 1 tick
     loop {@wait} times:
@@ -228,11 +229,13 @@ on damage:
                                                     if attacker's tool is a bow or a crossbow:
                                                         wait 1 tick
                                                         set {_hp} to placeholder "auraskills_hp" from victim
-                                                        send "&8[&6🏹&8] &c%victim% &aha &c%{_hp}% ❤" to attacker
+                                                        set {_m} to trv(attacker, "damageindicator", "projectile_hit_target_health", "&a", ("victim", "health"), ("&c%victim%", "&c%{_hp}% ❤"))
+                                                        send "&8[&6🏹&8] %{_m}%" to attacker
                                                     else if attacker's tool is trident:
                                                         wait 1 tick
                                                         set {_hp} to placeholder "auraskills_hp" from victim
-                                                        send "&8[&b🔱&8] &c%victim% &aha &c%{_hp}% ❤" to attacker
+                                                        set {_m} to trv(attacker, "damageindicator", "projectile_hit_target_health", "&a", ("victim", "health"), ("&c%victim%", "&c%{_hp}% ❤"))
+                                                        send "&8[&b🔱&8] %{_m}%" to attacker
         else:
             if {@god} is not true:
                 set {_d} to ""

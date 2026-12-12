@@ -1,7 +1,7 @@
 # ==========================================================
-#  Duel.sk
+#  Duels.sk
 #  Duelli tra giocatori su richiesta
-#  Richiede: skript-reflect
+#  Richiede: skript-reflect, Translations.sk
 #
 #  COMANDI
 #  /duel <giocatore>         - sfida un giocatore
@@ -20,132 +20,142 @@ import:
 options:
     prefix: &8[&c&lD&6&lU&c&lE&6&lL&8]
 
-    time: 30
-    time_unit: seconds
-    time_unit_ita: secondi
-
+    time: 30                # secondi per accettare
     countdown: 5            # secondi di conto alla rovescia prima del via
     count_stats: true       # true = i danni del duello contano nelle statistiche sanguinarie
     broadcast_result: true  # annuncia il risultato a tutto il server
-    protect_seconds: 3      # secondi di immunità dello sconfitto a fine duello
+    protect_seconds: 8      # secondi di immunità dello sconfitto a fine duello
 
-    genre: {genre.%player%}
+    fly_a: {playerinfo.fly::%{_a}%}
+    fly_b: {playerinfo.fly::%{_b}%}
+
+    can_receive_others_duels_requests_arg: sGet({_target}, "privacy.can_receive_others_duels_requests")
+    can_receive_others_duels_requests_toggle_arg: sToggle({_target}, "privacy.can_receive_others_duels_requests", true)
 
 # ---------- COMANDI ----------
 
-command /duel <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duel <&egiocatore&6>&c.
+command /duel [<target: offline player>]:
     description: Sfida un giocatore a duello.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to all players
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/duel %tc_arg(player, "global", "argument.player")%")
+            stop
         set {_s} to player
         if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline."
+            tr_sendv({_s}, "{@prefix}", "global", "error.player_offline", "&c", "player", "&6%{_target}%")
             stop
         if {_target} is {_s}:
-            if {@genre} is "%{-server.genre.male}%":
-                send "{@prefix} &cNon puoi sfidare te stesso!"
-            else:
-                send "{@prefix} &cNon puoi sfidare te stessa!"
+            send "{@prefix} %tg({_s}, {_s}, "duels", "error.self", "&c")%" to {_s}
             stop
-        set {_m} to duelProblem({_s}, true)
-        if {_m} is not "":
-            send {_m} to {_s}
+        if duelBlocked({_s}, {_s}) is true:
             stop
-        set {_m} to duelProblem({_target}, false)
-        if {_m} is not "":
-            send {_m} to {_s}
+        if duelBlocked({_s}, {_target}) is true:
             stop
-        if {settings.privacy.can_receive_others_duels_requests::%{_target}%} is not true:
-            send "{@prefix} &6%{_target}% &cnon può ricevere sfide a duello." to {_s}
+        if {@can_receive_others_duels_requests_arg} is not true:
+            tr_sendv({_s}, "{@prefix}", "duels", "error.cannot_receive", "&c", "player", "&6%{_target}%")
             stop
         if {duel.blacklist::%{_target}%::*} contains {_s}:
-            send "{@prefix} &6%{_target}% &cha bloccato le tue sfide a duello." to {_s}
+            tr_sendv({_s}, "{@prefix}", "duels", "error.blocked_you", "&c", "player", "&6%{_target}%")
             stop
         if {-duel.list::%{_target}%::*} contains {_s}:
-            send "{@prefix} &cHai già sfidato &6%{_target}%&c! Attendi una risposta."
+            tr_sendv({_s}, "{@prefix}", "duels", "error.already_challenged", "&c", "player", "&6%{_target}%")
             stop
         if {-duel.list::%{_s}%::*} contains {_target}:
-            send formatted "{@prefix} &6%{_target}% &cti ha già sfidato! Clicca <click:run_command:/duelaccept %{_target}%>&a&n[ACCETTA]</click><reset> &cper iniziare il duello."
+            set {_m} to trv({_s}, "duels", "error.already_challenged_you", "&c", "player", "&6%{_target}%")
+            set {_btn} to tr_button("&a&n[%tc({_s}, "button.accept")%]", "/duelaccept %{_target}%")
+            replace all "{button}" with "%{_btn}%&c" in {_m}
+            send formatted "{@prefix} %{_m}%" to {_s}
             stop
         add {_s} to {-duel.list::%{_target}%::*}
         set {_id} to now
         set {-duel.id::%{_target}%::%{_s}%} to {_id}
         send "" to {_s}
-        send "{@prefix} &6Hai sfidato a duello &c%{_target}%&6." to {_s}
-        send "{@prefix} &6Ha &c{@time} {@time_unit_ita} &6per accettare." to {_s}
+        tr_sendv({_s}, "{@prefix}", "duels", "request.sent", "&6", "player", "&c%{_target}%")
+        tr_sendv({_s}, "{@prefix}", "global", "request.time_to_accept", "&6", "time", "&c%tc_time({_s}, "second", {@time})%")
         send "" to {_s}
-        send formatted "{@prefix} &6Per annullare questa richiesta: <click:run_command:/duelcancel %{_target}%>&c&l[ANNULLA]</click>" to {_s}
+        set {_btn} to tr_button("&c&l[%tc({_s}, "button.cancel")%]", "/duelcancel %{_target}%")
+        send formatted "{@prefix} &6%tc({_s}, "request.to_cancel")% %{_btn}%" to {_s}
         send "" to {_s}
         send "" to {_target}
-        send "{@prefix} &c%{_s}% &6ti ha sfidato a duello! Hai &c{@time} {@time_unit_ita} &6per accettare." to {_target}
-        send "{@prefix} &7Durante il duello nessuno perderà durabilità degli oggetti, inventario, esperienza o Fama." to {_target}
+        set {_a} to trv({_target}, "duels", "request.received", "&6", "player", "&c%{_s}%")
+        set {_b} to tcv({_target}, "request.you_have_time_to_accept", "&6", "time", "&c%tc_time({_target}, "second", {@time})%")
+        send "{@prefix} %{_a}% %{_b}%" to {_target}
+        tr_send({_target}, "{@prefix}", "duels", "request.safety", "&7")
         send "" to {_target}
-        send formatted "{@prefix} <hover:show_text:'&2Clicca per accettare la sfida di &a%{_s}%'><click:run_command:/duelaccept %{_s}%>&a&l[ACCETTA&a]</click></hover><reset> <hover:show_text:'&4Clicca per rifiutare la sfida di &c%{_s}%'><click:run_command:/dueldeny %{_s}%>&c&l[RIFIUTA&c&l]</click></hover><reset> &f| <hover:show_text:'&cClicca per bloccare &6%{_s}%'><click:run_command:/duelblock %{_s}%>&4&l[BLOCCA&4&l]</click></hover><reset>" to {_target}
+        set {_hy} to trv({_target}, "duels", "request.accept_hover", "&2", "player", "&a%{_s}%")
+        set {_hn} to trv({_target}, "duels", "request.deny_hover", "&4", "player", "&c%{_s}%")
+        set {_hb} to trv({_target}, "duels", "request.block_hover", "&c", "player", "&6%{_s}%")
+        set {_y} to tr_button("&a&l[%tc({_target}, "button.accept")%]", "/duelaccept %{_s}%", {_hy})
+        set {_n} to tr_button("&c&l[%tc({_target}, "button.deny")%]", "/dueldeny %{_s}%", {_hn})
+        set {_x} to tr_button("&4&l[%tr({_target}, "duels", "request.block_button")%]", "/duelblock %{_s}%", {_hb})
+        send formatted "{@prefix} %{_y}% %{_n}% &f| %{_x}%" to {_target}
         send "" to {_target}
-        wait {@time} {@time_unit}
+        wait {@time} seconds
         if {-duel.id::%{_target}%::%{_s}%} is {_id}:
             remove {_s} from {-duel.list::%{_target}%::*}
             delete {-duel.id::%{_target}%::%{_s}%}
-            send "{@prefix} &6%{_target}% &cnon ha accettato la tua sfida entro il tempo limite." to {_s}
-            send "{@prefix} &cLa sfida a duello da parte di &6%{_s}% &cè scaduta." to {_target}
+            tr_sendv({_s}, "{@prefix}", "duels", "request.expired_sender", "&c", "player", "&6%{_target}%")
+            tr_sendv({_target}, "{@prefix}", "duels", "request.expired_receiver", "&c", "player", "&6%{_s}%")
 
-command /duelaccept <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelaccept <&egiocatore&6>&c.
+command /duelaccept [<target: offline player>]:
     description: Accetta la sfida a duello di un giocatore.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-duel.list::%player%::*}
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/duelaccept %tc_arg(player, "global", "argument.player")%")
+            stop
         if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline."
+            tr_sendv(player, "{@prefix}", "global", "error.player_offline", "&c", "player", "&6%{_target}%")
             stop
         if {-duel.list::%player%::*} does not contain {_target}:
-            send "{@prefix} &6%{_target}% &cnon ti ha sfidato di recente."
+            tr_sendv(player, "{@prefix}", "duels", "error.not_challenged_you", "&c", "player", "&6%{_target}%")
             stop
-        set {_m} to duelProblem(player, true)
-        if {_m} is not "":
-            send {_m} to player
+        if duelBlocked(player, player) is true:
             stop
-        set {_m} to duelProblem({_target}, false)
-        if {_m} is not "":
-            send {_m} to player
+        if duelBlocked(player, {_target}) is true:
             stop
         duelStart({_target}, player)
 
-command /dueldeny <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/dueldeny <&egiocatore&6>&c.
+command /dueldeny [<target: offline player>]:
     description: Rifiuta la sfida a duello di un giocatore.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-duel.list::%player%::*}
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/dueldeny %tc_arg(player, "global", "argument.player")%")
+            stop
         if {-duel.list::%player%::*} does not contain {_target}:
-            send "{@prefix} &6%{_target}% &cnon ti ha sfidato di recente."
+            tr_sendv(player, "{@prefix}", "duels", "error.not_challenged_you", "&c", "player", "&6%{_target}%")
             stop
         remove {_target} from {-duel.list::%player%::*}
         delete {-duel.id::%player%::%{_target}%}
-        send "{@prefix} &6Hai rifiutato la sfida di &c%{_target}%&6."
+        tr_sendv(player, "{@prefix}", "duels", "request.you_denied", "&6", "player", "&c%{_target}%")
         if {_target} is online:
-            send "{@prefix} &c%player% &6ha rifiutato la tua sfida a duello." to {_target}
+            tr_sendv({_target}, "{@prefix}", "duels", "request.player_denied", "&6", "player", "&c%player%")
 
-command /duelcancel <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelcancel <&egiocatore&6>&c.
+command /duelcancel [<target: offline player>]:
     description: Annulla la sfida a duello che hai inviato a un giocatore.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to all players
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/duelcancel %tc_arg(player, "global", "argument.player")%")
+            stop
         if {-duel.list::%{_target}%::*} does not contain player:
-            send "{@prefix} &cNon hai sfidato &6%{_target}% &cdi recente."
+            tr_sendv(player, "{@prefix}", "duels", "error.you_did_not_challenge", "&c", "player", "&6%{_target}%")
             stop
         remove player from {-duel.list::%{_target}%::*}
         delete {-duel.id::%{_target}%::%player%}
-        send "{@prefix} &cHai annullato la sfida a &6%{_target}%&c."
+        tr_sendv(player, "{@prefix}", "duels", "request.you_cancelled", "&c", "player", "&6%{_target}%")
         if {_target} is online:
-            send "{@prefix} &6%player% &cha annullato la sfida che ti aveva inviato." to {_target}
+            tr_sendv({_target}, "{@prefix}", "duels", "request.player_cancelled", "&c", "player", "&6%player%")
 
 command /duelforfeit:
     description: Abbandona il duello in corso.
@@ -154,86 +164,83 @@ command /duelforfeit:
     trigger:
         set {_o} to {-duel.opponent::%player%}
         if {_o} is not set:
-            send "{@prefix} &cNon stai duellando!"
+            tr_send(player, "{@prefix}", "duels", "error.not_in_duel", "&c")
             stop
         duelEnd({_o}, player, "forfeit")
 
-command /dueltoggle <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/dueltoggle <&egiocatore&6>&c.
+command /dueltoggle [<target: offline player>]:
     description: Attiva o disattiva la ricezione di sfide a duello di un giocatore.
     executable by: console
     suggestions:
         set the suggestions for the offline player argument to all players
     trigger:
-        if {settings.privacy.can_receive_others_duels_requests::%{_target}%} is not true:
-            set {settings.privacy.can_receive_others_duels_requests::%{_target}%} to true
-            send "{@prefix} &6Hai attivato la ricezione di sfide a duello per &c%{_target}%&6."
+        if {_target} is not set:
+            tc_usage(sender, "{@prefix}", "error.incomplete_command", "/dueltoggle %tc_arg(sender, "global", "argument.player")%")
+            stop
+        if {@can_receive_others_duels_requests_arg} is not true:
+            {@can_receive_others_duels_requests_toggle_arg}
+            tr_sendv(sender, "{@prefix}", "duels", "toggle.enabled", "&6", "player", "&c%{_target}%")
             if {_target} is online:
-                send "{@prefix} &6Da adesso gli altri giocatori potranno sfidarti a duello." to {_target}
+                tr_send({_target}, "{@prefix}", "duels", "toggle.enabled_target", "&6")
         else:
-            delete {settings.privacy.can_receive_others_duels_requests::%{_target}%}
-            send "{@prefix} &cHai disattivato la ricezione di sfide a duello per &6%{_target}%&c."
+            {@can_receive_others_duels_requests_toggle_arg}
+            tr_sendv(sender, "{@prefix}", "duels", "toggle.disabled", "&c", "player", "&6%{_target}%")
             if {_target} is online:
-                send "{@prefix} &cDa adesso gli altri giocatori non potranno più sfidarti a duello." to {_target}
+                tr_send({_target}, "{@prefix}", "duels", "toggle.disabled_target", "&c")
 
-command /duelblock <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelblock <&egiocatore&6>&c.
+command /duelblock [<target: offline player>]:
     description: Impedisci a un giocatore di sfidarti a duello.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {players::*}
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/duelblock %tc_arg(player, "global", "argument.player")%")
+            stop
         if {_target} is player:
-            if {@genre} is "%{-server.genre.male}%":
-                send "{@prefix} &cNon puoi usare questo comando su te stesso!"
-            else:
-                send "{@prefix} &cNon puoi usare questo comando su te stessa!"
+            send "{@prefix} %tg(player, player, "global", "error.self_target", "&c")%"
             stop
         if {duel.blacklist::%player%::*} contains {_target}:
-            send "{@prefix} &cHai già bloccato le sfide di &6%{_target}%&c!"
+            tr_sendv(player, "{@prefix}", "duels", "block.already", "&c", "player", "&6%{_target}%")
             stop
         add {_target} to {duel.blacklist::%player%::*}
         if {-duel.list::%player%::*} contains {_target}:
             remove {_target} from {-duel.list::%player%::*}
             delete {-duel.id::%player%::%{_target}%}
-        send "{@prefix} &cDa adesso &6%{_target}% &cnon potrà più sfidarti a duello."
+        tr_sendv(player, "{@prefix}", "duels", "block.done", "&c", "player", "&6%{_target}%")
 
-command /duelunblock <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/duelunblock <&egiocatore&6>&c.
+command /duelunblock [<target: offline player>]:
     description: Permetti nuovamente a un giocatore di sfidarti a duello.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {duel.blacklist::%player%::*}
     trigger:
+        if {_target} is not set:
+            tc_usage(player, "{@prefix}", "error.incomplete_command", "/duelunblock %tc_arg(player, "global", "argument.player")%")
+            stop
         if {duel.blacklist::%player%::*} does not contain {_target}:
-            send "{@prefix} &cNon hai bloccato le sfide di &6%{_target}%&c!"
+            tr_sendv(player, "{@prefix}", "duels", "block.not_blocked", "&c", "player", "&6%{_target}%")
             stop
         remove {_target} from {duel.blacklist::%player%::*}
-        send "{@prefix} &6Da adesso &c%{_target}% &6potrà sfidarti a duello."
+        tr_sendv(player, "{@prefix}", "duels", "block.removed", "&6", "player", "&c%{_target}%")
 
 command /duelhelp:
     description: Mostra la lista di tutti i comandi disponibili per i duelli.
     executable by: player and console
     trigger:
-        if sender is player:
-            send ""
-            send "&6LISTA COMANDI PER I DUELLI"
-            send "&f- &c/duel <&egiocatore&c>&7: &oSfida un giocatore."
-            send "&f- &c/duelaccept <&egiocatore&c>&7: &oAccetta la sfida a duello di un giocatore."
-            send "&f- &c/dueldeny <&egiocatore&c>&7: &oRifiuta la sfida a duello di un giocatore."
-            send "&f- &c/duelcancel <&egiocatore&c>&7: &oAnnulla una tua sfida a duello a un giocatore."
-            send "&f- &c/duelblock <&egiocatore&c>&7: &oImpedisci a un giocatore di sfidarti a duello."
-            send "&f- &c/duelunblock <&egiocatore&c>&7: &oPermetti nuovamente a un giocatore di sfidarti a duello."
-            send "&f- &c/duelhelp&7: &oMostra questa lista."
-            send ""
-            stop
+        send "" to sender
+        send tr(sender, "duels", "help.title", "&6") to sender
+        if sender is a player:
+            tr_help_line(sender, "&c", "duel", "duels", "help.duel", "argument.player")
+            tr_help_line(sender, "&c", "duelaccept", "duels", "help.accept", "argument.player")
+            tr_help_line(sender, "&c", "dueldeny", "duels", "help.deny", "argument.player")
+            tr_help_line(sender, "&c", "duelcancel", "duels", "help.cancel", "argument.player")
+            tr_help_line(sender, "&c", "duelblock", "duels", "help.block", "argument.player")
+            tr_help_line(sender, "&c", "duelunblock", "duels", "help.unblock", "argument.player")
         else:
-            send ""
-            send "&6LISTA COMANDI PER I DUELLI"
-            send "&f- &c/dueltoggle <&egiocatore&c>&7: &oAttiva o disattiva la ricezione di sfide a duello per un giocatore."
-            send "&f- &c/duelhelp&7: &oMostra questa lista."
-            send ""
-            stop
+            tr_help_line(sender, "&c", "dueltoggle", "duels", "help.toggle", "argument.player")
+        tr_help_line(sender, "&c", "duelhelp", "global", "help_list.this_list")
+        send "" to sender
 
 # ---------- FUNZIONI ----------
 
@@ -256,22 +263,25 @@ function duelCountsStats() :: boolean:
     set {_c} to {@count_stats}
     return {_c}
 
-# Restituisce il messaggio di errore se il giocatore non può duellare, altrimenti ""
-function duelProblem(p: player, self: boolean) :: text:
-    set {_w} to "&6%{_p}% &cè"
-    if {_self} is true:
-        set {_w} to "&cSei"
+# Se p non può duellare avvisa viewer e restituisce true
+function duelBlocked(viewer: player, p: player) :: boolean:
     if {-duel.opponent::%{_p}%} is set:
-        return "{@prefix} %{_w}% già in un duello!"
-    if {-arena.players::*} contains {_p}:
-        return "{@prefix} %{_w}% nell'Arena!"
-    if {_p}'s gamemode is creative or spectator:
-        return "{@prefix} %{_w}% in una modalità di gioco che non permette i duelli!"
-    if {difficulty.info.hardcore_death::%{_p}%} is true:
-        return "{@prefix} %{_w}% un fantasma!"
-    if {playerinfo.god::%{_p}%} is true:
-        return "{@prefix} %{_w}% in modalità Dio!"
-    return ""
+        set {_k} to "in_duel"
+    else if {-arena.players::*} contains {_p}:
+        set {_k} to "in_arena"
+    else if {_p}'s gamemode is creative or spectator:
+        set {_k} to "gamemode"
+    else if {difficulty.info.hardcore_death::%{_p}%} is true:
+        set {_k} to "ghost"
+    else if {playerinfo.god::%{_p}%} is true:
+        set {_k} to "god"
+    if {_k} is not set:
+        return false
+    if {_viewer} is {_p}:
+        tr_send({_viewer}, "{@prefix}", "duels", "problem.self.%{_k}%", "&c")
+    else:
+        tr_sendv({_viewer}, "{@prefix}", "duels", "problem.other.%{_k}%", "&c", "player", "&6%{_p}%")
+    return true
 
 # Elimina tutte le richieste di duello inviate o ricevute da un giocatore
 function duelClearRequests(p: player):
@@ -287,6 +297,10 @@ function duelStart(a: player, b: player):
     delete {-duel.protect::%{_a}%} and {-duel.protect::%{_b}%}
     duelClearRequests({_a})
     duelClearRequests({_b})
+    set {_a}'s flight mode to false
+    delete {@fly_a}
+    set {_b}'s flight mode to false
+    delete {@fly_b}
     set {_sid} to now
     set {-duel.opponent::%{_a}%} to {_b}
     set {-duel.opponent::%{_b}%} to {_a}
@@ -295,17 +309,17 @@ function duelStart(a: player, b: player):
     {_a}.updateCommands()
     {_b}.updateCommands()
     send "" to {_a}
-    send "{@prefix} &aIl duello contro &b%{_b}% &asta per iniziare: preparati!" to {_a}
+    tr_sendv({_a}, "{@prefix}", "duels", "start.preparing", "&a", "player", "&b%{_b}%")
     send "" to {_a}
     send "" to {_b}
-    send "{@prefix} &aIl duello contro &b%{_a}% &asta per iniziare: preparati!" to {_b}
+    tr_sendv({_b}, "{@prefix}", "duels", "start.preparing", "&a", "player", "&b%{_a}%")
     send "" to {_b}
     loop {@countdown} times:
         if {-duel.session::%{_a}%} is not {_sid}:
             stop
         set {_n} to {@countdown} - loop-number + 1
-        send title "&e&l%{_n}%" with subtitle "&7Preparati al duello!" to {_a} for 1 second
-        send title "&e&l%{_n}%" with subtitle "&7Preparati al duello!" to {_b} for 1 second
+        send title "&e&l%{_n}%" with subtitle tr({_a}, "duels", "start.countdown_subtitle", "&7") to {_a} for 1 second
+        send title "&e&l%{_n}%" with subtitle tr({_b}, "duels", "start.countdown_subtitle", "&7") to {_b} for 1 second
         play sound "block.note_block.pling" with volume 1 and pitch 1 at {_a} for {_a}
         play sound "block.note_block.pling" with volume 1 and pitch 1 at {_b} for {_b}
         wait 1 second
@@ -315,8 +329,8 @@ function duelStart(a: player, b: player):
     set {-duel.live::%{_b}%} to true
     set {-duel.start::%{_a}%} to now
     set {-duel.start::%{_b}%} to now
-    send title "&c&lVIA!" with subtitle "&7Che vinca il migliore!" to {_a} for 2 seconds
-    send title "&c&lVIA!" with subtitle "&7Che vinca il migliore!" to {_b} for 2 seconds
+    send title tr({_a}, "duels", "start.go_title", "&c&l") with subtitle tr({_a}, "duels", "start.go_subtitle", "&7") to {_a} for 2 seconds
+    send title tr({_b}, "duels", "start.go_title", "&c&l") with subtitle tr({_b}, "duels", "start.go_subtitle", "&7") to {_b} for 2 seconds
     play sound "entity.ender_dragon.growl" with volume 1 and pitch 1 at {_a} for {_a}
     play sound "entity.ender_dragon.growl" with volume 1 and pitch 1 at {_b} for {_b}
 
@@ -326,12 +340,12 @@ function duelProtect(p: player):
     set {-duel.protect::%{_p}%} to {_id}
     apply an ambient potion effect of glowing to {_p} for {@protect_seconds} seconds:
         hide the particles
-    send action bar "&aSei immune ai danni e luminescente per {@protect_seconds} secondi." to {_p}
+    send action bar trv({_p}, "duels", "protection.started", "&a", "time", "%tc_time({_p}, "second", {@protect_seconds})%") to {_p}
     wait {@protect_seconds} seconds
     if {-duel.protect::%{_p}%} is {_id}:
         delete {-duel.protect::%{_p}%}
         if {_p} is online:
-            send action bar "&cImmunità e luminescenza terminati." to {_p}
+            send action bar tr({_p}, "duels", "protection.ended", "&c") to {_p}
 
 # Tempo trascorso dall'inizio del duello nel formato mm:ss
 function duelElapsed(p: player) :: text:
@@ -351,8 +365,8 @@ function duelElapsed(p: player) :: text:
 # reason: "ko" (colpo letale), "forfeit" (abbandono), "quit" (uscito dal server)
 function duelEnd(w: player, l: player, reason: text):
     set {_dur} to duelElapsed({_w})
-    remove bossbar "duel.bossbar.%{_w}'s uuid%"
-    remove bossbar "duel.bossbar.%{_l}'s uuid%"
+    remove bossbar "duel.bossbar.%{_w}%"
+    remove bossbar "duel.bossbar.%{_l}%"
     delete {-duel.start::%{_w}%} and {-duel.start::%{_l}%}
     delete {-duel.opponent::%{_w}%}, {-duel.opponent::%{_l}%}, {-duel.live::%{_w}%}, {-duel.live::%{_l}%}, {-duel.session::%{_w}%} and {-duel.session::%{_l}%}
     if {_w} is online:
@@ -362,29 +376,25 @@ function duelEnd(w: player, l: player, reason: text):
     add 1 to {stats.duels_wins::%{_w}%}
     add 1 to {stats.duels_losses::%{_l}%}
     add 1 to {duel.record::%{_w}%::%{_l}%}
-    if {_reason} is "forfeit":
-        set {_mw} to "{@prefix} &6%{_l}% &aha abbandonato il duello: hai vinto!"
-        set {_ml} to "{@prefix} &cHai abbandonato il duello contro &6%{_w}%&c."
-    else if {_reason} is "quit":
-        set {_mw} to "{@prefix} &6%{_l}% &aha lasciato la Ultra SMP: hai vinto il duello!"
-        set {_ml} to "{@prefix} &cHai lasciato la Ultra SMP durante il duello contro &6%{_w}%&c."
-    else:
-        set {_mw} to "{@prefix} &aHai vinto il duello contro &b%{_l}%&a!"
-        set {_ml} to "{@prefix} &cHai perso il duello contro &6%{_w}%&c."
-    send {_mw} to {_w}
-    send "{@prefix} &7Durata del duello: &e%{_dur}%&7." and "" to {_w}
-    send title "&a&lVITTORIA!" with subtitle "&7Hai vinto il duello contro &f%{_l}%" to {_w} for 4 seconds
+    set {_color} to "&b"
+    if {_reason} is not "ko":
+        set {_color} to "&6"
+    tr_sendv({_w}, "{@prefix}", "duels", "result.%{_reason}%.winner", "&a", "player", "%{_color}%%{_l}%")
+    tr_sendv({_w}, "{@prefix}", "duels", "result.duration", "&7", "duration", "&e%{_dur}%")
+    send "" to {_w}
+    send title tr({_w}, "duels", "result.victory_title", "&a&l") with subtitle trv({_w}, "duels", "result.victory_subtitle", "&7", "player", "&f%{_l}%") to {_w} for 4 seconds
     play sound "entity.player.levelup" with volume 1 and pitch 1 at {_w} for {_w}
-    set {_b} to {@broadcast_result}
     if {_reason} is "quit":
-        set {duel.pending::%{_l}%::*} to {_ml} and "{@prefix} &7Durata del duello: &e%{_dur}%&7."
+        set {duel.pending::%{_l}%::winner} to "%{_w}%"
+        set {duel.pending::%{_l}%::duration} to {_dur}
     else if {_l} is online:
-        send {_ml} to {_l}
-        send "{@prefix} &7Durata del duello: &e%{_dur}%&7." to {_l}
-        send title "&c&lSCONFITTA" with subtitle "&7Hai perso il duello contro &f%{_w}%" to {_l} for 4 seconds
+        tr_sendv({_l}, "{@prefix}", "duels", "result.%{_reason}%.loser", "&c", "player", "&6%{_w}%")
+        tr_sendv({_l}, "{@prefix}", "duels", "result.duration", "&7", "duration", "&e%{_dur}%")
+        send title tr({_l}, "duels", "result.defeat_title", "&c&l") with subtitle trv({_l}, "duels", "result.defeat_subtitle", "&7", "player", "&f%{_w}%") to {_l} for 4 seconds
         play sound "entity.enderman.teleport" with volume 1 and pitch 0 at {_l} for {_l}
+    set {_b} to {@broadcast_result}
     if {_b} is true:
-        broadcast "{@prefix} &6%{_w}% &eha vinto il duello contro &6%{_l}%&e!"
+        tr_broadcast("{@prefix}", "duels", "result.broadcast", "&e", ("winner", "loser"), ("&6%{_w}%", "&6%{_l}%"))
     if {_reason} is not "quit":
         if {_l} is online:
             duelProtect({_l})
@@ -448,7 +458,7 @@ command /arrowfont:
 
 # ---------- EVENTI ----------
 
-# Chi clicca su un contenitore, ed è in Arena, non può interagirci
+# Chi è in duello non può interagire con i contenitori
 on right click:
     if isInDuel(player) is not true:
         stop
@@ -457,7 +467,7 @@ on right click:
     set {_b} to "%type of event-block%"
     if {_b} contains "chest" or "barrel" or "shulker" or "hopper" or "dropper" or "dispenser" or "furnace" or "smoker" or "brewing stand" or "crafter" or "chiseled bookshelf" or "decorated pot" or "crafting table" or "anvil" or "enchanting table" or "grindstone" or "loom" or "cartography table" or "smithing table" or "stonecutter" or "beacon" or "lectern" or "sign":
         cancel event
-        send "{@prefix} &cNon puoi interagire con quel blocco durante un duello." to player
+        tr_send(player, "{@prefix}", "duels", "combat.blocked_interaction", "&c")
 
 # Immunità dello sconfitto a fine duello
 on damage of player with priority lowest:
@@ -472,9 +482,9 @@ on damage with priority lowest:
                 if isInDuel(attacker) is not isInDuel(victim):
                     cancel event
                     if isInDuel(attacker) is true:
-                        send action bar "&cPuoi attaccare soltanto il tuo sfidante." to attacker
+                        send action bar tr(attacker, "duels", "combat.only_opponent", "&c") to attacker
                     else:
-                        send action bar "&cNon puoi attaccare %victim%: è in un duello." to attacker
+                        send action bar trv(attacker, "duels", "combat.target_in_duel", "&c", "player", "%victim%") to attacker
 
 # Dopo tutti gli altri script: se il colpo sarebbe letale, nessuno muore e il duello finisce
 on damage of player with priority highest:
@@ -492,7 +502,6 @@ on damage of player with priority highest:
     if {_dmg} <= 0:
         stop
     set {_hp} to {_v}.getHealth() + {_v}.getAbsorptionAmount()
-    #send "&e[DEBUG] danno %{_dmg}% / vita %{_hp}%" to console
     if {_dmg} < {_hp}:
         stop
     cancel event
@@ -520,7 +529,7 @@ on command:
         if {_o} is not set:
             stop
         cancel event
-        send "{@prefix} &cNon puoi eseguire comandi durante un duello!" to player
+        tr_send(player, "{@prefix}", "duels", "combat.no_commands", "&c")
 
 on quit:
     duelClearRequests(player)
@@ -530,10 +539,11 @@ on quit:
 
 # Messaggi del duello persi mentre il giocatore era offline
 on join:
-    if {duel.pending::%player%::*} is set:
+    if {duel.pending::%player%::winner} is set:
         wait 3 seconds
         send "" to player
-        send {duel.pending::%player%::*} to player
+        tr_sendv(player, "{@prefix}", "duels", "result.quit.loser", "&c", "player", "&6%{duel.pending::%player%::winner}%")
+        tr_sendv(player, "{@prefix}", "duels", "result.duration", "&7", "duration", "&e%{duel.pending::%player%::duration}%")
         send "" to player
         delete {duel.pending::%player%::*}
 
@@ -543,10 +553,11 @@ every second:
         if {-duel.live::%loop-player%} is true:
             set {_o} to {-duel.opponent::%loop-player%}
             if {_o} is set:
-                set {_id} to "duel.bossbar.%loop-player's uuid%"
+                set {_id} to "duel.bossbar.%loop-player%"
+                set {_t} to trv(loop-player, "duels", "bossbar.in_duel", "&6&l", "player", "&c%{_o}%")
                 remove bossbar {_id}
-                create bossbar titled colored "&6&lIn duello: &c%{_o}% &7- &e%duelElapsed(loop-player)%" and id {_id} for loop-player with progress 100 with colors white
+                create bossbar titled colored "%{_t}% &7- &e%duelElapsed(loop-player)%" and id {_id} for loop-player with progress 100 with colors white
 
 on unload:
     loop all players:
-        remove bossbar "duel.bossbar.%loop-player's uuid%"
+        remove bossbar "duel.bossbar.%loop-player%"

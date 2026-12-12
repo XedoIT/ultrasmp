@@ -1,0 +1,383 @@
+# ==========================================================
+#  Main.sk - sistema di salvataggio impostazioni
+#  Un file .yml per giocatore: plugins/Skript/Dati/Giocatori/Impostazioni<uuid>.yml
+#  Richiede: skript-reflect
+# ==========================================================
+import:
+    org.bukkit.configuration.file.YamlConfiguration
+    java.io.File
+    java.io.FileWriter
+    java.nio.charset.StandardCharsets
+
+options:
+    dir: plugins/Skript/Dati/Giocatori/Impostazioni
+
+    confirm_sound: block.note_block.pling
+    scoreboard_on: entity.player.levelup
+    scoreboard_off: block.beacon.deactivate
+
+    yes: &a✔
+    no: &c✘
+
+# ==========================================================
+#  ELENCO DELLE IMPOSTAZIONI  (qui si aggiungono le nuove!)
+#  sDef(id, valore di default, messaggio attivato, messaggio disattivato)
+#  L'id è "categoria.nome": la categoria diventa la sezione nel file .yml
+# ==========================================================
+function sRegister():
+    delete {-sdef::*}
+    delete {-sids::*}
+    delete {-sndef::*}
+    delete {-snids::*}
+    # PERSONALIZZAZIONE
+    sDef("customization.gui_background", true)
+    sDef("customization.wb_message", true)
+    sDef("customization.scoreboard", true)
+    sDef("customization.view_other_profiles", true)
+    sDef("customization.damage_indicator_players", true)
+    sDef("customization.damage_indicator_mobs", true)
+    # NOTIFICHE
+    sDef("alerts.inventory_full", true)
+    sDef("alerts.scoreboard_reminder", true)
+    # PRIVACY
+    sDef("privacy.can_others_view_self_profile", true)
+    sDef("privacy.can_receive_others_tp_requests", true)
+    sDef("privacy.can_receive_others_duels_requests", true)
+    sDef("privacy.can_receive_trade_requests", true)
+    # ORDINAMENTO CASE E WARP (non sono interruttori: nessun messaggio on/off)
+    sDef("customization.homesort_rev", false)
+    sDef("customization.warpsort_rev", false)
+    sDefNum("customization.homesort", 1)
+    sDefNum("customization.warpsort", 1)
+
+# I messaggi on/off non sono più qui: si trovano in settings.yml (toggle_message.<id>.enabled/disabled)
+function sDef(id: text, dflt: boolean):
+    set {-sdef::%{_id}%::default} to {_dflt}
+    add {_id} to {-sids::*}
+
+# Impostazione numerica (es. metodo di ordinamento)
+function sDefNum(id: text, dflt: number):
+    set {-sndef::%{_id}%::default} to {_dflt}
+    add {_id} to {-snids::*}
+
+# ---------------------- FUNZIONI DI BASE ----------------------
+
+function sFile(p: offlineplayer) :: object:
+    return new File("{@dir}/%uuid of {_p}%.yml")
+
+# Legge il file del giocatore e riempie la cache. Le impostazioni mancanti
+# (giocatore nuovo o impostazione appena aggiunta) prendono il default e vengono scritte nel file
+function sLoad(p: offlineplayer):
+    set {_u} to "%uuid of {_p}%"
+    set {_c} to YamlConfiguration.loadConfiguration(sFile({_p}))
+    set {_miss} to false
+    if tr_pload({_p}) is true:
+        set {_miss} to true
+    loop {-sids::*}:
+        set {_id} to loop-value
+        if {_c}.contains({_id}) is true:
+            set {-set::%{_u}%::%{_id}%} to {_c}.getBoolean({_id})
+        else:
+            set {-set::%{_u}%::%{_id}%} to {-sdef::%{_id}%::default}
+            set {_miss} to true
+    loop {-snids::*}:
+        set {_id} to loop-value
+        if {_c}.contains({_id}) is true:
+            set {-setn::%{_u}%::%{_id}%} to {_c}.getInt({_id})
+        else:
+            set {-setn::%{_u}%::%{_id}%} to {-sndef::%{_id}%::default}
+            set {_miss} to true
+    if {_miss} is true:
+        sSave({_p})
+
+# Scrive il file a mano (così si controllano le righe vuote tra le sezioni)
+function sSave(p: offlineplayer):
+    set {_f} to sFile({_p})
+    {_f}.getParentFile().mkdirs()
+    set {_t} to "name: %{_p}.getName()%%nl%language: %tr_stored_name({_p})%%nl%auto-detect_language: %tr_auto({_p})%"
+    # categorie nell'ordine in cui compaiono (booleane e numeriche)
+    delete {_cats::*}
+    loop {-sids::*}:
+        set {_parts::*} to loop-value split at "."
+        if {_cats::*} does not contain {_parts::1}:
+            add {_parts::1} to {_cats::*}
+    loop {-snids::*}:
+        set {_parts::*} to loop-value split at "."
+        if {_cats::*} does not contain {_parts::1}:
+            add {_parts::1} to {_cats::*}
+    loop {_cats::*}:
+        set {_cat} to loop-value
+        set {_t} to "%{_t}%%nl%%nl%%{_cat}%:"
+        loop {-sids::*}:
+            set {_sid} to loop-value-2
+            set {_parts::*} to {_sid} split at "."
+            if {_parts::1} is {_cat}:
+                set {_v} to sGet({_p}, {_sid})
+                set {_t} to "%{_t}%%nl%  %{_parts::2}%: %{_v}%"
+        loop {-snids::*}:
+            set {_snid} to loop-value-2
+            set {_parts::*} to {_snid} split at "."
+            if {_parts::1} is {_cat}:
+                set {_n} to floor(sGetNum({_p}, {_snid}))
+                set {_t} to "%{_t}%%nl%  %{_parts::2}%: %{_n}%"
+    set {_w} to new FileWriter({_f}, StandardCharsets.UTF_8)
+    {_w}.write("%{_t}%%nl%")
+    {_w}.close()
+
+# Valore di un'impostazione (cache -> file -> default). Funziona anche per i giocatori offline
+function sGet(p: offlineplayer, id: text) :: boolean:
+    if {-sdef::%{_id}%::default} is not set:
+        set {_m} to trv(console, "settings", "error.setting_not_registered", "&c", "setting_id", {_id})
+        send "&c[Settings] %{_m}%" to console
+        return false
+    set {_u} to "%uuid of {_p}%"
+    if {-set::%{_u}%::%{_id}%} is set:
+        return {-set::%{_u}%::%{_id}%}
+    set {_f} to sFile({_p})
+    if {_f}.exists() is true:
+        set {_c} to YamlConfiguration.loadConfiguration({_f})
+        if {_c}.contains({_id}) is true:
+            return {_c}.getBoolean({_id})
+    return {-sdef::%{_id}%::default}
+
+# Imposta un valore e salva subito il file
+function sSet(p: offlineplayer, id: text, v: boolean):
+    set {_u} to "%uuid of {_p}%"
+    set {-set::%{_u}%::%{_id}%} to {_v}
+    sSave({_p})
+    if {_p} is not online:
+        delete {-set::%{_u}%::*}
+
+# Valore numerico di un'impostazione (cache -> file -> default)
+function sGetNum(p: offlineplayer, id: text) :: number:
+    if {-sndef::%{_id}%::default} is not set:
+        set {_m} to trv(console, "settings", "error.numeric_setting_not_registered", "&c", "setting_id", {_id})
+        send "&c[Settings] %{_m}%" to console
+        return 0
+    set {_u} to "%uuid of {_p}%"
+    if {-setn::%{_u}%::%{_id}%} is set:
+        return {-setn::%{_u}%::%{_id}%}
+    set {_f} to sFile({_p})
+    if {_f}.exists() is true:
+        set {_c} to YamlConfiguration.loadConfiguration({_f})
+        if {_c}.contains({_id}) is true:
+            return {_c}.getInt({_id})
+    return {-sndef::%{_id}%::default}
+
+# Imposta un valore numerico e salva subito il file
+function sSetNum(p: offlineplayer, id: text, v: number):
+    set {_u} to "%uuid of {_p}%"
+    set {-setn::%{_u}%::%{_id}%} to {_v}
+    sSave({_p})
+    if {_p} is not online:
+        delete {-setn::%{_u}%::*}
+
+# Svuota la cache di un giocatore e rilegge il suo file .yml
+function sReload(p: offlineplayer):
+    set {_u} to "%uuid of {_p}%"
+    delete {-set::%{_u}%::*}
+    delete {-setn::%{_u}%::*}
+    sLoad({_p})
+    if {_p} is not online:
+        delete {-set::%{_u}%::*}
+        delete {-setn::%{_u}%::*}
+
+# Riporta ai default tutte le impostazioni di una categoria ("customization", "alerts", "privacy").
+# Restituisce quante ne ha ripristinate
+function sResetCategory(p: offlineplayer, cat: text) :: number:
+    set {_u} to "%uuid of {_p}%"
+    set {_n} to 0
+    loop {-sids::*}:
+        set {_parts::*} to loop-value split at "."
+        if {_parts::1} is {_cat}:
+            set {-set::%{_u}%::%loop-value%} to {-sdef::%loop-value%::default}
+            add 1 to {_n}
+    loop {-snids::*}:
+        set {_parts::*} to loop-value split at "."
+        if {_parts::1} is {_cat}:
+            set {-setn::%{_u}%::%loop-value%} to {-sndef::%loop-value%::default}
+            add 1 to {_n}
+    sSave({_p})
+    if {_p} is not online:
+        delete {-set::%{_u}%::*}
+        delete {-setn::%{_u}%::*}
+    return {_n}
+
+# Nome tradotto di un'impostazione (le chiavi di alcune privacy hanno un nome più corto in settings.yml)
+function sName(p: object, id: text) :: text:
+    set {_parts::*} to {_id} split at "."
+    set {_k} to {_parts::2}
+    if {_k} is "can_receive_others_tp_requests":
+        set {_k} to "tp_requests"
+    else if {_k} is "can_receive_others_duels_requests":
+        set {_k} to "duel_requests"
+    else if {_k} is "can_receive_trade_requests":
+        set {_k} to "trade_requests"
+    return tr({_p}, "settings", "setting.%{_k}%.name")
+
+# Messaggio di attivazione/disattivazione (testo generico, salvo le impostazioni con un messaggio proprio)
+function sToggleMessage(p: object, id: text, enabled: boolean) :: text:
+    set {_state} to "disabled"
+    set {_base} to "&c"
+    if {_enabled} is true:
+        set {_state} to "enabled"
+        set {_base} to "&a"
+    if {_id} is "privacy.can_others_view_self_profile":
+        return tr({_p}, "settings", "toggle_message.%{_id}%.%{_state}%", {_base})
+    return tcv({_p}, "toggle.%{_state}%", {_base}, "setting", sName({_p}, {_id}))
+
+# Inverte l'impostazione, manda il messaggio e il suono. Restituisce il nuovo valore
+# silent = true: salva soltanto (per i comandi admin/console, che mandano già il loro messaggio)
+# msg = false: suona ma non manda il messaggio (per i comandi che mandano un messaggio loro)
+function sToggle(p: offlineplayer, id: text, silent: boolean = false, msg: boolean = true) :: boolean:
+    set {_new} to true
+    if sGet({_p}, {_id}) is true:
+        set {_new} to false
+    sSet({_p}, {_id}, {_new})
+    if {_silent} is true:
+        return {_new}
+    if {_p} is not online:
+        return {_new}
+    if {_new} is true:
+        if {_id} is "customization.scoreboard":
+            play sound "{@scoreboard_on}" with volume 1 and pitch 2 at {_p} for {_p}
+        else:
+            play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_p} for {_p}
+    else:
+        if {_id} is "customization.scoreboard":
+            play sound "{@scoreboard_off}" with volume 1 at {_p} for {_p}
+        else:
+            play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_p} for {_p}
+    if {_msg} is true:
+        set {_m} to sToggleMessage({_p}, {_id}, {_new})
+        send "%{-server.prefix::main}% %{_m}%" to {_p}
+    return {_new}
+
+# ---------------------- HELPER PER LE GUI ----------------------
+
+# "&a✔" oppure "&c✘" (sostituisce tutte le variabili *_marker)
+function sMarker(p: offlineplayer, id: text) :: text:
+    if sGet({_p}, {_id}) is true:
+        return "{@yes}"
+    return "{@no}"
+
+# Tintura verde/grigia già pronta per i pulsanti delle GUI
+function sDye(p: offlineplayer, id: text, name: text) :: itemtype:
+    if sGet({_p}, {_id}) is true:
+        set {_t} to tc({_p}, "common.to_disable", "&e")
+        return lime dye named "&a%{_name}%" with lore "&e&l↪ %{_t}%"
+    set {_t} to tc({_p}, "common.to_enable", "&e")
+    return gray dye named "&c%{_name}%" with lore "&e&l↪ %{_t}%"
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    sRegister()
+    loop all players:
+        sLoad(loop-player)
+
+on join:
+    sLoad(player)
+
+on quit:
+    delete {-set::%player%::*}
+    delete {-setn::%player%::*}
+
+# ---------------------- ZONA DEBUG ----------------------
+
+# Messaggio debug senza segnaposto
+function sdSend(s: object, k: string, b: string):
+    set {_m} to tr({_s}, "settings", {_k}, {_b})
+    send "%{-server.prefix::debug}% %{_m}%" to {_s}
+
+# Messaggio debug con stringa comune (common.yml)
+function sdSendC(s: object, k: string, b: string):
+    set {_m} to tc({_s}, {_k}, {_b})
+    send "%{-server.prefix::debug}% %{_m}%" to {_s}
+    
+# Messaggio debug con segnaposto (names = nomi senza graffe, vals = valori nello stesso ordine)
+function sdSendV(s: object, k: string, b: string, names: strings, vals: objects):
+    set {_m} to trv({_s}, "settings", {_k}, {_b}, {_names::*}, {_vals::*})
+    send "%{-server.prefix::debug}% %{_m}%" to {_s}
+
+# Rilegge le impostazioni dai file .yml (utile dopo aver modificato un file a mano)
+# Senza argomenti ricarica tutti i giocatori online
+command /reloadsettings [<target: offline player>]:
+    permission: debug.commands
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to {players::*}
+    trigger:
+        if {_target} is not set:
+            set {_n} to 0
+            loop all players:
+                sReload(loop-player)
+                add 1 to {_n}
+            sdSendV(sender, "debug.reload_all_done", "&f", "count", "&e%{_n}%")
+            stop
+        if {_target} is not online:
+            sdSendV(sender, "debug.reload_player_offline", "&c", "player", "%{_target}%")
+            stop
+        sReload({_target})
+        sdSendV(sender, "debug.reload_player_done", "&f", "player", "&e%{_target}%")
+
+# Ripristina le impostazioni ai valori predefiniti
+# /resetsettings all [giocatore]               -> tutte le impostazioni (elimina il file)
+# /resetsettings customization [giocatore]   -> solo quella categoria
+# /resetsettings alerts [giocatore]
+# /resetsettings privacy [giocatore]
+# Senza giocatore, vale per chi esegue il comando
+command /resetsettings:
+    permission: debug.commands
+    executable by: player and console
+    trigger:
+        sdSendV(sender, "debug.usage", "&c", "command", "&6/resetsettings <all|customization|alerts|privacy> [giocatore]")
+
+    subcommand all [<giocatore: offline player>]:
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+        trigger:
+            if {_giocatore} is not set:
+                if sender is not player:
+                    sdSendC(sender, "error.player_name_required", "&c")
+                    stop
+                set {_giocatore} to player
+            sFile({_giocatore}).delete()
+            sReload({_giocatore})
+            sdSendV(sender, "debug.reset_all_done", "&c", "player", "%{_giocatore}%")
+
+    subcommand customization [<giocatore: offline player>]:
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+        trigger:
+            if {_giocatore} is not set:
+                if sender is not player:
+                    sdSendC(sender, "error.player_name_required", "&c")
+                    stop
+                set {_giocatore} to player
+            set {_n} to sResetCategory({_giocatore}, "customization")
+            sdSendV(sender, "debug.reset_customization_done", "&c", ("player", "count"), ("%{_giocatore}%", "&6%{_n}%"))
+
+    subcommand alerts [<giocatore: offline player>]:
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+        trigger:
+            if {_giocatore} is not set:
+                if sender is not player:
+                    sdSendC(sender, "error.player_name_required", "&c")
+                    stop
+                set {_giocatore} to player
+            set {_n} to sResetCategory({_giocatore}, "alerts")
+            sdSendV(sender, "debug.reset_alerts_done", "&c", ("player", "count"), ("%{_giocatore}%", "&6%{_n}%"))
+
+    subcommand privacy [<giocatore: offline player>]:
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+        trigger:
+            if {_giocatore} is not set:
+                if sender is not player:
+                    sdSendC(sender, "error.player_name_required", "&c")
+                    stop
+                set {_giocatore} to player
+            set {_n} to sResetCategory({_giocatore}, "privacy")
+            sdSendV(sender, "debug.reset_privacy_done", "&c", ("player", "count"), ("%{_giocatore}%", "&6%{_n}%"))

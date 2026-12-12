@@ -2,21 +2,7 @@ import:
     org.bukkit.event.block.BlockPistonExtendEvent
     org.bukkit.event.block.BlockPistonRetractEvent
     org.bukkit.event.block.BlockExplodeEvent
-    
-options:
-    coal_message: &8⛏ &8&lCARBONE &7+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    iron_message: &f⛏ &f&lFERRO &7+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    copper_message: &5⛏ &5&lRAME &d+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    gold_message: &e⛏ &e&lORO &6+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    redstone_message: &4⛏ &4&lREDSTONE &c+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    lapis_message: &1⛏ &9&lLAPIS &9+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    emerald_message: &2⛏ &2&lSMERALDO &a+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    diamond_message: &b⛏ &b&lDIAMANTE &9+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    amethyst_message: "<##9966cc>⛏ <##9966cc>&lAMETISTA &5+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)"
-    quartz_message: &f⛏ &f&lQUARZO &7+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)
-    debris_message: "<##964b00>⛏ <##964b00>&lNETHERITE &7+%regex({_fame})% Fama &3(%regex({fama::%player%})% totale)"
 
-# FUNZIONI PER IL CONTROLLO DEI MINERALI PIAZZATI
 function famaChiave(b: block) :: text:
     return "%world of {_b}%_%x-coordinate of {_b}%_%y-coordinate of {_b}%_%z-coordinate of {_b}%"
 
@@ -27,7 +13,17 @@ function famaPiazzato(b: block) :: boolean:
         return true
     return false
 
-# Sposta le chiavi dei minerali piazzati quando un pistone li muove
+function famaMina(p: player, b: block, ore: text, icona: text, colore: text, quantita: text, min: number, max: number):
+    if gamemode of {_p} is creative or spectator:
+        stop
+    if famaPiazzato({_b}) is true:
+        stop
+    if {_p}'s tool is tagged as item tag "pickaxes":
+        set {_fame} to random number between {_min} and {_max}
+        add {_fame} to {fama::%{_p}%}
+        set {_nome} to tr({_p}, "ores", "ore.%{_ore}%", "%{_colore}%&l")
+        famaBar({_p}, "%{_icona}%⛏ %{_nome}%", {_fame}, "+", {_quantita}, "&3")
+
 on BlockPistonExtendEvent:
     set {_dir} to event.getDirection()
     set {_lista} to event.getBlocks()
@@ -73,136 +69,56 @@ on break:
     if gamemode of player is creative:
         delete {fama.piazzati::%famaChiave(event-block)%}
 
-
-# BLOCCHI PER GESTIONE FAMA
 on place of coal ore, deepslate coal ore, iron ore, deepslate iron ore, copper ore, deepslate copper ore, gold ore, deepslate gold ore, nether gold ore, redstone ore, deepslate redstone ore, lapis ore, deepslate lapis ore, emerald ore, deepslate emerald ore, diamond ore, deepslate diamond ore, amethyst cluster, nether quartz ore or ancient debris:
     set {fama.piazzati::%famaChiave(event-block)%} to true
 
 on mine of coal ore or deepslate coal ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 0.25 and 1
-        add {_fame} to {fama::%player%}
-        send action bar "{@coal_message}" to player
+    famaMina(player, event-block, "coal", "&8", "&8", "&7", 0.25, 1)
 on mine of iron ore or deepslate iron ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 1 and 2
-        add {_fame} to {fama::%player%}
-        send action bar "{@iron_message}" to player
+    famaMina(player, event-block, "iron", "&f", "&f", "&7", 1, 2)
 on mine of copper ore or deepslate copper ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 1.25 and 2
-        add {_fame} to {fama::%player%}
-        send action bar "{@copper_message}" to player
+    famaMina(player, event-block, "copper", "&5", "&5", "&d", 1.25, 2)
 on mine of gold ore, deepslate gold ore or nether gold ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 1.5 and 3
-        add {_fame} to {fama::%player%}
-        send action bar "{@gold_message}" to player
+    famaMina(player, event-block, "gold", "&e", "&e", "&6", 1.5, 3)
 on mine of redstone ore or deepslate redstone ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 1.75 and 3.25
-        add {_fame} to {fama::%player%}
-        send action bar "{@redstone_message}" to player
+    famaMina(player, event-block, "redstone", "&4", "&4", "&c", 1.75, 3.25)
 on mine of lapis ore or deepslate lapis ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 1.5 and 3
-        add {_fame} to {fama::%player%}
-        send action bar "{@lapis_message}" to player
+    famaMina(player, event-block, "lapis", "&1", "&9", "&9", 1.5, 3)
 on mine of emerald ore or deepslate emerald ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 10 and 20
-        add {_fame} to {fama::%player%}
-        send action bar "{@emerald_message}" to player
+    famaMina(player, event-block, "emerald", "&2", "&2", "&a", 10, 20)
 on mine of diamond ore or deepslate diamond ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 8 and 16
-        add {_fame} to {fama::%player%}
-        send action bar "{@diamond_message}" to player
-on mine amethyst cluster:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 1 and 3
-        add {_fame} to {fama::%player%}
-        send action bar {@amethyst_message} to player
+    famaMina(player, event-block, "diamond", "&b", "&b", "&9", 8, 16)
+on mine of amethyst cluster:
+    famaMina(player, event-block, "amethyst", "<##9966cc>", "<##9966cc>", "&5", 1, 3)
 on mine of nether quartz ore:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 2 and 3
-        add {_fame} to {fama::%player%}
-        send action bar "{@quartz_message}" to player
+    famaMina(player, event-block, "quartz", "&f", "&f", "&7", 2, 3)
 on mine of ancient debris:
-    if gamemode of player is creative or spectator:
-        stop
-    if famaPiazzato(event-block) is true:
-        stop
-    if player's tool is tagged as item tag "pickaxes":
-        set {_fame} to random number between 40 and 80
-        add {_fame} to {fama::%player%}
-        send action bar {@debris_message} to player
-        #cancel drops
-        #drop 1 ancient debris named "Detriti antichi" at event-block's location
-
+    famaMina(player, event-block, "netherite", "<##964b00>", "<##964b00>", "&7", 40, 80)
 
 # ZONA DEBUG
 command /debugpiazzati:
     permission: debug.commands
     trigger:
-        send "Minerali segnati: %size of {fama.piazzati::*}%" to sender
+        set {_n} to size of {fama.piazzati::*}
+        set {_m} to trv(sender, "ores", "debug.marked_ores", "", "amount", {_n})
+        send "%{_m}%" to sender
 
 command /resetdebugpiazzati:
     permission: debug.commands
     trigger:
         delete {fama.piazzati::*}
-        
+
 command /sendorecolors:
     permission: debug.commands
+    executable by: players
     trigger:
-        send "&8&lCARBONE &7+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&f&lFERRO &7+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&5&lRAME &d+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&e&lORO &6+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&4&lREDSTONE &c+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&1&lLAPIS &9+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&2&lSMERALDO &a+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&b&lDIAMANTE &9+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "<##9966cc>&lAMETISTA &5+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "&f&lQUARZO &7+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
-        send "<##964b00>&lNETHERITE &7+{Fama} Fama &3(%regex({fama::%player%})% totale)" to player
+        set {_ore::*} to "coal", "iron", "copper", "gold", "redstone", "lapis", "emerald", "diamond", "amethyst", "quartz" and "netherite"
+        set {_c::*} to "&8", "&f", "&5", "&e", "&4", "&1", "&2", "&b", "<##9966cc>", "&f" and "<##964b00>"
+        set {_q::*} to "&7", "&7", "&d", "&6", "&c", "&9", "&a", "&9", "&5", "&7" and "&7"
+        set {_amount} to "{Fama}"
+        set {_fame} to tcv(player, "format.fame_amount", "", "amount", {_amount})
+        set {_tot} to regex({fama::%player%})
+        set {_t} to tcv(player, "format.fame_total", "&3", "total", {_tot})
+        loop {_ore::*}:
+            set {_nome} to tr(player, "ores", "ore.%loop-value%", "%{_c::%loop-index%}%&l")
+            send colored "%{_nome}% %{_q::%loop-index%}%+%{_fame}% %{_t}%" to player

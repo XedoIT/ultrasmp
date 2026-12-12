@@ -7,15 +7,19 @@ options:
     no_available: &cQuesta funzionalità non è ancora disponibile.
     requires_progress_update: &6Disponibile con il &eProgress Update&6.
 
-    gui_background: {settings.customization.gui_background::%{_p}%}
+    gui_background: sGet({_p}, "customization.gui_background")
 
     genre: {genre.%{_e}%}
 
-    can_view_other_profiles: {settings.customization.view_other_profiles::%player%}
-    can_others_view_self_profile: {settings.privacy.can_others_view_self_profile::%event-entity%}
-    can_others_view_self_profile_e: {settings.privacy.can_others_view_self_profile::%{_e}%}
-    can_receive_others_duels_requests_e: {settings.privacy.can_receive_others_duels_requests::%{_e}%}
-    can_receive_trade_requests_e: {settings.privacy.can_receive_trade_requests::%{_e}%}
+    can_view_other_profiles: sGet(player, "customization.view_other_profiles")
+    can_others_view_self_profile: sGet(event-entity, "privacy.can_others_view_self_profile")
+    can_others_view_self_profile_e: sGet({_e}, "privacy.can_others_view_self_profile")
+    can_receive_others_duels_requests_e: sGet({_e}, "privacy.can_receive_others_duels_requests")
+    can_receive_trade_requests_e: sGet({_e}, "privacy.can_receive_trade_requests")
+
+    can_others_view_self_profile_t: sGet({_t}, "privacy.can_others_view_self_profile")
+    can_receive_others_duels_requests_t: sGet({_t}, "privacy.can_receive_others_duels_requests")
+    can_receive_trade_requests_t: sGet({_t}, "privacy.can_receive_trade_requests")
 
 on right click on player:
     player's tool is air
@@ -42,8 +46,10 @@ function PlayersInformation(p: player, e: entity):
     else:
         set metadata tag "PlayersInformationGUI" of {_p} to a new chest inventory with 6 rows named "&rProfilo di %{_e}%"
     if {@gui_background} is true:
-        set slot 0, 1, 4, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of metadata tag "PlayersInformationGUI" of {_p} to black stained glass pane named "&r"
-        set slot 10, 12, 13, 14, 15, 16, 22, 23, 25, 28, 30, 31, 32, 34, 37, 39, 40, 41, 42 and 43 of metadata tag "PlayersInformationGUI" of {_p} to gray stained glass pane named "&r"
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        set slot 0, 1, 4, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of metadata tag "PlayersInformationGUI" of {_p} to {_black}
+        set slot 10, 12, 13, 14, 15, 16, 22, 23, 25, 28, 30, 31, 32, 34, 37, 39, 40, 41, 42 and 43 of metadata tag "PlayersInformationGUI" of {_p} to {_gray}
     UpdateProfileDuelButton({_p}, {_e})
     UpdateProfileTradeButton({_p}, {_e})
     set slot 48 of metadata tag "PlayersInformationGUI" of {_p} to paper named "&bInformazioni" with lore "&7I valori tra parentesi" and "&7sono le tue statistiche."
@@ -66,7 +72,7 @@ function UpdateProfileDuelButton(p: player, e: entity):
             set {_show} to true
     if {_show} is true:
         set {_item} to iron sword with nbt from {@no_flags} named "&cSfida a duello" with lore "&7Chiedi a &e%{_e}% &7di affrontarti" and "&7in un duello &6uno contro uno&7."
-    else if {@gui_background} is true:
+    else if sGet({_p}, "customization.gui_background") is true:
         set {_item} to red stained glass pane named "&cDuelli disattivati" with lore "&e%{_e}% &7non può duellare."
     else:
         set {_item} to air
@@ -77,7 +83,7 @@ function UpdateProfileTradeButton(p: player, e: entity):
     set {_show} to false
     if {@can_receive_trade_requests_e} is true:
         set {_item} to emerald named "&aScambia" with lore "&7Chiedi a &b%{_e}% &7di avviare" and "&7una sessione di scambio."
-    else if {@gui_background} is true:
+    else if sGet({_p}, "customization.gui_background") is true:
         set {_item} to red stained glass pane named "&cScambi disattivati" with lore "&e%{_e}% &7non può scambiare."
     else:
         set {_item} to air
@@ -89,7 +95,7 @@ function UpdateProfileLockButton(p: player, e: entity):
     if {@can_others_view_self_profile_e} is not true:
         set {_locked} to true
         set {_item} to comparator named "&c🔒 Bypass amministratore" with lore "&7Stai consultando un profilo" and "&7bloccato per tutti."
-    else if {@gui_background} is true:
+    else if sGet({_p}, "customization.gui_background") is true:
         set {_item} to black stained glass pane named "&r"
     else:
         set {_item} to air
@@ -300,7 +306,7 @@ every 2 ticks:
                             send "%{-server.prefix::main}% &6%{_t}% &csi è allontanata troppo: il suo profilo è stato chiuso." to loop-player
                         play sound "entity.enderman.teleport" with volume 1 and pitch 0 at loop-player for loop-player
                         continue
-                    if {settings.privacy.can_others_view_self_profile::%{_t}%} is not true:
+                    if {@can_others_view_self_profile_t} is not true:
                         if loop-player does not have permission "profiles.view.bypass":
                             close loop-player's inventory
                             send "%{-server.prefix::main}% &cNon puoi più consultare il profilo di &6%{_t}%&c!" and "%{-server.prefix::main}% &cHa disattivato la possibilità di farlo per chiunque." to loop-player
@@ -334,13 +340,13 @@ on inventory click:
             if click type is left mouse button:
                 if index of event-slot is 5:
                     set {_t} to metadata tag "PlayersInformationTarget" of player
-                    if {settings.privacy.can_receive_others_duels_requests::%{_t}%} is true:
+                    if {@can_receive_others_duels_requests_t} is true:
                         if {duel.blacklist::%{_t}%::*} does not contain player:
                             close player's inventory
                             make player execute command "duel %{_t}%"
                 else if index of event-slot is 6:
                     set {_t} to metadata tag "PlayersInformationTarget" of player
-                    if {settings.privacy.can_receive_trade_requests::%{_t}%} is true:
+                    if {@can_receive_trade_requests_t} is true:
                         close player's inventory
                         make player execute command "trade %{_t}%"
                 else if index of event-slot is 49:

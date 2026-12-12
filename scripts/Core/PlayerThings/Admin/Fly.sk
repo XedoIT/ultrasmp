@@ -517,6 +517,12 @@ every second:
         set {flyevent.total} to {_left}
     set {-event.fly.pct} to min(100, ({_left} / {flyevent.total}) * 100)
     loop all players:
+        if isInDuel(loop-player) is true:
+            remove bossbar "event.fly.bossbar.%loop-player's uuid%"
+            continue
+        if arenaIn(loop-player) is true:
+            remove bossbar "event.fly.bossbar.%loop-player's uuid%"
+            continue
         if {difficulty.info.hardcore_death::%loop-player%} is not true:
             remove bossbar "event.fly.bossbar.%loop-player's uuid%"
             create bossbar titled colored {_title} and id "event.fly.bossbar.%loop-player's uuid%" for loop-player with progress {-event.fly.pct} with colors white

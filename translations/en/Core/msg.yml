@@ -1,0 +1,32 @@
+# Argument name shown in command syntax, e.g. "/msg <player> <message>". Translate the word only.
+syntax:
+  argument:
+    player: "player"
+    message: "message"
+error:
+  incomplete_command: "Incomplete command."
+  usage: "Use {syntax}."
+  message_empty: "What do you want to tell to {player}?"
+  target_in_duel: "{player} is in a duel right now and can't receive private messages."
+  no_recent_message_from_player: "You didn't receive any message from {player} recently."
+  # Shown when a player tries to message themselves
+  cannot_message_yourself:
+    male: "Do you really want to message to yourself?"
+    female: "Do you really want to message to yourself?"
+  # Shown when a player tries to reply to themselves
+  cannot_reply_to_yourself:
+    male: "Why do you want to reply to yourself?"
+    female: "Why do you want to reply to yourself?"
+# Chat format: [You to Player] and [Player to You]
+chat_format:
+  you: "You"
+  to: "to"
+  to_you: "You"
+  console: "Console"
+  # Hover text. Do not use straight quotes (' or ")
+  hover_click_to_reply: "Click to quickly reply to {player}"
+reply_timeout:
+  expired: "The time to reply to {player} is expired."
+  click_to_reopen_conversation: "Click {link} to restart the conversation."
+reply_no_conversation:
+  click_to_open_conversation: "Click {link} to start a conversation."

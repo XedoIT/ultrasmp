@@ -1,53 +1,12 @@
 options:
     confirm_sound: block.note_block.pling
     error_sound: entity.enderman.teleport
-    
-    view: &e&l↪ &eClicca per altre informazioni.
-    warp_gui: &e&l↪ &eClick &6sinistro&e per i warp.
-    only_homes: &e&l↪ &eClicca per visualizzarle.
-    home_gui: &e&l↪ &eClick &6destro&e per le case.
-    rank_info_sx: &e&l↪ &eClick &6sinistro&e: lista Reputazioni.
-    rank_info_dx: &e&l↪ &eClick &6destro&e: apri la Wiki.
 
     glinted: "{enchantment_glint_override:true}"
     no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
 
-    info_wiki: &e&l↪ &eClicca per aprire la GUI della Wiki.
-    no_available: &cQuesta funzionalità non è ancora disponibile.
-    requires_progress_update: &6Disponibile con il &eProgress Update&6.
-    no_enderchest: &cLa tua Enderchest è ancora bloccata. Ottienine una per sbloccarla.
-
-    more_info: &e&l↪ &eClicca per esplorare.
-    wiki_link: &e&l↪ &eClicca per visitare la Wiki dell'SMP.
-    gui_config: &cLa GUI è in fase di creazione.
-
     genre: {genre.%{_p}%}
-    gui_background: {settings.customization.gui_background::%{_p}%}
-
-  # LISTA REPUTAZIONI (NOME INTERO)
-    rank_-5: &4&lPerfido&r
-    rank_-5_female: &4&lPerfida&r
-    rank_-4: &c&lMalvagio&r
-    rank_-4_female: &c&lMalvagia&r
-    rank_-3: &6&lVile&r
-    rank_-2: &e&lSpregevole&r
-    rank_-1: &8&lAggressivo&r
-    rank_-1_female: &8&lAggressiva&r
-    rank_0: &7&lNeutrale&r
-    rank_1: &a&lPerbene&r
-    rank_2: &a&lGentile&r
-    rank_3: &2&lAffidabile&r
-    rank_4: &2&lAltruista&r
-    rank_5: &3&lAffabile&r
-    rank_6: &3&lPuro&r
-    rank_6_female: &3&lPura&r
-    rank_7: &9&lMigliore&r
-    rank_8: &9&lSpeciale&r
-    rank_9: &b&lStrepitoso&r
-    rank_9_female: &b&lStrepitosa&r
-    rank_10: &b&lStupendo&r
-    rank_10_female: &b&lStupenda&r
-    rank_11: &6&n&lNerd&r
+    gui_background: sGet({_p}, "customization.gui_background")
 
   # FAMA MINIMA PER REPUTAZIONE
     min_rank_-4: -999.99
@@ -67,6 +26,78 @@ options:
     min_rank_10: 2000000
     min_rank_11: 15000000
 
+
+# Wrapper: se cambia il nome del file yml si modifica solo qui. {server} viene sostituito in automatico.
+function pf_tr(p: object, k: string, base: string = "") :: string:
+    return tr({_p}, "smpprofile", {_k}, {_base})
+
+function pf_trv(p: object, k: string, base: string, names: strings, vals: objects) :: string:
+    return trv({_p}, "smpprofile", {_k}, {_base}, {_names::*}, {_vals::*})
+
+# Righe di lore numerate: key.line_1 ... key.line_n
+function pf_lines(p: object, key: string, n: number, base: string = "&7", pre: string = "") :: strings:
+    loop integers from 1 to {_n}:
+        set {_t} to pf_tr({_p}, "%{_key}%.line_%loop-integer%", {_base})
+        add "%{_pre}%%{_t}%" to {_l::*}
+    return {_l::*}
+
+# Riga statistica: " <icona> <etichetta>&7: &f<valore>"
+function pf_stat(p: object, icon: string, color: string, key: string, value: object) :: string:
+    if {_key} is "fame" or "reputation":
+        set {_label} to tc({_p}, "label.%{_key}%", {_color})
+    else if {_key} is "biome" or "inventory":
+        set {_label} to tc({_p}, "stat.%{_key}%", {_color})
+    else if {_key} is "strength", "regeneration", "luck" or "speed":
+        set {_label} to tc({_p}, "effect.%{_key}%", {_color})
+    else if {_key} is "kills", "deaths" or "arena_wins":
+        set {_label} to tc({_p}, "combat.%{_key}%", {_color})
+    else if {_key} is "arena_assists":
+        set {_label} to tc({_p}, "combat.assists", {_color})
+    else:
+        set {_label} to pf_tr({_p}, "stats.label.%{_key}%", {_color})
+    return colored " %{_icon}% %{_label}%&7: &f%{_value}%"
+
+# Riga di hint "↪ ...". {click} = "sinistro"/"destro" (opzionale)
+function pf_hint(p: object, key: string, click: string = "") :: string:
+    set {_t} to pf_trv({_p}, "hint.%{_key}%", "&e", "click", {_click})
+    return colored "&e&l↪ %{_t}%"
+
+# Righe fisse delle funzionalità non disponibili
+function pf_unavailable(p: object) :: strings:
+    set {_a} to pf_tr({_p}, "common.feature_unavailable.line_1", "&c&o")
+    set {_b} to pf_tr({_p}, "common.feature_unavailable.line_2", "&c&o")
+    set {_c} to pf_trv({_p}, "common.available_with_update", "&6", "update", "&eProgress Update")
+    return "", {_a}, {_b}, "" and {_c}
+
+function pf_rank_name(p: object, level: number, female: boolean = false) :: string:
+    return rk_name({_p}, {_level}, {_female})
+
+function pf_close_button(p: object) :: itemtype:
+    set {_name} to tc({_p}, "gui.close_button.name", "&c")
+    set {_lore} to tc({_p}, "gui.close_button.line_1", "&7")
+    return barrier named {_name} with lore {_lore}
+
+function pf_back_button(p: object) :: itemtype:
+    set {_name} to tc({_p}, "gui.back_button.name", "&a")
+    set {_prev} to pf_title({_p}, "&7")
+    set {_lore} to tcv({_p}, "gui.back_button.line_1", "&7", "previous", {_prev})
+    return arrow named {_name} with lore {_lore}
+
+function pf_empty_slot(p: object, item: itemtype, color: string, key: string) :: itemtype:
+    set {_name} to pf_tr({_p}, "equipment_gui.%{_key}%.name", {_color})
+    set {_lore::*} to pf_lines({_p}, "equipment_gui.%{_key}%", 2)
+    return {_item} named {_name} with lore {_lore::*}
+
+# Titolo del Profilo con "SMP" in grassetto. "after" = colore da ripristinare subito dopo "SMP"
+function pf_title(p: object, after: string = "&r") :: string:
+    set {_t} to tc_raw({_p}, "common.smp_profile")
+    replace all "SMP" with "&lSMP%{_after}%" in {_t}
+    return colored {_t}
+
+# Per il comando /wiki e i suoi link
+function pf_raw(p: object, k: string) :: string:
+    return tr_raw(tr_lang({_p}), "smpprofile", {_k})
+
 # COMANDO PRINCIPALE
 command /profilo:
     description: Apri e gestisci il tuo profilo SMP.
@@ -85,60 +116,99 @@ command /cestino:
 command /wiki:
     executable by: player and console
     trigger:
-        if sender is player:
-            send ""
-            send "&a&lWIKI DELL'SMP"
-            send "&fClicca sull'argomento che ti interessa per aprire la relativa pagina."
-            send ""
-            send " &9&l● Server"
-            send "  &b● <link:https://ultrasmp.gitbook.io/wiki>&b&nIntroduzione"
-            send "  &b● <link:https://ultrasmp.gitbook.io/wiki/il-server/profilo-smp>&b&nProfilo SMP"
-            send "  &b● <link:https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni>&b&nFama e Reputazioni"
-            send "  &b● <link:https://ultrasmp.gitbook.io/wiki/il-server/abilita>&b&nAbilità"
-            send "  &b● <link:https://ultrasmp.gitbook.io/wiki/il-server/impostazioni>&b&nImpostazioni"
-            send ""
-            send " &9&l● Aggiornamenti e Novità"
-            send "  &b● <link:https://ultrasmp.gitbook.io/wiki/aggiornamenti-e-novita/changelog>&b&nChangelog"
-            send ""
-        else:
-            send ""
-            send "&a&lWIKI DELL'SMP"
-            send "&fClicca sull'argomento che ti interessa per aprire la relativa pagina."
-            send ""
-            send " &9&l● Server"
-            send "  &b● &b&nIntroduzione&f: https://ultrasmp.gitbook.io/wiki"
-            send "  &b● &b&nProfilo SMP&f: https://ultrasmp.gitbook.io/wiki/il-server/profilo-smp"
-            send "  &b● &b&nFama e Reputazioni&f: https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni"
-            send "  &b● &b&nAbilità&f: https://ultrasmp.gitbook.io/wiki/il-server/abilita"
-            send "  &b● &b&nImpostazioni&f: https://ultrasmp.gitbook.io/wiki/il-server/impostazioni"
-            send ""
-            send " &9&l● Aggiornamenti e Novità"
-            send "  &b● &b&nChangelog&f: https://ultrasmp.gitbook.io/wiki/aggiornamenti-e-novita/changelog"
-            send ""
+        set {_title} to pf_tr(sender, "wiki_command.title", "&a&l")
+        set {_intro} to pf_tr(sender, "wiki_command.intro", "&f")
+        set {_sec_server} to pf_tr(sender, "wiki_command.section.server", "&9&l")
+        set {_sec_updates} to pf_tr(sender, "wiki_command.section.updates", "&9&l")
+        set {_keys::*} to "introduction", "smp_profile", "fame_and_reputations", "skills" and "settings"
+        set {_urls::*} to "https://ultrasmp.gitbook.io/wiki", "https://ultrasmp.gitbook.io/wiki/il-server/profilo-smp", "https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni", "https://ultrasmp.gitbook.io/wiki/il-server/abilita" and "https://ultrasmp.gitbook.io/wiki/il-server/impostazioni"
+        send ""
+        send {_title}
+        send {_intro}
+        send ""
+        send " &9&l● %{_sec_server}%"
+        loop {_keys::*}:
+            if loop-value is "smp_profile":
+                set {_label} to tc_raw(sender, "common.smp_profile")
+            else if loop-value is "settings":
+                set {_label} to tc_raw(sender, "common.settings")
+            else if loop-value is "skills":
+                set {_label} to pf_raw(sender, "profile_gui.skills.name")
+            else:
+                set {_label} to pf_raw(sender, "wiki_command.page.%loop-value%")
+            if sender is a player:
+                send formatted "  &b● <link:%{_urls::%loop-index%}%>&b&n%{_label}%"
+            else:
+                send "  &b● &b&n%{_label}%&f: %{_urls::%loop-index%}%"
+        send ""
 
 
 # GUI PRINCIPALE
 function openProfileGui(p: player):
-    set {_gui} to a new chest inventory with 6 rows named "Profilo &lSMP"
+    delete metadata tag "SkillsFromProfile" of {_p}
+    set {_title} to pf_title({_p})
+    set {_gui} to a new chest inventory with 6 rows named {_title}
     set metadata tag "SMPProfileGUI" of {_p} to {_gui}
-    if {@gui_background} is true:
-        set slot 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 51, 52 and 53 of {_gui} to black stained glass pane named "&r"
-        set slot 10, 11, 12, 14, 15, 16, 19, 25, 28, 29, 33, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named "&r"
+    if sGet({_p}, "customization.gui_background") is true:
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        set slot 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 51, 52 and 53 of {_gui} to {_black}
+        set slot 10, 11, 12, 14, 15, 16, 19, 25, 28, 29, 33, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to {_gray}
     updateProfileGuiSlots({_p})
-    set slot 21 of {_gui} to diamond with nbt from {@glinted} named "&aObiettivi SMP" with lore "&7Visualizza gli obiettivi", "&7ottenibili dell'SMP.", "", "&c&oFunzionalità non disponibile.", "&c&oRiprova più tardi.", "" and "{@requires_progress_update}"
-    if {difficulty.info.hardcore_death::%{_p}%} is not true:
-        set slot 22 of {_gui} to compass named "&6Warp & Case" with lore "&7Visualizza i warp del server", "&7o le tue case e spostati in", "&7modo rapido.", "", "{@warp_gui}" and "{@home_gui}"
-    else:
-        set slot 22 of {_gui} to dark oak door named "&4☠ &6Case" with lore "&7Visualizza le tue case e", "&7spostati in modo rapido.", "", "{@only_homes}", "" and " &cSei un fantasma, quindi" and " &ci warp sono bloccati."
-    set slot 23 of {_gui} to brewing stand named "&fLivelli SMP" with lore "&7Sali di livello giocando all'interno", "&7dell'%{-server.name}%, sbloccando nuovi", "&7cosmetici, vantaggi e funzionalità", "&7che amplieranno la tua esperienza", "&7di gioco.", "", "&c&oFunzionalità non disponibile.", "&c&oRiprova più tardi.", "" and "{@requires_progress_update}"
-    set slot 24 of {_gui} to book named "&eWiki dell'SMP &c[BETA]" with lore "&7Vuoi saperne di più su una o più", "&7funzionalità presenti nel server?", "&7Questa guida ti saprà aiutare per", "&7qualsiasi cosa... basta cercare!", "" and "{@info_wiki}"
-    set slot 30 of {_gui} to crafting table named "&aBanco da fabbricazione" with lore "&7Qui l'unico limite sono i materiali."
-    set slot 31 of {_gui} to bucket named "&3Cestino" with lore "&7Butta qui le cose che" and "&7non ti servono più."
-    if {_p} has permission "admin.manage.server":
-        set slot 48 of {_gui} to chest named "&3Utilità Server" with lore "&7Gestisci difficoltà, ora di gioco e" and "&7modalità di gioco dei giocatori."
-    set slot 50 of {_gui} to redstone torch named "&fImpostazioni" with lore "&7Modifica le impostazioni dell'SMP" and "&7in base alle tue esigenze."
+    set {_left} to tc({_p}, "gui.left", "&6")
+    set {_right} to tc({_p}, "gui.right", "&6")
 
-    set slot 49 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
+    # Obiettivi
+    set {_name} to pf_tr({_p}, "profile_gui.objectives.name", "&f")
+    set {_lore::*} to pf_lines({_p}, "profile_gui.objectives.lore", 2)
+    add pf_unavailable({_p}) to {_lore::*}
+    set slot 21 of {_gui} to diamond with nbt from {@glinted} named {_name} with lore {_lore::*}
+
+    # Warp & Case / Case
+    if {difficulty.info.hardcore_death::%{_p}%} is not true:
+        set {_name} to pf_tr({_p}, "profile_gui.warps_and_homes.name", "&6")
+        set {_lore::*} to pf_lines({_p}, "profile_gui.warps_and_homes.lore", 3)
+        add "", pf_hint({_p}, "open_warps", {_left}) and pf_hint({_p}, "open_homes", {_right}) to {_lore::*}
+        set slot 22 of {_gui} to compass named {_name} with lore {_lore::*}
+    else:
+        set {_t} to pf_tr({_p}, "profile_gui.homes_only.name", "&6")
+        set {_name} to colored "&4☠ %{_t}%"
+        set {_lore::*} to pf_lines({_p}, "profile_gui.homes_only.lore", 2)
+        add "", pf_hint({_p}, "view_homes"), "" to {_lore::*}
+        add pf_lines({_p}, "profile_gui.homes_only.ghost_warning", 2, "&c", " ") to {_lore::*}
+        set slot 22 of {_gui} to dark oak door named {_name} with lore {_lore::*}
+
+    # Livelli
+    set {_name} to pf_tr({_p}, "profile_gui.levels.name", "&f")
+    set {_lore::*} to pf_lines({_p}, "profile_gui.levels.lore", 5)
+    add pf_unavailable({_p}) to {_lore::*}
+    set slot 23 of {_gui} to brewing stand named {_name} with lore {_lore::*}
+
+    # Wiki
+    set {_t} to pf_tr({_p}, "profile_gui.wiki.name", "&e")
+    set {_name} to colored "%{_t}% &c[BETA]"
+    set {_lore::*} to pf_lines({_p}, "profile_gui.wiki.lore", 4)
+    add "" and pf_hint({_p}, "open_wiki_gui") to {_lore::*}
+    set slot 24 of {_gui} to book named {_name} with lore {_lore::*}
+
+    # Banco, cestino
+    set {_name} to pf_tr({_p}, "profile_gui.crafting_table.name", "&a")
+    set {_lore::*} to pf_lines({_p}, "profile_gui.crafting_table.lore", 1)
+    set slot 30 of {_gui} to crafting table named {_name} with lore {_lore::*}
+    set {_name} to pf_tr({_p}, "profile_gui.trash.name", "&3")
+    set {_lore::*} to pf_lines({_p}, "profile_gui.trash.lore", 2)
+    set slot 31 of {_gui} to bucket named {_name} with lore {_lore::*}
+
+    # Admin
+    if {_p} has permission "admin.manage.server":
+        set {_name} to pf_tr({_p}, "profile_gui.server_utility.name", "&3")
+        set {_lore::*} to pf_lines({_p}, "profile_gui.server_utility.lore", 2)
+        set slot 48 of {_gui} to chest named {_name} with lore {_lore::*}
+
+    set {_name} to tc({_p}, "common.settings", "&f")
+    set {_lore::*} to pf_lines({_p}, "profile_gui.settings.lore", 2)
+    set slot 50 of {_gui} to redstone torch named {_name} with lore {_lore::*}
+    set slot 49 of {_gui} to pf_close_button({_p})
     open {_gui} to {_p}
 
 # AGGIORNAMENTO DINAMICO - PROFILO SMP
@@ -156,63 +226,102 @@ function updateProfileGuiSlots(p: player):
     set {_player_crit_chance} to placeholder "auraskills_crit_chance" from {_p}
     set {_player_crit_damage} to placeholder "auraskills_crit_damage" from {_p}
     set {_player_speed} to placeholder "auraskills_speed" from {_p}
-    set {_item} to skull of {_p} named "&aIl tuo profilo" with lore "&7Visualizza le tue informazioni,", "&7il tuo equipaggiamento e le", "&7tue statistiche dell'SMP.", "", " &c❤ Vita&7: &f%regex({_player_hp})%/%regex({_player_hp_max})%", " &d✦ Fama&7: &f%regex({fama::%{_p}%})%", " &a✪ Reputazione&7: &f%{rank.%{_p}%}%", "", " &4➽ Forza&7: &f+%regex({_player_strength})%", " &c❣ &cVita aggiuntiva&7: &f+%regex({_player_health})%", " &6❥ Rigenerazione&7: &f+%regex({_player_regeneration})%", " &2☘ Fortuna&7: &f+%regex({_player_luck})%", " &9✿ Saggezza&7: &f+%regex({_player_wisdom})%", " &5✦ Tenacia&7: &f+%regex({_player_toughness})%", " &a⌘ Probab. critico&7: &f+%regex({_player_crit_chance})%%%", " &3&l💧 &3Danni da critico&7: &f+%regex({_player_crit_damage})%%%", " &f➤ Velocità&7: &f+%regex({_player_speed})%", "" and "{@view}"
+
+    # Il tuo profilo
+    set {_name} to pf_tr({_p}, "profile_gui.profile.name", "&a")
+    set {_lore::*} to pf_lines({_p}, "profile_gui.profile.lore", 3)
+    add "" to {_lore::*}
+    add pf_stat({_p}, "&c❤", "&c", "health", "%regex({_player_hp})%/%regex({_player_hp_max})%") to {_lore::*}
+    add pf_stat({_p}, "&d✦", "&d", "fame", regex({fama::%{_p}%})) to {_lore::*}
+    add pf_stat({_p}, "&a✪", "&a", "reputation", rk_rank_of({_p}, {_p})) to {_lore::*}
+    add "" to {_lore::*}
+    add pf_stat({_p}, "&4➽", "&4", "strength", "+%regex({_player_strength})%") to {_lore::*}
+    add pf_stat({_p}, "&c❣", "&c", "extra_health", "+%regex({_player_health})%") to {_lore::*}
+    add pf_stat({_p}, "&6❥", "&6", "regeneration", "+%regex({_player_regeneration})%") to {_lore::*}
+    add pf_stat({_p}, "&2☘", "&2", "luck", "+%regex({_player_luck})%") to {_lore::*}
+    add pf_stat({_p}, "&9✿", "&9", "wisdom", "+%regex({_player_wisdom})%") to {_lore::*}
+    add pf_stat({_p}, "&5✦", "&5", "toughness", "+%regex({_player_toughness})%") to {_lore::*}
+    add pf_stat({_p}, "&a⌘", "&a", "crit_chance", "+%regex({_player_crit_chance})%%%") to {_lore::*}
+    add pf_stat({_p}, "&3&l💧", "&3", "crit_damage", "+%regex({_player_crit_damage})%%%") to {_lore::*}
+    add pf_stat({_p}, "&f➤", "&f", "speed", "+%regex({_player_speed})%") to {_lore::*}
+    add "" and pf_hint({_p}, "view_more_info") to {_lore::*}
+    set {_item} to skull of {_p} named {_name} with lore {_lore::*}
     setGuiSlot({_gui}, 13, {_item})
-    set {_item} to writable book named "&fAbilità" with lore "&7Gioca e affina le tue capacità", "&7di sopravvivenza conquistando", "&7e dominando la classifica", "&7generale della Ultra SMP.", "", "&eAl momento sei al &6%{_position}%° posto&e.", "", "&bClicca per avere un quadro" and "&bpiù completo sulle tue abilità."
+
+    # Abilità
+    set {_name} to pf_tr({_p}, "profile_gui.skills.name", "&f")
+    set {_lore::*} to pf_lines({_p}, "profile_gui.skills.lore", 4)
+    set {_pos} to pf_trv({_p}, "profile_gui.skills.current_position", "&e", "position", "&6%{_position}%")
+    add "", {_pos} and "" to {_lore::*}
+    add pf_lines({_p}, "profile_gui.skills.click_for_more", 2, "&b") to {_lore::*}
+    set {_item} to writable book named {_name} with lore {_lore::*}
     setGuiSlot({_gui}, 20, {_item})
+
+    # Enderchest
     if {playerinfo.enderchest_unlocked::%{_p}%} is true:
         set {_ec} to true
     else if {_p} has permission "enderchest.bypass":
         set {_ec} to true
     if {_ec} is true:
-        set {_item} to ender chest named "&dEnderchest" with lore "&7Apri la tua Enderchest."
+        set {_name} to pf_tr({_p}, "profile_gui.enderchest.name", "&d")
+        set {_lore::*} to pf_lines({_p}, "profile_gui.enderchest.lore", 1)
+        set {_item} to ender chest named {_name} with lore {_lore::*}
     else:
-        set {_item} to ender chest named "&dEnderchest &c[BLOCCATO]" with lore "&7&mApri la tua Enderchest.", "", " &cDevi raccoglierne almeno" and " &cuna per aprirla da qui."
+        set {_t} to pf_tr({_p}, "profile_gui.enderchest.name", "&d")
+        set {_tag} to pf_tr({_p}, "profile_gui.enderchest.locked_tag", "&c")
+        set {_name} to colored "%{_t}% &c[%{_tag}%&c]"
+        set {_lore::*} to pf_lines({_p}, "profile_gui.enderchest.lore", 1, "&7&m")
+        add "" to {_lore::*}
+        add pf_lines({_p}, "profile_gui.enderchest.locked_info", 2, "&c", " ") to {_lore::*}
+        set {_item} to ender chest named {_name} with lore {_lore::*}
     setGuiSlot({_gui}, 32, {_item})
-        
+
 # EQUIPAGGIAMENTO E STATISTICHE
 function openPlayerProfileGUI(p: player):
-    set {_gui} to a new chest inventory with 6 rows named "Equipaggiamento e Statistiche"
+    set {_title} to pf_tr({_p}, "equipment_gui.title")
+    set {_gui} to a new chest inventory with 6 rows named {_title}
     set metadata tag "SMPEquipmentGUI" of {_p} to {_gui}
-    if {@gui_background} is true:
-        set slot 0, 1, 2, 4, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to black stained glass pane named "&r"
-        set slot 10, 12, 13, 14, 15, 16, 22, 23, 25, 28, 30, 31, 32, 34, 37, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named "&r"
+    if sGet({_p}, "customization.gui_background") is true:
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        set slot 0, 1, 2, 4, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to {_black}
+        set slot 10, 12, 13, 14, 15, 16, 22, 23, 25, 28, 30, 31, 32, 34, 37, 39, 40, 41, 42 and 43 of {_gui} to {_gray}
     updateEquipmentGuiSlots({_p})
     updateStatsGuiSlots({_p})
-    set slot 48 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
-    set slot 49 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
+    set slot 48 of {_gui} to pf_back_button({_p})
+    set slot 49 of {_gui} to pf_close_button({_p})
     open {_gui} to {_p}
 
 # AGGIORNAMENTO DINAMICO - EQUIPAGGIAMENTO
 function updateEquipmentGuiSlots(p: player):
     set {_gui} to metadata tag "SMPEquipmentGUI" of {_p}
     if slot 39 of {_p}'s inventory is air:
-        set {_item} to red stained glass pane named "&cSlot elmetto" with lore "&7Non stai indossando alcun elmetto." and "&7Indossane uno per visualizzarlo qui."
+        set {_item} to pf_empty_slot({_p}, red stained glass pane, "&c", "helmet")
     else:
         set {_item} to {_p}'s helmet
     setGuiSlot({_gui}, 11, {_item})
     if slot 38 of {_p}'s inventory is air:
-        set {_item} to red stained glass pane named "&cSlot corazza" with lore "&7Non stai indossando alcuna corazza." and "&7Indossane una per visualizzarla qui."
+        set {_item} to pf_empty_slot({_p}, red stained glass pane, "&c", "chestplate")
     else:
         set {_item} to {_p}'s chestplate
     setGuiSlot({_gui}, 20, {_item})
     if slot 37 of {_p}'s inventory is air:
-        set {_item} to red stained glass pane named "&cSlot gambiere" with lore "&7Non stai indossando gambiere." and "&7Indossale per visualizzarle qui."
+        set {_item} to pf_empty_slot({_p}, red stained glass pane, "&c", "leggings")
     else:
         set {_item} to {_p}'s leggings
     setGuiSlot({_gui}, 29, {_item})
     if slot 36 of {_p}'s inventory is air:
-        set {_item} to red stained glass pane named "&cSlot stivali" with lore "&7Non stai indossando stivali." and "&7Indossali per visualizzarli qui."
+        set {_item} to pf_empty_slot({_p}, red stained glass pane, "&c", "boots")
     else:
         set {_item} to {_p}'s boots
     setGuiSlot({_gui}, 38, {_item})
     if slot 40 of {_p}'s inventory is air:
-        set {_item} to magenta stained glass pane named "&dMano secondaria" with lore "&7Non hai oggetti nella seconda mano." and "&7Tieni qualcosa per visualizzarlo qui."
+        set {_item} to pf_empty_slot({_p}, magenta stained glass pane, "&d", "off_hand")
     else:
         set {_item} to {_p}'s off hand item
     setGuiSlot({_gui}, 19, {_item})
     if {_p}'s tool is air:
-        set {_item} to lime stained glass pane named "&aMano principale" with lore "&7Non hai nulla in mano." and "&7Tieni qualcosa per visualizzarlo qui."
+        set {_item} to pf_empty_slot({_p}, lime stained glass pane, "&a", "main_hand")
     else:
         set {_item} to {_p}'s held item
     setGuiSlot({_gui}, 21, {_item})
@@ -221,9 +330,11 @@ function updateEquipmentGuiSlots(p: player):
 function updateStatsGuiSlots(p: player):
     set {_gui} to metadata tag "SMPEquipmentGUI" of {_p}
     set {_genre} to {@genre}
+    set {_female} to false
     if {_genre} is "%{-server.genre.male}%":
         set {_c} to "&9[&b♂&9] "
     else:
+        set {_female} to true
         set {_c} to "&5[&d♀&5] "
     if {_p}'s ping is between 0 and 100:
         set {_player_ping} to "&a%{_p}'s ping%"
@@ -255,99 +366,64 @@ function updateStatsGuiSlots(p: player):
     set {_player_wisdom} to placeholder "auraskills_wisdom" from {_p}
     set {_player_speed} to placeholder "auraskills_speed" from {_p}
     set {_player_first_login} to {playtime.first_login.%{_p}%}
-    set {_item} to {_p}'s skull named "%{_c}%%{_p}% &7(&e%{_player_ping}% ms&7)" with lore " &e➹ Bug segnalati&7: &f%{_player_bug}%", " &6★ Feedback inviati&7: &f%{_player_feedback}%", "", " &c❤ Vita&7: &f%regex({_player_hp})%/%regex({_player_hp_max})%", " &6🍖 Sazietà&7: &f%regex({_player_food})%/20", " &a❉ EXP&7: &2%{_player_xp_level}% livelli (&a%regex({_player_xp})% punti&2)", "", " &b🌅 Bioma&7: &f%{_player_biome}%", " &e₪ Inventario&7: &f%{_player_inventory}%/35 liberi", "", " &c❣ &cVita aggiuntiva&7: &f+%regex({_player_health})%", " &9✿ Saggezza&7: &f+%regex({_player_wisdom})%" and " &f➤ Velocità&7: &f+%regex({_player_speed})%", "", " &7⌚ Prima volta nel server:" and "     &f%{_player_first_login}%"
+
+    # Testa del giocatore
+    set {_exp} to pf_trv({_p}, "stats.value.exp", "&2", ("levels", "points"), ({_player_xp_level}, "&a%regex({_player_xp})%"))
+    set {_inv} to pf_trv({_p}, "stats.value.inventory_free", "&f", ("free", "total"), ({_player_inventory}, 35))
+    set {_first_login} to pf_tr({_p}, "stats.first_login", "&7")
+    set {_lore::*} to pf_stat({_p}, "&e➹", "&e", "bugs_reported", {_player_bug}), pf_stat({_p}, "&6★", "&6", "feedback_sent", {_player_feedback}) and ""
+    add pf_stat({_p}, "&c❤", "&c", "health", "%regex({_player_hp})%/%regex({_player_hp_max})%") to {_lore::*}
+    add pf_stat({_p}, "&6🍖", "&6", "satiety", "%regex({_player_food})%/20") to {_lore::*}
+    add pf_stat({_p}, "&a❉", "&a", "exp", {_exp}) to {_lore::*}
+    add "" to {_lore::*}
+    add pf_stat({_p}, "&b🌅", "&b", "biome", {_player_biome}) to {_lore::*}
+    add pf_stat({_p}, "&e₪", "&e", "inventory", {_inv}) to {_lore::*}
+    add "" to {_lore::*}
+    add pf_stat({_p}, "&c❣", "&c", "extra_health", "+%regex({_player_health})%") to {_lore::*}
+    add pf_stat({_p}, "&9✿", "&9", "wisdom", "+%regex({_player_wisdom})%") to {_lore::*}
+    add pf_stat({_p}, "&f➤", "&f", "speed", "+%regex({_player_speed})%") to {_lore::*}
+    add "", colored " &7⌚ %{_first_login}%" and colored "     &f%{_player_first_login}%" to {_lore::*}
+    set {_item} to {_p}'s skull named "%{_c}%%{_p}% &7(&e%{_player_ping}% ms&7)" with lore {_lore::*}
     setGuiSlot({_gui}, 3, {_item})
+
     # FAMA RIMANENTE E PROSSIMA REPUTAZIONE
-    set {player_fama} to {fama::%{_p}%}
-    set {player_rank} to {rank.%{_p}%}
-    if {player_fama} is not set:
+    set {_fama} to {fama::%{_p}%}
+    if {_fama} is not set:
         set {_fama} to 0
-    set {_max} to false
-    if {player_fama} < {@min_rank_-4}:
-        set {_next_min} to {@min_rank_-4}
-        set {_nm} to "{@rank_-4}"
-        set {_nf} to "{@rank_-4_female}"
-    else if {player_fama} < {@min_rank_-3}:
-        set {_next_min} to {@min_rank_-3}
-        set {_nm} to "{@rank_-3}"
-        set {_nf} to "{@rank_-3}"
-    else if {player_fama} < {@min_rank_-2}:
-        set {_next_min} to {@min_rank_-2}
-        set {_nm} to "{@rank_-2}"
-        set {_nf} to "{@rank_-2}"
-    else if {player_fama} < {@min_rank_-1}:
-        set {_next_min} to {@min_rank_-1}
-        set {_nm} to "{@rank_-1}"
-        set {_nf} to "{@rank_-1_female}"
-    else if {player_fama} < {@min_rank_0}:
-        set {_next_min} to {@min_rank_0}
-        set {_nm} to "{@rank_0}"
-        set {_nf} to "{@rank_0}"
-    else if {player_fama} < {@min_rank_1}:
-        set {_next_min} to {@min_rank_1}
-        set {_nm} to "{@rank_1}"
-        set {_nf} to "{@rank_1}"
-    else if {player_fama} < {@min_rank_2}:
-        set {_next_min} to {@min_rank_2}
-        set {_nm} to "{@rank_2}"
-        set {_nf} to "{@rank_2}"
-    else if {player_fama} < {@min_rank_3}:
-        set {_next_min} to {@min_rank_3}
-        set {_nm} to "{@rank_3}"
-        set {_nf} to "{@rank_3}"
-    else if {player_fama} < {@min_rank_4}:
-        set {_next_min} to {@min_rank_4}
-        set {_nm} to "{@rank_4}"
-        set {_nf} to "{@rank_4}"
-    else if {player_fama} < {@min_rank_5}:
-        set {_next_min} to {@min_rank_5}
-        set {_nm} to "{@rank_5}"
-        set {_nf} to "{@rank_5}"
-    else if {player_fama} < {@min_rank_6}:
-        set {_next_min} to {@min_rank_6}
-        set {_nm} to "{@rank_6}"
-        set {_nf} to "{@rank_6_female}"
-    else if {player_fama} < {@min_rank_7}:
-        set {_next_min} to {@min_rank_7}
-        set {_nm} to "{@rank_7}"
-        set {_nf} to "{@rank_7}"
-    else if {player_fama} < {@min_rank_8}:
-        set {_next_min} to {@min_rank_8}
-        set {_nm} to "{@rank_8}"
-        set {_nf} to "{@rank_8}"
-    else if {player_fama} < {@min_rank_9}:
-        set {_next_min} to {@min_rank_9}
-        set {_nm} to "{@rank_9}"
-        set {_nf} to "{@rank_9_female}"
-    else if {player_fama} < {@min_rank_10}:
-        set {_next_min} to {@min_rank_10}
-        set {_nm} to "{@rank_10}"
-        set {_nf} to "{@rank_10_female}"
-    else if {player_fama} < {@min_rank_11}:
-        set {_next_min} to {@min_rank_11}
-        set {_nm} to "{@rank_11}"
-        set {_nf} to "{@rank_11}"
-    else:
-        set {_max} to true
+    set {_levels::*} to integers from -4 to 11
+    set {_mins::*} to {@min_rank_-4}, {@min_rank_-3}, {@min_rank_-2}, {@min_rank_-1}, {@min_rank_0}, {@min_rank_1}, {@min_rank_2}, {@min_rank_3}, {@min_rank_4}, {@min_rank_5}, {@min_rank_6}, {@min_rank_7}, {@min_rank_8}, {@min_rank_9}, {@min_rank_10} and {@min_rank_11}
+    set {_max} to true
+    loop {_levels::*}:
+        if {_fama} < {_mins::%loop-index%}:
+            set {_next_level} to loop-value
+            set {_next_min} to {_mins::%loop-index%}
+            set {_max} to false
+            stop loop
+    set {_name} to pf_tr({_p}, "equipment_gui.fame_and_reputation.name", "&b")
+    set {_lore::*} to pf_stat({_p}, "&d✦", "&d", "fame", regex({_fama})), pf_stat({_p}, "&a✪", "&a", "reputation", rk_rank_of({_p}, {_p})) and ""
     if {_max} is true:
-        set {_fama_line_1} to " &fHai raggiunto la Reputazione"
-        set {_fama_line_2} to " &fmassima. &aComplimenti!"
+        set {_l1} to pf_tr({_p}, "equipment_gui.fame_and_reputation.max_reached.line_1", "&f")
+        set {_cong} to pf_tr({_p}, "equipment_gui.fame_and_reputation.max_reached.congratulations", "&a")
+        set {_l2} to pf_trv({_p}, "equipment_gui.fame_and_reputation.max_reached.line_2", "&f", "congratulations", {_cong})
     else:
-        if {_genre} is "%{-server.genre.male}%":
-            set {_next_name} to {_nm}
-        else:
-            set {_next_name} to {_nf}
-        set {_rem} to round(({_next_min} - {player_fama}) * 100) / 100
-        set {_fama_line_1} to " &fTi manca ancora &d%regex({_rem})% Fama"
-        set {_fama_line_2} to " &fper poter diventare &r%{_next_name}%&f."
-    set {_item} to emerald named "&bFama & Reputazione" with lore " &d✦ Fama&7: &f%regex({player_fama})%", " &a✪ Reputazione&7: &f%{player_rank}%", "", {_fama_line_1}, {_fama_line_2}, "", "{@rank_info_sx}" and "{@rank_info_dx}"
+        set {_rem} to round(({_next_min} - {_fama}) * 100) / 100
+        set {_fame_label} to tc({_p}, "label.fame", "&d")
+        set {_needed} to "&d%regex({_rem})% %{_fame_label}%"
+        set {_next_name} to pf_rank_name({_p}, {_next_level}, {_female})
+        set {_l1} to pf_trv({_p}, "equipment_gui.fame_and_reputation.next_reputation.line_1", "&f", "fame_needed", {_needed})
+        set {_l2} to pf_trv({_p}, "equipment_gui.fame_and_reputation.next_reputation.line_2", "&f", "reputation", {_next_name})
+    add " %{_l1}%", " %{_l2}%", "" to {_lore::*}
+    add pf_hint({_p}, "reputation_list", tc({_p}, "gui.left", "&6")) to {_lore::*}
+    add pf_hint({_p}, "open_wiki", tc({_p}, "gui.right", "&6")) to {_lore::*}
+    set {_item} to emerald named {_name} with lore {_lore::*}
     setGuiSlot({_gui}, 5, {_item})
+
     set {_player_kills} to {stats.kills::%{_p}%}
     set {_player_deaths} to {stats.deaths::%{_p}%}
     if {stats.deaths::%{_p}%} != 0:
-        set {_kd} to regex({stats.kills::%{_p}%}/{stats.deaths::%{_p}%})
+        set {_kd} to {stats.kills::%{_p}%} / {stats.deaths::%{_p}%}
     else:
-        set {_kd} to "0"
+        set {_kd} to 0
     set {_player_damage_inflicted} to {stats.damage.inflicted::%{_p}%}
     add {-stats.pending_infl::%{_p}%} to {_player_damage_inflicted}
     set {_player_damage_suffered} to {stats.damage.suffered::%{_p}%}
@@ -361,62 +437,109 @@ function updateStatsGuiSlots(p: player):
     if ({stats.duels_losses::%{_p}%} ? 0) != 0:
         set {_wl} to {stats.duels_wins::%{_p}%} / {stats.duels_losses::%{_p}%}
     else:
-        set {_wl} to "0"
+        set {_wl} to 0
     set {_player_strength} to placeholder "auraskills_strength" from {_p}
     set {_player_regeneration} to placeholder "auraskills_regeneration" from {_p}
     set {_player_toughness} to placeholder "auraskills_toughness" from {_p}
     set {_player_crit_chance} to placeholder "auraskills_crit_chance" from {_p}
     set {_player_crit_damage} to placeholder "auraskills_crit_damage" from {_p}
-    set {_item} to diamond sword with nbt from {@no_flags} named "&aStatistiche sanguinarie" with lore " &c🗡 Uccisioni&7: &f%regex({_player_kills})%", " &c☠ Morti&7: &f%regex({_player_deaths})%", " &c🔥 Rapporto U/M&7: &f%regex({_kd})%", " &6🗡 Danni inflitti&7: &f%regex({_player_damage_inflicted})%", " &6🛡 Danni subiti&7: &f%regex({_player_damage_suffered})%", " &e&l⚡ &eSerie di uccisioni&7: &f%regex({_player_killstreak})%/%regex({_player_killstreak_max})%", "", " &6&l🏆 &6Arene vinte&7: &f%regex({_player_arena_wins})%", " &e🗡 Assist&7: &f%regex({_player_arena_assists})%", "", " &a⚔ Duelli vinti&7: &f%regex({_player_duels_wins})%", " &c⚔ Duelli persi&7: &f%regex({_player_duels_losses})%", " &6🔥 Rapporto V/S&7: &f%regex({_wl})%", "", " &4➽ Forza&7: &f+%regex({_player_strength})%", " &6❥ Rigenerazione&7: &f+%regex({_player_regeneration})%", " &5✦ Tenacia&7: &f+%regex({_player_toughness})%", " &a⌘ Probab. critico&7: &f+%regex({_player_crit_chance})%%%" and " &3&l💧 &3Danni da critico&7: &f+%regex({_player_crit_damage})%%%"
+
+    # Statistiche sanguinarie
+    set {_name} to pf_tr({_p}, "equipment_gui.bloody_stats.name", "&a")
+    set {_lore::*} to pf_stat({_p}, "&c🗡", "&c", "kills", regex({_player_kills})), pf_stat({_p}, "&c☠", "&c", "deaths", regex({_player_deaths})) and pf_stat({_p}, "&c🔥", "&c", "kill_death_ratio", regex({_kd}))
+    add pf_stat({_p}, "&6🗡", "&6", "damage_dealt", regex({_player_damage_inflicted})) to {_lore::*}
+    add pf_stat({_p}, "&6🛡", "&6", "damage_taken", regex({_player_damage_suffered})) to {_lore::*}
+    add pf_stat({_p}, "&e&l⚡", "&e", "killstreak", "%regex({_player_killstreak})%/%regex({_player_killstreak_max})%") to {_lore::*}
+    add "" to {_lore::*}
+    add pf_stat({_p}, "&6&l🏆", "&6", "arena_wins", regex({_player_arena_wins})) to {_lore::*}
+    add pf_stat({_p}, "&e🗡", "&e", "arena_assists", regex({_player_arena_assists})) to {_lore::*}
+    add "" to {_lore::*}
+    add pf_stat({_p}, "&a⚔", "&a", "duels_won", regex({_player_duels_wins})) to {_lore::*}
+    add pf_stat({_p}, "&c⚔", "&c", "duels_lost", regex({_player_duels_losses})) to {_lore::*}
+    add pf_stat({_p}, "&6🔥", "&6", "win_loss_ratio", regex({_wl})) to {_lore::*}
+    add "" to {_lore::*}
+    add pf_stat({_p}, "&4➽", "&4", "strength", "+%regex({_player_strength})%") to {_lore::*}
+    add pf_stat({_p}, "&6❥", "&6", "regeneration", "+%regex({_player_regeneration})%") to {_lore::*}
+    add pf_stat({_p}, "&5✦", "&5", "toughness", "+%regex({_player_toughness})%") to {_lore::*}
+    add pf_stat({_p}, "&a⌘", "&a", "crit_chance", "+%regex({_player_crit_chance})%%%") to {_lore::*}
+    add pf_stat({_p}, "&3&l💧", "&3", "crit_damage", "+%regex({_player_crit_damage})%%%") to {_lore::*}
+    set {_item} to diamond sword with nbt from {@no_flags} named {_name} with lore {_lore::*}
     setGuiSlot({_gui}, 24, {_item})
+
     set {_broken} to {stats.blocks.destroyed::%{_p}%}
     add {-stats.pending_broken::%{_p}%} to {_broken}
     set {_placed} to {stats.blocks.placed::%{_p}%}
     add {-stats.pending_placed::%{_p}%} to {_placed}
     set {_player_total_loot} to {stats.fished_loot::%{_p}%}
     set {_player_luck} to placeholder "auraskills_luck" from {_p}
-    set {_item} to iron pickaxe with nbt from {@no_flags} named "&aStatistiche di raccolta" with lore " &c⛏ Blocchi distrutti&7: &f%regex({_broken})%", " &b🧱 Blocchi piazzati&7: &f%regex({_placed})%", "", " &9🎣 Loot pescati&7: &f%regex({_player_total_loot})%", "" and " &2☘ Fortuna&7: &f+%regex({_player_luck})%"
+
+    # Statistiche di raccolta
+    set {_name} to pf_tr({_p}, "equipment_gui.gathering_stats.name", "&a")
+    set {_lore::*} to pf_stat({_p}, "&c⛏", "&c", "blocks_broken", regex({_broken})), pf_stat({_p}, "&b🧱", "&b", "blocks_placed", regex({_placed})) and ""
+    add pf_stat({_p}, "&9🎣", "&9", "fished_loot", regex({_player_total_loot})) to {_lore::*}
+    add "" and pf_stat({_p}, "&2☘", "&2", "luck", "+%regex({_player_luck})%") to {_lore::*}
+    set {_item} to iron pickaxe with nbt from {@no_flags} named {_name} with lore {_lore::*}
     setGuiSlot({_gui}, 33, {_item})
 
 # CESTINO
 function openTrashGui(p: player):
     play sound "block.iron_door.open" with volume 1 and pitch 2 at {_p} for {_p}
-    set {_gui} to a new chest inventory with 6 row with name "Cestino"
-    set slot 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43 and 44 of {_gui} to air
-    set slot 46, 47, 48, 49 and 50 of {_gui} to gray stained glass pane named ""
-    set slot 51 of {_gui} to hopper named "&eDall'inventario" with lore "&7Sposta tutti gli oggetti del tuo", "&7inventario dentro il cestino.", "", "&6&lNOTA", " &7Gli slot rapidi sono esclusi.", " &7Se equipaggiate, armatura e", " &7mano secondaria non vengono" and " &7spostate."
-    set slot 52 of {_gui} to bundle named "&aDal cestino" with lore "&7Sposta tutti gli oggetti del", "&7cestino nuovamente nel tuo", "&7inventario.", "", "&b&lNOTA", " &7Se l'inventario è pieno, gli" and " &7oggetti restano nel cestino." with item flag hide additional tooltip
-    set slot 53 of {_gui} to lava bucket named "&cSvuota" with lore "&7Distruggi definitivamente", "&7tutti gli oggetti.", "", "&4&lNOTA", " &7Una volta svuotato, tutti", " &7gli oggetti andranno" and " &7persi per sempre."
-    set slot 45 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
+    set {_title} to pf_tr({_p}, "profile_gui.trash.name")
+    set {_gui} to a new chest inventory with 6 rows named {_title}
+    set metadata tag "SMPTrashGUI" of {_p} to {_gui}
+    set {_gray} to hideTip(gray stained glass pane)
+    set slot 46, 47, 48, 49 and 50 of {_gui} to {_gray}
+
+    # Dall'inventario
+    set {_name} to pf_tr({_p}, "trash_gui.from_inventory.name", "&e")
+    set {_lore::*} to pf_lines({_p}, "trash_gui.from_inventory.lore", 2)
+    add "" and tc({_p}, "label.note", "&6&l") to {_lore::*}
+    add pf_lines({_p}, "trash_gui.from_inventory.note", 4, "&7", " ") to {_lore::*}
+    set slot 51 of {_gui} to hopper named {_name} with lore {_lore::*}
+
+    # Dal cestino
+    set {_name} to pf_tr({_p}, "trash_gui.to_inventory.name", "&a")
+    set {_lore::*} to pf_lines({_p}, "trash_gui.to_inventory.lore", 3)
+    add "" and tc({_p}, "label.note", "&b&l") to {_lore::*}
+    add pf_lines({_p}, "trash_gui.to_inventory.note", 2, "&7", " ") to {_lore::*}
+    set slot 52 of {_gui} to bundle named {_name} with lore {_lore::*} with item flag hide additional tooltip
+
+    # Svuota
+    set {_name} to pf_tr({_p}, "trash_gui.empty.name", "&c")
+    set {_lore::*} to pf_lines({_p}, "trash_gui.empty.lore", 2)
+    add "" and tc({_p}, "label.note", "&4&l") to {_lore::*}
+    add pf_lines({_p}, "trash_gui.empty.note", 3, "&7", " ") to {_lore::*}
+    set slot 53 of {_gui} to lava bucket named {_name} with lore {_lore::*}
+
+    set slot 45 of {_gui} to pf_back_button({_p})
     open {_gui} to {_p}
 
 # WIKI
 function openMainWikiGUI(p: player):
-    set {_gui} to a new chest inventory with 6 rows named "Wiki dell'SMP &4[BETA]"
-    if {@gui_background} is true:
-        set slot 0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to black stained glass pane named ""
-        set slot 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named ""
-    if {@genre} is "%{-server.genre.male}%":
-        set slot 4 of {_gui} to book named "&eWiki dell'SMP &c[BETA]" with lore "&7Vuoi saperne di più su una o più", "&7funzionalità presenti nel server?", "&7Questa guida ti saprà aiutare per", "&7qualsiasi cosa... basta cercare!", "" and "{@gui_config}"#with lore "&7Clicca sulle seguenti categorie", "&7per scoprire i vari argomenti", "&7ed essere reindirizzato nella" and "&7loro rispettiva pagina."
-        set slot 22 of {_gui} to paper named "&cWiki in creazione!" with lore "&7Questa GUI è in fase di creazione,", "&7pertanto dovrai aspettare prima", "&7di poterla utilizzare.", "" and "{@wiki_link}"
-        set slot 48 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
-        set slot 49 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
-        open {_gui} to {_p}
-    else:
-        set slot 4 of {_gui} to book named "&eWiki dell'SMP &c[BETA]" with lore "&7Vuoi saperne di più su una o più", "&7funzionalità presenti nel server?", "&7Questa guida ti saprà aiutare per", "&7qualsiasi cosa... basta cercare!", "" and "{@gui_config}"#with lore "&7Clicca sulle seguenti categorie", "&7per scoprire i vari argomenti", "&7ed essere reindirizzata nella" and "&7loro rispettiva pagina."
-        set slot 22 of {_gui} to paper named "&cWiki in creazione!" with lore "&7Questa GUI è in fase di creazione,", "&7pertanto dovrai aspettare prima", "&7di poterla utilizzare.", "" and "{@wiki_link}"
-        set slot 48 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
-        set slot 49 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
-        open {_gui} to {_p}
+    set {_wiki} to pf_tr({_p}, "profile_gui.wiki.name")
+    set {_title} to colored "%{_wiki}% &4[BETA]"
+    set {_gui} to a new chest inventory with 6 rows named {_title}
+    set metadata tag "SMPWikiGUI" of {_p} to {_gui}
+    if sGet({_p}, "customization.gui_background") is true:
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        set slot 0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to {_black}
+        set slot 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to {_gray}
 
+    set {_t} to pf_tr({_p}, "profile_gui.wiki.name", "&e")
+    set {_name} to colored "%{_t}% &c[BETA]"
+    set {_lore::*} to pf_lines({_p}, "profile_gui.wiki.lore", 4)
+    add "" and pf_tr({_p}, "wiki_gui.under_construction", "&c") to {_lore::*}
+    set slot 4 of {_gui} to book named {_name} with lore {_lore::*}
 
-# AGGIORNA LO SLOT SOLO SE L'OGGETTO È CAMBIATO
-function setGuiSlot(gui: inventory, s: integer, i: itemtype):
-    set {_old} to slot {_s} of {_gui}
-    if {_old} is {_i}:
-        if item amount of {_old} is item amount of {_i}:
-            stop
-    set slot {_s} of {_gui} to {_i}
+    set {_name} to pf_tr({_p}, "wiki_gui.coming_soon.name", "&c")
+    set {_lore::*} to pf_lines({_p}, "wiki_gui.coming_soon.lore", 3)
+    add "" and pf_hint({_p}, "visit_wiki") to {_lore::*}
+    set slot 22 of {_gui} to paper named {_name} with lore {_lore::*}
+
+    set slot 48 of {_gui} to pf_back_button({_p})
+    set slot 49 of {_gui} to pf_close_button({_p})
+    open {_gui} to {_p}
 
 
 # GUI DINAMICHE
@@ -448,76 +571,81 @@ every 10 ticks:
 
 
 on inventory click:
-    if name of event-inventory contains "Abilità":
-        if index of event-slot is 48:
-            wait 1 tick
-            openProfileGui(player)
+    if metadata tag "SkillsFromProfile" of player is set:
+        if event-inventory is player's current inventory:
+            if index of event-slot is 48:
+                wait 1 tick
+                openProfileGui(player)
 
-    else if name of event-inventory is "Profilo &lSMP":
-        if type of event-inventory is chest inventory:
-            cancel event
-            if click type is left mouse button:
-                if index of event-slot is 13:
-                    openPlayerProfileGUI(player)
-                else if index of event-slot is 20:
-                    execute player command "/skills"
-                else if index of event-slot is 21 or 23:
+    else if event-inventory is (metadata tag "SMPProfileGUI" of player):
+        cancel event
+        if click type is left mouse button:
+            if index of event-slot is 13:
+                openPlayerProfileGUI(player)
+            else if index of event-slot is 20:
+                set metadata tag "SkillsFromProfile" of player to true
+                execute player command "/skills"
+            else if index of event-slot is 21 or 23:
+                play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+                set {_m} to pf_tr(player, "message.feature_unavailable", "&c")
+                send "%{-server.prefix::main}% %{_m}%"
+            else if index of event-slot is 22:
+                if {difficulty.info.hardcore_death::%player%} is not true:
+                    openWarpsGUI(player)
+                else:
+                    openHomesGUI(player)
+            else if index of event-slot is 24:
+                openMainWikiGUI(player)
+            else if index of event-slot is 30:
+                open crafting table for player
+            else if index of event-slot is 31:
+                openTrashGui(player)
+            else if index of event-slot is 32:
+                if {playerinfo.enderchest_unlocked::%player%} is true:
+                    set {_ec} to true
+                else if player has permission "enderchest.bypass":
+                    set {_ec} to true
+                if {_ec} is true:
+                    open ender chest of player to player
+                    play sound "block.ender_chest.open" with volume 1 and pitch 0.7 at player for player
+                else:
                     play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
-                    send "%{-server.prefix::main}% {@no_available}"
-                else if index of event-slot is 22:
-                    if {difficulty.info.hardcore_death::%player%} is not true:
-                        openWarpsGUI(player)
-                    else:
-                        openHomesGUI(player)
-                else if index of event-slot is 24:
-                    openMainWikiGUI(player)
-                else if index of event-slot is 30:
-                    open crafting table for player
-                else if index of event-slot is 31:
-                    openTrashGui(player)
-                else if index of event-slot is 32:
-                    if {playerinfo.enderchest_unlocked::%player%} is true:
-                        set {_ec} to true
-                    else if player has permission "enderchest.bypass":
-                        set {_ec} to true
-                    if {_ec} is true:
-                        open ender chest of player to player
-                        play sound "block.ender_chest.open" with volume 1 and pitch 0.7 at player for player
-                    else:
-                        play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
-                        send "%{-server.prefix::main}% {@no_enderchest}"
-                else if index of event-slot is 48:
-                    if player has permission "admin.manage.server":
-                        openServerUtility(player)
-                else if index of event-slot is 49:
-                    close player's inventory
-                else if index of event-slot is 50:
-                    openQuickSettingsGui(player)
+                    set {_m} to pf_tr(player, "message.enderchest_locked", "&c")
+                    send "%{-server.prefix::main}% %{_m}%"
+            else if index of event-slot is 48:
+                if player has permission "admin.manage.server":
+                    openServerUtility(player)
+            else if index of event-slot is 49:
+                close player's inventory
+            else if index of event-slot is 50:
+                openQuickSettingsGui(player)
 
-            if click type is right mouse button:
-                if index of event-slot is 22:
-                    if {difficulty.info.hardcore_death::%player%} is not true:
-                        openHomesGUI(player)
-                    else:
-                        cancel event
+        if click type is right mouse button:
+            if index of event-slot is 22:
+                if {difficulty.info.hardcore_death::%player%} is not true:
+                    openHomesGUI(player)
+                else:
+                    cancel event
 
-    else if name of event-inventory is "Equipaggiamento e Statistiche":
-        if type of event-inventory is chest inventory:
-            cancel event
-            if click type is left mouse button:
-                if index of event-slot is 5:
-                    openRanksGUI(player)
-                else if index of event-slot is 48:
-                    openProfileGui(player)
-                else if index of event-slot is 49:
-                    close player's inventory
-            else if click type is right mouse button:
-                if index of event-slot is 5:
-                    close player's inventory
-                    send formatted "%{-server.prefix::main}% &aClicca <link:https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni>&b&nqui<reset> &aper saperne di più sulla Fama e sulle Reputazioni."
-                    play sound "{@confirm_sound}" with volume 1 and pitch 2 at player for player
+    else if event-inventory is (metadata tag "SMPEquipmentGUI" of player):
+        cancel event
+        if click type is left mouse button:
+            if index of event-slot is 5:
+                openRanksGUI(player)
+            else if index of event-slot is 48:
+                openProfileGui(player)
+            else if index of event-slot is 49:
+                close player's inventory
+        else if click type is right mouse button:
+            if index of event-slot is 5:
+                close player's inventory
+                set {_t} to tc(player, "common.here")
+                set {_link} to "<link:https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni>&b&n%{_t}%<reset>"
+                set {_m} to pf_trv(player, "message.reputation_info", "&a", "link", {_link})
+                send formatted "%{-server.prefix::main}% %{_m}%"
+                play sound "{@confirm_sound}" with volume 1 and pitch 2 at player for player
 
-    else if name of event-inventory is "Cestino":
+    else if event-inventory is (metadata tag "SMPTrashGUI" of player):
         if type of event-inventory is chest inventory:
             if index of event-slot is 45:
                 if click type is left mouse button:
@@ -564,7 +692,7 @@ on inventory click:
                 else:
                     cancel event
     
-    else if name of event-inventory is "Wiki dell'SMP &4[BETA]":
+    else if event-inventory is (metadata tag "SMPWikiGUI" of player):
         if type of event-inventory is chest inventory:
             if index of event-slot is not 22, 48 or 49:
                 cancel event
@@ -572,7 +700,10 @@ on inventory click:
                 if click type is left mouse button:
                     cancel event
                     close player's inventory
-                    send formatted "%{-server.prefix::main}% &aMentre aspetti la GUI puoi consultare la Wiki dell'SMP <link:https://ultrasmp.gitbook.io/wiki>&b&nqui&a."
+                    set {_t} to tc(player, "common.here")
+                    set {_link} to "<link:https://ultrasmp.gitbook.io/wiki>&b&n%{_t}%<reset>"
+                    set {_m} to pf_trv(player, "wiki_gui.message.waiting_for_gui", "&a", "link", {_link})
+                    send formatted "%{-server.prefix::main}% %{_m}%"
                     play sound "{@confirm_sound}" with volume 1 and pitch 2 at player for player
                 else:
                     cancel event
@@ -590,24 +721,30 @@ on inventory click:
                     cancel event
 
 on inventory close:
+    if event-inventory is not (metadata tag "SMPProfileGUI" of player):
+        delete metadata tag "SkillsFromProfile" of player
     if name of event-inventory is "Ender Chest":
         play sound "block.ender_chest.close" with volume 1 and pitch 0.7 at player for player
     
-    else if name of event-inventory is "Cestino":
+    else if event-inventory is (metadata tag "SMPTrashGUI" of player):
         play sound "block.iron_door.close" with volume 1 and pitch 0 at player for player
         set {_count} to 0
         loop integers from 0 to 44:
             if slot loop-integer of event-inventory is not air:
                 add item amount of slot loop-integer of event-inventory to {_count}
-        if {_count} = 1:
-            send action bar "&4&k0 &cCestino svuotato! &4&k0" to player # con %{_count}% oggetto buttato &4&k0" to player
-        if {_count} > 1:
-            send action bar "&4&k0 &cCestino svuotato! &4&k0" to player # con %{_count}% oggetti buttati &4&k0" to player
+        if {_count} > 0:
+            set {_m} to pf_tr(player, "trash_gui.emptied", "&c")
+            send action bar "&4&k0 %{_m}% &4&k0" to player # con %{_count}% oggetti buttati
+        delete metadata tag "SMPTrashGUI" of player
+
+    else if event-inventory is (metadata tag "SMPWikiGUI" of player):
+        delete metadata tag "SMPWikiGUI" of player
 
     else if event-inventory is (metadata tag "SMPProfileGUI" of player):
         delete metadata tag "SMPProfileGUI" of player
     else if event-inventory is (metadata tag "SMPEquipmentGUI" of player):
         delete metadata tag "SMPEquipmentGUI" of player
+
 
 # ZONA DEBUG
 command /resetenderchest [<target: offline player>]:
@@ -619,18 +756,23 @@ command /resetenderchest [<target: offline player>]:
         if {_target} is not set:
             if sender is player:
                 if {playerinfo.enderchest_unlocked::%player%} is not true:
-                    send "%{-server.prefix::main}% &cLa tua Enderchest è già bloccata."
+                    set {_m} to pf_tr(sender, "debug.enderchest.own_already_locked", "&c")
+                    send "%{-server.prefix::main}% %{_m}%"
                     stop
                 else:
                     delete {playerinfo.enderchest_unlocked::%player%}
-                    send "%{-server.prefix::main}% &aLa tua Enderchest è di nuovo bloccata."
+                    set {_m} to pf_tr(sender, "debug.enderchest.own_locked_again", "&a")
+                    send "%{-server.prefix::main}% %{_m}%"
                     stop
             else:
-                send "%{-server.prefix::main}% &cDevi specificare un giocatore."
+                set {_m} to tc(sender, "error.player_name_required", "&c")
+                send "%{-server.prefix::main}% %{_m}%"
                 stop
         else:
             if {playerinfo.enderchest_unlocked::%{_target}%} is not true:
-                send "%{-server.prefix::main}% &cL'enderchest di %{_target}% è già bloccata."
+                set {_m} to pf_trv(sender, "debug.enderchest.target_already_locked", "&c", "player", "%{_target}%")
+                send "%{-server.prefix::main}% %{_m}%"
             else:
                 delete {playerinfo.enderchest_unlocked::%{_target}%}
-                send "%{-server.prefix::main}% &aL'enderchest di &f%{_target}% &aè di nuovo bloccata."
+                set {_m} to pf_trv(sender, "debug.enderchest.target_locked_again", "&a", "player", "&f%{_target}%")
+                send "%{-server.prefix::main}% %{_m}%"

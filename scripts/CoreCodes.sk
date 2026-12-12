@@ -7,8 +7,11 @@ import:
 options:
     genre: {genre.%player%}
     genre_arg: {genre.%{_target}%}
-    server_version: "&4&lDEV &7v0.4.1"
-    #noperm_message: %{-server.prefix::main}% &cComando sconosciuto.
+    server_version: "&4&lDEV &7v0.4.2"
+
+    prefix_main: &4[&6&lS&e&lM&6&lP&4]&r
+    # prefix_map: &a[&b&lMAPPA&a]
+    prefix_debug: &e&l[DEBUG]:&r
     
     server_ip: "mc.ultrasmp.org"
     #server_port: "14901"
@@ -30,31 +33,31 @@ on load:
     set {-server_version} to {@server_version}
 
 
-# Elimina tutte le variabili di sistema
-on unload:
-    delete {-server.prefix::*}
-
-variables:
+# Gestione delle variabili di sistema
+on load:
  # NESSUN PERMESSO
-    {-noperm_message} = "%{-server.prefix::main}% &cComando sconosciuto."
+    set {-noperm_message} to "{@prefix_main} &cComando sconosciuto."
 
  # NOME SERVER
-    {-server.name} = "Ultra SMP"
-    {-server.name_CAPS} = "ULTRA SMP"
+    set {-server.name} to "Ultra SMP"
+    set {-server.name_CAPS} to "ULTRA SMP"
 
  # PREFISSI
-    {-server.prefix::main} = "&4[&6&lS&e&lM&6&lP&4]&r"
-    #{-server.prefix::map} = "&a[&b&lMAPPA&a]"
-    {-server.prefix::debug} = "&e&l[DEBUG]:&r"
+    set {-server.prefix::main} to "{@prefix_main}"
+    # set {-server.prefix::map} to "{@prefix_map}"
+    set {-server.prefix::debug} to "{@prefix_debug}"
 
  # SESSO GIOCATORI
-    {-server.genre.male} = "&9Maschio"
-    {-server.genre.female} = "&dFemmina"
+    set {-server.genre.male} to "&9Maschio"
+    set {-server.genre.female} to "&dFemmina"
 
  # MONDI
-    {-server.world.overworld} = "smp"
-    {-server.world.nether} = "smp_nether"
-    {-server.world.end} = "smp_the_end"
+    set {-server.world.overworld} to "smp"
+    set {-server.world.nether} to "smp_nether"
+    set {-server.world.end} to "smp_the_end"
+
+on unload:
+    delete {-server.prefix::*}
 
 
 # NOME MODIFICATO BRAND SERVER
@@ -264,6 +267,24 @@ on join:
         send " &6● &rPuoi controllare la &btabella dei progressi &rcliccando <link:https://github.com/users/XedoIT/projects/1/views/1>&b&nqui&r." to player
         send "" to player
         send "----------------------------" to player
+
+
+# NASCONDI NOMI NEI PANNELLI DI VETRO DI SFONDO GUI
+function hideTip(i: item) :: item:
+    apply tooltip display component to {_i}:
+        hide_tooltip: true
+    # se l'opzione hide_tooltip non viene riconosciuta, usare questa riga:
+    # set {_i} to {_i} with nbt from "{""minecraft:tooltip_display"":{hide_tooltip:1b}}"
+    return {_i}
+
+
+# AGGIORNA LO SLOT SOLO SE L'OGGETTO È CAMBIATO
+function setGuiSlot(gui: inventory, s: integer, i: itemtype):
+    set {_old} to slot {_s} of {_gui}
+    if {_old} is {_i}:
+        if item amount of {_old} is item amount of {_i}:
+            stop
+    set slot {_s} of {_gui} to {_i}
 
 
 # DEEPSLATE RINFORZATA OTTENIBILE

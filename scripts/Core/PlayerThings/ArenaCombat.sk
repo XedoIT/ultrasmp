@@ -1,6 +1,7 @@
 # ==========================================================
 #  ArenaCombat.sk
 #  Apri le porte dell'Arena e dai inizio al massacro
+#  Richiede: Translations.sk
 #
 #  COMANDO e PARAMETRI
 #  /arenacombat                - avvia la votazione per aprire l'Arena, o abbandonala se ci sei dentro
@@ -26,8 +27,6 @@ options:
     arena_min_players: 3
     arena_duration_minutes: 30
 
-    genre: {genre.%{player}%}
-
 # ---------- COMANDO E PARAMETRI ----------
 
 command /arenacombat:
@@ -35,40 +34,37 @@ command /arenacombat:
     executable by: player and console
     trigger:
         if sender is not a player:
-            send "{@prefix} &cSolo i giocatori possono eseguire questo comando."
+            tr_send(sender, "{@prefix}", "global", "error.players_only", "&c")
             stop
         if arenaIn(player) is true:
             remove player from {-arena.players::*}
             arenaBarRemove(player)
             arenaDataClear(player)
             player.updateCommands()
-            send "{@prefix} &cHai lasciato l'Arena." to player
-            send "{@prefix} &6%player% &cha lasciato l'Arena." to {-arena.players::*}
+            tr_send(player, "{@prefix}", "arenacombat", "arena.you_left", "&c")
+            arenaTell("arena.player_left", "&c", "&6%player%")
             arenaCheck()
             stop
         if {-arena.players::*} is set:
-            send "{@prefix} &cL'Arena è già attiva: chi non era presente all'inizio non può parteciparvi." to player
+            tr_send(player, "{@prefix}", "arenacombat", "error.already_active", "&c")
             stop
         if {-arena.vote} is set:
-            send "{@prefix} &cC'è già una votazione in corso!" to player
+            tr_send(player, "{@prefix}", "arenacombat", "error.vote_running", "&c")
             stop
         if {-arena.cooldown} is in the future:
             if player does not have permission "arenacombat.start.bypass":
                 set {_left} to ceil((difference between now and {-arena.cooldown}) / 1 minute)
-                set {_unit} to "minuti"
-                if {_left} is 1:
-                    set {_unit} to "minuto"
-                send "{@prefix} &cL'Arena è stata chiusa di recente: potrai richiedere di aprirne un'altra tra &e%{_left}% %{_unit}%&c." to player
+                tr_sendv(player, "{@prefix}", "arenacombat", "error.cooldown", "&c", "time", "&e%tc_time(player, "minute", {_left})%")
                 stop
         loop all players:
             if isInDuel(loop-player) is not true:
                 add loop-player to {_free::*}
         if size of {_free::*} < {@arena_min_players}:
             send "" to player
-            send "{@prefix} &cServono almeno {@arena_min_players} giocatori disponibili per aprire l'Arena." to player
+            tr_sendv(player, "{@prefix}", "arenacombat", "error.not_enough_available", "&c", "count", "{@arena_min_players}")
             send "" to player
-            send "{@prefix} &6Per sfidare un solo giocatore usa &e/duel&6." to player
-            send "{@prefix} &6I giocatori impegnati in un duello non verranno inclusi nella votazione." to player
+            tr_sendv(player, "{@prefix}", "arenacombat", "error.use_duel", "&6", "command", "&e/duel")
+            tr_send(player, "{@prefix}", "arenacombat", "error.duelling_excluded", "&6")
             send "" to player
             stop
         if player has permission "arenacombat.start.bypass":
@@ -85,33 +81,23 @@ command /arenacombat:
         loop {-arena.vote.voters::*}:
             if loop-value is player:
                 send "" to loop-value
-                send "{@prefix} &aHai chiesto di aprire l'Arena." to loop-value
-                send "{@prefix} &aAttendi la votazione dei giocatori online (&6Sì necessari: &e%{_need}%&a)." to loop-value
+                tr_send(loop-value, "{@prefix}", "arenacombat", "vote.you_asked", "&a")
+                set {_x} to trv(loop-value, "arenacombat", "vote.yes_needed", "&6", "count", "&e%{_need}%")
+                tr_sendv(loop-value, "{@prefix}", "arenacombat", "vote.waiting", "&a", "needed", {_x})
                 send "" to loop-value
             else:
-                send "" to loop-value
-                send "&e[&6&lVOTAZIONE ARENA&e]" to loop-value
-                send " &6● &e%player% &fvorrebbe aprire l'&eArena&f." to loop-value
-                send "" to loop-value
-                send " &a&lINFO E CONDIZIONI" to loop-value
-                send "  &a&l↪ &fI combattimenti non influiranno su &binventari&f, &2esperienza &fe &dFama&f." to loop-value
-                send "  &a&l↪ &fLa &6maggioranza &fdei giocatori disponibili deve essere &6favorevole &f(&e%{_need}% su %{_n}% giocatori&f)." to loop-value
-                send "  &a&l↪ &fChi &cnon è favorevole&f, o &csi astiene&f, &c&nnon&f parteciperà all'Arena." to loop-value
-                send "" to loop-value
-                send formatted "  <hover:show_text:'Clicca per accettare'><click:run_command:/arenacombat sì>&a&l[SÌ]</click></hover><reset> <hover:show_text:'Clicca per rifiutare'><click:run_command:/arenacombat no>&c&l[NO]</click></hover><reset>" to loop-value
-                send "" to loop-value
-                play sound "block.note_block.pling" with volume 1 and pitch 2 at loop-value for loop-value
+                arenaVoteInvite(loop-value, player, {_need}, {_n})
         set {_left} to {@arena_vote_seconds}
         while {_left} > 0:
             if {-arena.vote.id} is not {_id}:
                 stop
-            set {_unit} to "secondi"
-            if {_left} is 1:
-                set {_unit} to "secondo"
             set {_pct} to ({_left} / {@arena_vote_seconds}) * 100
             loop {-arena.vote.voters::*}:
-                remove bossbar "arena.vote.%loop-value's uuid%"
-                create bossbar titled colored "&6&lVotazione Arena &f- &e%{_left}% %{_unit}%" and id "arena.vote.%loop-value's uuid%" for loop-value with progress {_pct} with colors yellow
+                set {_bar} to "arena.vote.%loop-value%"
+                set {_title} to tr(loop-value, "arenacombat", "vote.bossbar", "&6&l")
+                set {_time} to tc_time(loop-value, "second", {_left})
+                remove bossbar {_bar}
+                create bossbar titled colored "%{_title}% &f- &e%{_time}%" and id {_bar} for loop-value with progress {_pct} with colors yellow
             wait 1 second
             subtract 1 from {_left}
         if {-arena.vote.id} is {_id}:
@@ -120,47 +106,19 @@ command /arenacombat:
     subcommand sì:
         executable by: player
         trigger:
-            if {-arena.vote} is not set:
-                send "{@prefix} &cNon c'è nessuna votazione in corso." to player
-                stop
-            if {-arena.vote.voters::*} does not contain player:
-                send "{@prefix} &cNon puoi votare: non eri nel server quando è partita la votazione." to player
-                stop
-            if {-arena.vote.yes::*} contains player:
-                send "{@prefix} &cHai già votato!" to player
-                stop
-            if {-arena.vote.no::*} contains player:
-                send "{@prefix} &cHai già votato!" to player
-                stop
-            add player to {-arena.vote.yes::*}
-            send "{@prefix} &a%player% ha accettato." to {-arena.vote.voters::*}
-            arenaVoteCheck()
+            arenaVote(player, true)
 
     subcommand no:
         executable by: player
         trigger:
-            if {-arena.vote} is not set:
-                send "{@prefix} &cNon c'è nessuna votazione in corso." to player
-                stop
-            if {-arena.vote.voters::*} does not contain player:
-                send "{@prefix} &cNon puoi votare: non eri nel server quando è partita la votazione." to player
-                stop
-            if {-arena.vote.yes::*} contains player:
-                send "{@prefix} &cHai già votato!" to player
-                stop
-            if {-arena.vote.no::*} contains player:
-                send "{@prefix} &cHai già votato!" to player
-                stop
-            add player to {-arena.vote.no::*}
-            send "{@prefix} &c%player% ha rifiutato." to {-arena.vote.voters::*}
-            arenaVoteCheck()
+            arenaVote(player, false)
 
     subcommand stop:
         permission: arenacombat.stop
         executable by: player and console
         trigger:
             if {-arena.players::*} is not set:
-                send "{@prefix} &cL'Arena è già chiusa."
+                tr_send(sender, "{@prefix}", "arenacombat", "error.already_closed", "&c")
                 stop
             arenaEnd()
 
@@ -170,9 +128,9 @@ command /arenacombat:
         trigger:
             if {-arena.cooldown} is set:
                 delete {-arena.cooldown}
-                send "{@prefix} &aTempo di recupero azzerato."
+                tr_send(sender, "{@prefix}", "arenacombat", "admin.cooldown_reset", "&a")
             else:
-                send "{@prefix} &cNon c'è nessun tempo di recupero attivo."
+                tr_send(sender, "{@prefix}", "arenacombat", "error.no_cooldown", "&c")
 
 # ---------- FUNZIONI ----------
 
@@ -189,6 +147,79 @@ function arenaFight(a: player, v: player) :: boolean:
             return true
     return false
 
+# Messaggio a tutti i partecipanti, ognuno nella sua lingua
+function arenaTell(k: text, base: text, value: text = ""):
+    loop {-arena.players::*}:
+        tr_sendv(loop-value, "{@prefix}", "arenacombat", {_k}, {_base}, "player", {_value})
+
+# Messaggio a tutti i votanti
+function arenaTellVoters(k: text, base: text, value: text = ""):
+    loop {-arena.vote.voters::*}:
+        tr_sendv(loop-value, "{@prefix}", "arenacombat", {_k}, {_base}, "player", {_value})
+
+# Parola evidenziata da inserire in una frase
+function arenaWord(p: player, k: text, color: text) :: text:
+    set {_key} to "highlight.%{_k}%"
+    set {_word} to tr({_p}, "arenacombat", {_key})
+    return "%{_color}%%{_word}%"
+
+# Invito a votare
+function arenaVoteInvite(p: player, starter: player, need: number, total: number):
+    set {_fame} to "&d%tc({_p}, "label.fame")%"
+    set {_arena} to arenaWord({_p}, "arena", "&e")
+    send "" to {_p}
+    send "&e[&6&l%tr({_p}, "arenacombat", "vote.title")%&e]" to {_p}
+    set {_x} to trv({_p}, "arenacombat", "vote.wants_to_open", "&f", ("player", "arena"), ("&e%{_starter}%", {_arena}))
+    send " %colored "&6● "%%{_x}%" to {_p}
+    send "" to {_p}
+    send " %tr({_p}, "arenacombat", "vote.info_title", "&a&l")%" to {_p}
+    set {_a} to arenaWord({_p}, "inventories", "&b")
+    set {_b} to arenaWord({_p}, "experience", "&2")
+    set {_x} to trv({_p}, "arenacombat", "vote.info_safe", "&f", ("inventories", "experience", "fame"), ({_a}, {_b}, {_fame}))
+    send "  %colored "&a&l↪ "%%{_x}%" to {_p}
+    set {_r} to trv({_p}, "arenacombat", "vote.ratio", "", ("needed", "total"), ({_need}, {_total}))
+    set {_a} to arenaWord({_p}, "majority", "&6")
+    set {_b} to arenaWord({_p}, "favorable", "&6")
+    set {_x} to trv({_p}, "arenacombat", "vote.info_majority", "&f", ("majority", "favorable", "ratio"), ({_a}, {_b}, "&e%{_r}%"))
+    send "  %colored "&a&l↪ "%%{_x}%" to {_p}
+    set {_a} to arenaWord({_p}, "not_favorable", "&c")
+    set {_b} to arenaWord({_p}, "abstains", "&c")
+    set {_c} to arenaWord({_p}, "not", "&c&n")
+    set {_x} to trv({_p}, "arenacombat", "vote.info_excluded", "&f", ("not_favorable", "abstains", "not"), ({_a}, {_b}, {_c}))
+    send "  %colored "&a&l↪ "%%{_x}%" to {_p}
+    send "" to {_p}
+    set {_yes} to tc_raw({_p}, "common.answer_yes")
+    set {_yes} to {_yes} in uppercase
+    set {_no} to tc_raw({_p}, "common.answer_no")
+    set {_no} to {_no} in uppercase
+    set {_y} to tr_button("&a&l[%{_yes}%]", "/arenacombat sì", tr({_p}, "arenacombat", "vote.accept_hover"))
+    set {_n} to tr_button("&c&l[%{_no}%]", "/arenacombat no", tr({_p}, "arenacombat", "vote.deny_hover"))
+    send formatted "  %{_y}% %{_n}%" to {_p}
+    send "" to {_p}
+    play sound "block.note_block.pling" with volume 1 and pitch 2 at {_p} for {_p}
+
+# Voto di un giocatore
+function arenaVote(p: player, yes: boolean):
+    if {-arena.vote} is not set:
+        tr_send({_p}, "{@prefix}", "arenacombat", "error.no_vote", "&c")
+        stop
+    if {-arena.vote.voters::*} does not contain {_p}:
+        tr_send({_p}, "{@prefix}", "arenacombat", "error.not_a_voter", "&c")
+        stop
+    if {-arena.vote.yes::*} contains {_p}:
+        tr_send({_p}, "{@prefix}", "arenacombat", "error.already_voted", "&c")
+        stop
+    if {-arena.vote.no::*} contains {_p}:
+        tr_send({_p}, "{@prefix}", "arenacombat", "error.already_voted", "&c")
+        stop
+    if {_yes} is true:
+        add {_p} to {-arena.vote.yes::*}
+        arenaTellVoters("vote.accepted", "&a", "%{_p}%")
+    else:
+        add {_p} to {-arena.vote.no::*}
+        arenaTellVoters("vote.denied", "&c", "%{_p}%")
+    arenaVoteCheck()
+
 # Trasforma i secondi in testo MM:SS
 function arenaTimeText(s: number) :: text:
     set {_m} to floor({_s} / 60)
@@ -200,7 +231,7 @@ function arenaTimeText(s: number) :: text:
 # Azzera la votazione
 function arenaVoteClear():
     loop {-arena.vote.voters::*}:
-        remove bossbar "arena.vote.%loop-value's uuid%"
+        remove bossbar "arena.vote.%loop-value%"
     delete {-arena.vote}
     delete {-arena.vote.id}
     delete {-arena.vote.voters::*}
@@ -224,9 +255,17 @@ function arenaStatsApply(p: player):
     add {-arena.suffered::%{_p}%} to {stats.damage.suffered::%{_p}%}
     add {-arena.assists::%{_p}%} to {stats.arena_assists::%{_p}%}
 
+# Crea o aggiorna la bossbar dell'Arena
+function arenaBar(p: player, k: text, color: text, pct: number):
+    set {_id} to "arena.active.%{_p}%"
+    set {_title} to tr({_p}, "arenacombat", {_k}, "&a&l")
+    set {_time} to arenaTimeText({-arena.left})
+    remove bossbar {_id}
+    create bossbar titled colored "%{_title}% &f- %{_color}%%{_time}%" and id {_id} for {_p} with progress {_pct} with colors red
+
 # Rimuove la bossbar dell'Arena a un giocatore
 function arenaBarRemove(p: player):
-    remove bossbar "arena.active.%{_p}'s uuid%"
+    remove bossbar "arena.active.%{_p}%"
 
 # Gestiscono i danni inflitti e subiti nell'Arena
 function DamageInflictedArena(i: number, p: player):
@@ -237,12 +276,35 @@ function DamageSufferedArena(i: number, p: player):
     if gamemode of {_p} is not creative or spectator:
         add {_i} to {-arena.suffered::%{_p}%}
 
+# Riga "↪ ..." delle istruzioni
+function arenaBullet(p: player, text: text):
+    send " %colored "&a&l↪ "%%{_text}%" to {_p}
+
+# Istruzioni mostrate all'apertura
+function arenaInstructions(p: player):
+    set {_fame} to "&d%tc({_p}, "label.fame")%"
+    set {_inv} to arenaWord({_p}, "inventory", "&b")
+    set {_exp} to arenaWord({_p}, "experience", "&2")
+    send "" to {_p}
+    send "{@prefix}%colored "&f - "%%tr({_p}, "arenacombat", "instructions.title", "&a&l")%" to {_p}
+    arenaBullet({_p}, tr({_p}, "arenacombat", "instructions.unleash", "&f"))
+    send "" to {_p}
+    arenaBullet({_p}, trv({_p}, "arenacombat", "instructions.safe", "&f", ("inventory", "experience", "fame"), ({_inv}, {_exp}, {_fame})))
+    send "" to {_p}
+    arenaBullet({_p}, trv({_p}, "arenacombat", "instructions.duration", "&f", "time", "&e%tc_time({_p}, "minute", {@arena_duration_minutes})%"))
+    arenaBullet({_p}, trv({_p}, "arenacombat", "instructions.reward", "&f", "fame", {_fame}))
+    arenaBullet({_p}, tr({_p}, "arenacombat", "instructions.isolation", "&f"))
+    send "" to {_p}
+    arenaBullet({_p}, trv({_p}, "arenacombat", "instructions.leave", "&f", "command", "&e/arenacombat"))
+    send "" to {_p}
+    send " %tr({_p}, "arenacombat", "instructions.outro", "&6&l")%" to {_p}
+    send "" to {_p}
+
 # Attiva l'Arena per i giocatori già presenti in {-arena.players::*}
 function arenaActivate():
     set {-arena.left} to {@arena_duration_minutes} * 60
-    set {_t} to arenaTimeText({-arena.left})
     loop {-arena.players::*}:
-        create bossbar titled colored "&a&lSEI NELL'ARENA &f- &e%{_t}%" and id "arena.active.%loop-value's uuid%" for loop-value with progress 100 with colors red
+        arenaBar(loop-value, "arena.bossbar_start", "&e", 100)
         set {-arena.kills::%loop-value%} to 0
         set {-arena.deaths::%loop-value%} to 0
         set {-arena.assists::%loop-value%} to 0
@@ -254,28 +316,16 @@ function arenaActivate():
         set {_pl} to loop-value
         {_pl}.updateCommands()
     set {_p} to size of {-arena.players::*}
-    broadcast "{@prefix} &aL'Arena è ora aperta per &e%{_p}% giocatori&a!"
-    send "" to {-arena.players::*}
-    send "{@prefix}&f - &a&lISTRUZIONI" to {-arena.players::*}
-    send " &a&l↪ &fPermetti all'Arena di far uscire fuori il tuo lato più selvaggio e fai valere le tue abilità di combattimento." to {-arena.players::*}
-    send "" to {-arena.players::*}
-    send " &a&l↪ &fCombatti e muori con serenità: la durabilità dei tuoi oggetti, l'&binventario&f, l'&2esperienza &fe la tua &dFama &fsono al sicuro finché sarai nell'Arena." to {-arena.players::*}
-    send "" to {-arena.players::*}
-    send " &a&l↪ &fHai a disposizione &e{@arena_duration_minutes} minuti &fper scatenare l'inferno." to {-arena.players::*}
-    send " &a&l↪ &fAllo scadere del tempo, i 3 giocatori con più uccisioni riceveranno della &dFama &fcome premio." to {-arena.players::*}
-    send " &a&l↪ &fNon potrai colpire i giocatori che non sono nell'Arena, e loro non possono colpire te." to {-arena.players::*}
-    send "" to {-arena.players::*}
-    send " &a&l↪ &fUsa &e/arenacombat &fper uscire dall'Arena." to {-arena.players::*}
-    send "" to {-arena.players::*}
-    send " &6&lÈ tutto. Scatena il panico e prenditi ciò che ti spetta!" to {-arena.players::*}
-    send "" to {-arena.players::*}
+    tr_broadcast("{@prefix}", "arenacombat", tc_pkey(console, "arena.opened", {_p}), "&a", "count", "&e%{_p}%")
+    loop {-arena.players::*}:
+        arenaInstructions(loop-value)
 
 # Se restano meno di 2 partecipanti, l'Arena si chiude
 function arenaCheck():
     if {-arena.players::*} is set:
         if size of {-arena.players::*} < 2:
             send "" to {-arena.players::*}
-            send "{@prefix} &cNon ci sono abbastanza partecipanti: l'Arena si chiuderà a breve." to {-arena.players::*}
+            arenaTell("arena.not_enough_players", "&c")
             send "" to {-arena.players::*}
             wait 10 ticks
             arenaEnd()
@@ -286,7 +336,7 @@ function arenaVoteCheck(final: boolean = false):
         stop
     set {_n} to size of {-arena.vote.voters::*}
     if {_n} < {@arena_min_players}:
-        send "{@prefix} &cVotazione annullata: non ci sono abbastanza giocatori." to {-arena.vote.voters::*}
+        arenaTellVoters("vote.cancelled", "&c")
         arenaVoteClear()
         stop
     set {_need} to max(floor({_n} / 2) + 1, {@arena_min_players})
@@ -297,15 +347,21 @@ function arenaVoteCheck(final: boolean = false):
             if {_no} <= ({_n} - {_need}):
                 stop
     if {_yes} < {_need}:
-        send "" to {-arena.vote.voters::*}
-        send "{@prefix} &cVotazione conclusa: maggioranza non raggiunta." to {-arena.vote.voters::*}
-        send "" to {-arena.vote.voters::*}
-        send " &e&lESITO VOTAZIONE" to {-arena.vote.voters::*}
-        send "  &a✔ Sì: &a%regex({_yes})%" to {-arena.vote.voters::*}
-        send "  &c✘ No: &c%regex({_no})%" to {-arena.vote.voters::*}
-        send "" to {-arena.vote.voters::*}
-        send "  &3ℹ Sì necessari: &b%regex({_need})%" to {-arena.vote.voters::*}
-        send "" to {-arena.vote.voters::*}
+        loop {-arena.vote.voters::*}:
+            set {_p} to loop-value
+            send "" to {_p}
+            tr_send({_p}, "{@prefix}", "arenacombat", "vote.failed", "&c")
+            send "" to {_p}
+            send " %tr({_p}, "arenacombat", "vote.outcome_title", "&e&l")%" to {_p}
+            set {_ly} to tc_field({_p}, "common.answer_yes", "%regex({_yes})%", "&a")
+            set {_ln} to tc_field({_p}, "common.answer_no", "%regex({_no})%", "&c")
+            set {_count} to "&b%regex({_need})%"
+            set {_lr} to trv({_p}, "arenacombat", "vote.yes_needed", "&3", "count", {_count})
+            send "  %colored "&a✔ "%%{_ly}%" to {_p}
+            send "  %colored "&c✘ "%%{_ln}%" to {_p}
+            send "" to {_p}
+            send "  %colored "&3ℹ "%%{_lr}%" to {_p}
+            send "" to {_p}
         arenaVoteClear()
         stop
     set {-arena.players::*} to {-arena.vote.yes::*}
@@ -316,10 +372,7 @@ function arenaVoteCheck(final: boolean = false):
     arenaActivate()
     if {_out::*} is set:
         loop {_out::*}:
-            set {_a} to "colpito"
-            if {genre.%loop-value%} is "%{-server.genre.female}%":
-                set {_a} to "colpita"
-            send "{@prefix} &6L'Arena è stata aperta senza di te: non potrai combattere con i partecipanti né essere %{_a}% da loro." to loop-value
+            send "{@prefix} %tg(loop-value, loop-value, "arenacombat", "vote.excluded", "&6")%" to loop-value
 
 # Termina l'Arena per tutti i partecipanti
 function arenaEnd():
@@ -328,9 +381,11 @@ function arenaEnd():
         arenaBarRemove(loop-value)
         arenaStatsApply(loop-value)
         arenaDataClear(loop-value)
-    broadcast "{@prefix} &cL'Arena è stata chiusa!"
-    send "{@prefix} &fLe tue statistiche nell'Arena sono state aggiunte alle tue &astatistiche sanguinarie&f." to {-arena.players::*}
-    send "" to {-arena.players::*}
+    tr_broadcast("{@prefix}", "arenacombat", "arena.closed", "&c", "player", "")
+    loop {-arena.players::*}:
+        set {_s} to "&a%tr(loop-value, "arenacombat", "arena.bloody_stats")%"
+        tr_sendv(loop-value, "{@prefix}", "arenacombat", "arena.stats_added", "&f", "stats", {_s})
+        send "" to loop-value
     delete {-arena.players::*}
     delete {-arena.left}
     delete {-arena.kills::*}
@@ -345,14 +400,26 @@ function arenaEnd():
             set {_pl} to loop-value
             {_pl}.updateCommands()
 
+# Riga del podio nella lingua di p
+function arenaPodiumLine(p: player, who: offlineplayer, pos: number, fame: number) :: text:
+    set {_medal::1} to "&e&l1°"
+    set {_medal::2} to "&7&l2°"
+    set {_medal::3} to "<##cd7f32>&l3°"
+    set {_n} to {-arena.kills::%{_who}%}
+    set {_k} to tc_pkey({_p}, "kills", {_n})
+    set {_kills} to trv({_p}, "arenacombat", {_k}, "", "count", "%{_n}%")
+    set {_f} to tcv({_p}, "format.fame_amount", "", "amount", "%regex({_fame})%")
+    return colored " %{_medal::%{_pos}%}% &f%{_who}% &7» &c%{_kills}% &d(+%{_f}%)"
+
+# Riga "↪ Etichetta: valore" dei risultati
+function arenaStatLine(p: player, label: text, value: text):
+    send "  %colored "&l↪ "%%tc_field({_p}, {_label}, {_value}, "&f")%" to {_p}
+
 # Mostra i risultati dell'Arena e premia il podio (solo a tempo scaduto)
 function arenaResults():
     set {_f::1} to {@arena_fama_1}
     set {_f::2} to {@arena_fama_2}
     set {_f::3} to {@arena_fama_3}
-    set {_medal::1} to "&e&l1°"
-    set {_medal::2} to "&7&l2°"
-    set {_medal::3} to "<##cd7f32>&l3°"
     set {_pos} to 0
     while {_pos} < 3:
         delete {_best}
@@ -371,39 +438,43 @@ function arenaResults():
         add 1 to {_pos}
         set {_used::%{_best}%} to true
         set {_top::%{_pos}%} to {_best}
-    loop {_top::*}:
-        set {_u} to "uccisioni"
-        if {-arena.kills::%loop-value%} is 1:
-            set {_u} to "uccisione"
-        add " %{_medal::%loop-index%}% &f%loop-value% &7» &c%{-arena.kills::%loop-value%}% %{_u}% &d(+%regex({_f::%loop-index%})% Fama)" to {_lines::*}
-    if {_lines::*} is not set:
-        add " &7Nessuna uccisione: nessun podio." to {_lines::*}
     loop {-arena.players::*}:
         set {_p} to loop-value
         send "" to {_p}
-        send "&6🗡 &lRISULTATI ARENA" to {_p}
+        send "%colored "&6🗡 "%%tr({_p}, "arenacombat", "results.title", "&6&l")%" to {_p}
         send "" to {_p}
-        send " &lStatistiche" to {_p}
-        send "  &l↪ &fUccisioni: &a%{-arena.kills::%{_p}%}%" to {_p}
-        send "  &l↪ &fMorti: &c%{-arena.deaths::%{_p}%}%" to {_p}
-        send "  &l↪ &fAssist: &e%{-arena.assists::%{_p}%}%" to {_p}
+        send " %tr({_p}, "arenacombat", "results.statistics", "&l")%" to {_p}
+        arenaStatLine({_p}, "combat.kills", "&a%{-arena.kills::%{_p}%}%")
+        arenaStatLine({_p}, "combat.deaths", "&c%{-arena.deaths::%{_p}%}%")
+        arenaStatLine({_p}, "combat.assists", "&e%{-arena.assists::%{_p}%}%")
         send "" to {_p}
-        send " &lDanni:" to {_p}
-        send "  &l↪ &fInflitti: &a%regex({-arena.inflicted::%{_p}%})%" to {_p}
-        send "  &l↪ &fSubiti: &c%regex({-arena.suffered::%{_p}%})%" to {_p}
+        send " %tr({_p}, "arenacombat", "results.damage", "&l")%" to {_p}
+        arenaStatLine({_p}, "combat.damage_inflicted", "&a%regex({-arena.inflicted::%{_p}%})%")
+        arenaStatLine({_p}, "combat.damage_suffered", "&c%regex({-arena.suffered::%{_p}%})%")
         send "" to {_p}
         send "" to {_p}
-        send "&e&l🏆 PODIO" to {_p}
+        send "%colored "&e&l🏆 "%%tr({_p}, "arenacombat", "results.podium", "&e&l")%" to {_p}
         send "" to {_p}
-        send {_lines::*} to {_p}
+        if {_top::1} is not set:
+            send " %tr({_p}, "arenacombat", "results.no_kills", "&7")%" to {_p}
+        else:
+            send arenaPodiumLine({_p}, {_top::1}, 1, {_f::1}) to {_p}
+        if {_top::2} is set:
+            send arenaPodiumLine({_p}, {_top::2}, 2, {_f::2}) to {_p}
+        if {_top::3} is set:
+            send arenaPodiumLine({_p}, {_top::3}, 3, {_f::3}) to {_p}
         send "" to {_p}
         send "" to {_p}
     loop {_top::*}:
         add {_f::%loop-index%} to {fama::%loop-value%}
-        send action bar "&6&l🏆 PODIO ARENA &a+%regex({_f::%loop-index%})% Fama" to loop-value
+        set {_t} to tr(loop-value, "arenacombat", "results.podium_actionbar", "&6&l")
+        set {_x} to tcv(loop-value, "format.fame_amount", "", "amount", "%regex({_f::%loop-index%})%")
+        send action bar "%colored "&6&l🏆 "%%{_t}% %colored "&a+"%%{_x}%" to loop-value
     if {_top::1} is set:
         add 1 to {stats.arena_wins::%{_top::1}%}
-        send title "&6&l🏆 &eHai battuto l'Arena!" with subtitle "&7Arene vinte: &f%regex({stats.arena_wins::%{_top::1}%})%" to {_top::1} for 3 seconds
+        set {_t} to tr({_top::1}, "arenacombat", "results.winner_title", "&e")
+        set {_s} to tc_field({_top::1}, "combat.arena_wins", "&f%regex({stats.arena_wins::%{_top::1}%})%", "&7")
+        send title "%colored "&6&l🏆 "%%{_t}%" with subtitle {_s} to {_top::1} for 3 seconds
 
 # ---------- EVENTI ----------
 
@@ -416,7 +487,7 @@ on right click:
     set {_b} to "%type of event-block%"
     if {_b} contains "chest" or "barrel" or "shulker" or "hopper" or "dropper" or "dispenser" or "furnace" or "smoker" or "brewing stand" or "crafter" or "chiseled bookshelf" or "decorated pot" or "crafting table" or "anvil" or "enchanting table" or "grindstone" or "loom" or "cartography table" or "smithing table" or "stonecutter" or "beacon" or "lectern":
         cancel event
-        send "{@prefix} &cNon puoi interagire con quel blocco durante mentre sei nell'Arena." to player
+        tr_send(player, "{@prefix}", "arenacombat", "combat.blocked_interaction", "&c")
 
 # Chi non partecipa non può colpire i partecipanti e viceversa
 on damage with priority lowest:
@@ -425,7 +496,7 @@ on damage with priority lowest:
             if attacker is not victim:
                 if arenaIn(attacker) is not arenaIn(victim):
                     cancel event
-                    send action bar "&cNon puoi combattere contro chi non è nell'Arena." to attacker
+                    send action bar tr(attacker, "arenacombat", "combat.outsider", "&c") to attacker
 
 # Registra chi ha colpito chi in arena (serve per gli assist) e conta i danni inflitti/subiti
 on damage:
@@ -441,7 +512,7 @@ on item damage:
     if player is set:
         if arenaIn(player) is true:
             cancel event
-            
+
 # Nell'Arena, i partecipanti non perdono inventario ed esperienza alla morte (qualunque sia la causa)
 on death of player:
     if arenaIn(victim) is true:
@@ -463,10 +534,10 @@ on quit:
         remove player from {-arena.players::*}
         arenaBarRemove(player)
         arenaDataClear(player)
-        send "{@prefix} &6%player% &cha lasciato l'Arena." to {-arena.players::*}
+        arenaTell("arena.player_left", "&c", "&6%player%")
         arenaCheck()
     if {-arena.vote.voters::*} contains player:
-        remove bossbar "arena.vote.%player's uuid%"
+        remove bossbar "arena.vote.%player%"
         remove player from {-arena.vote.voters::*}
         remove player from {-arena.vote.yes::*}
         remove player from {-arena.vote.no::*}
@@ -477,7 +548,7 @@ on command:
         if arenaIn(player) is not true:
             stop
         cancel event
-        send "{@prefix} &cNon puoi eseguire comandi mentre sei nell'Arena!" to player
+        tr_send(player, "{@prefix}", "arenacombat", "combat.no_commands", "&c")
 
 # Timer dell'Arena: aggiorna la bossbar ogni secondo e la chiude a tempo scaduto
 every second:
@@ -487,18 +558,15 @@ every second:
     subtract 1 from {-arena.left}
     if {-arena.left} <= 0:
         send "" to {-arena.players::*}
-        send "{@prefix} &6Tempo scaduto, l'Arena sta per chiudersi." to {-arena.players::*}
+        arenaTell("arena.time_up", "&6")
         send "" to {-arena.players::*}
         wait 10 ticks
         arenaResults()
         arenaEnd()
         stop
-    set {_left} to {-arena.left}
-    set {_t} to arenaTimeText({_left})
     set {_c} to "&e"
-    if {_left} <= 60:
+    if {-arena.left} <= 60:
         set {_c} to "&c"
-    set {_pct} to ({_left} / ({@arena_duration_minutes} * 60)) * 100
+    set {_pct} to ({-arena.left} / ({@arena_duration_minutes} * 60)) * 100
     loop {-arena.players::*}:
-        remove bossbar "arena.active.%loop-value's uuid%"
-        create bossbar titled colored "&a&lL'ARENA È APERTA &f- %{_c}%%{_t}%" and id "arena.active.%loop-value's uuid%" for loop-value with progress {_pct} with colors red
+        arenaBar(loop-value, "arena.bossbar_open", {_c}, {_pct})

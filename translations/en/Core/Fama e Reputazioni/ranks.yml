@@ -1,0 +1,55 @@
+# Reputation system: /rank command, rank change announcement and Reputations GUI
+# {player} = player name, {reputation} = reputation name (e.g. Neutral), {fame} = fame amount (e.g. 1,000 Fame)
+message:
+  current_reputation: "Al momento sei {reputation}."
+  earn_fame: "Ottieni Fama per cambiare la tua reputazione."
+  check_result: "{player} al momento è {reputation}"
+  rank_changed:
+    # Announced in chat when the player who changed reputation is male / female
+    male: "{player} è diventato {reputation}!"
+    female: "{player} è diventata {reputation}!"
+  effects_own_title: "I tuoi effetti attivi:"
+  effects_other_title: "Effetti attivi di {player} ({reputation}):"
+  effects_other_none: "{player} non ha nessun effetto."
+  effects_none:
+    line_1: "Non hai nessun effetto.."
+    line_2: "Cambia reputazione per ottenerne uno."
+error:
+  player_has_no_reputation: "{player} non ha ancora un ruolo!"
+help:
+  title: "Comandi che puoi eseguire:"
+  current_reputation: "Visualizza la tua attuale reputazione."
+  check: "Controlla la reputazione di un giocatore."
+  effect_own: "Visualizza i tuoi effetti attivi."
+  effect_own_or_other: "Controlla i tuoi effetti attivi o quelli di un altro giocatore."
+  effect_other: "Controlla gli effetti attivi di un giocatore."
+  list: "Mostra l'elenco di tutte le reputazioni disponibili."
+  help: "Mostra questa lista."
+list:
+  title: "Reputazioni disponibili:"
+fame_range:
+  up_to: "Da {fame} in giù"
+  between: "Da {min} a {max}"
+  from: "Da {fame} in su"
+gui:
+  # {server} = server name (Ultra SMP)
+  title: "Reputazioni della {server}"
+  info:
+    name: "Reputazioni"
+    lore:
+      line_1: "Accumula {fame} per ottenere"
+      line_2: "una {reputation} e sbloccare"
+      line_3: "effetti permanenti che ti"
+      line_4: "aiuteranno (od ostacoleranno)"
+      line_5: "nella tua avventura nell'SMP."
+      line_6: "Passa col cursore su un'icona"
+      line_7: "per scoprirne i dettagli."
+    your_status: "La tua situazione:"
+  required_fame: "Fama richiesta:"
+  obtained_effects: "Effetti ottenuti:"
+  obtained_rewards: "Ricompense ottenute:"
+  starting_reputation: "Reputazione iniziale, nessun effetto."
+  your_reputation: "YOUR REPUTATION"
+  periodic_effect:
+    blindness: "Ogni ora per 30 secondi:"
+    hero_of_the_village: "Ogni ora per 15 minuti:"

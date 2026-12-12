@@ -4,35 +4,6 @@
 # - SkRayFall
 #
 
-options:
-# SESSO
-    genre: {genre.%loop-player%}
-
-# LINEE TAB
-    title_line: %{-animation.UltraSMP}% &c&lBETA
-    welcome_line_male: &b&l>> %{-animation.Benvenuto}% &c&l%loop-player%&6&l! &b&l<<
-    welcome_line_female: &b&l>> %{-animation.Benvenuta}% &c&l%loop-player%&6&l! &b&l<<
-    ow_line: &b&k0 &a&lOverworld &b&k0
-    n_line: &4&k0 &c&lNether &4&k0
-    e_line: &5&k0 &d&lEnd &5&k0
-    fama_name: &f&lFama
-    fama_value: &b%regex({fama::%loop-player%})%
-    rank_name: &f&lReputazione
-    rank_value: %{rank.%loop-player%}%
-    pvp: %{-pvp.status.message}%
-    difficulty: &3Difficoltà: %{-difficulty.info}%
-    calendar_name: &f&lTempo reale
-    date_ow: &2%placeholder "localtime_time_dd/MM/yyyy" from loop-player%
-    hour_ow: &2%placeholder "localtime_time_HH:mm:ss" from loop-player%
-    date_n: &4%placeholder "localtime_time_dd/MM/yyyy" from loop-player%
-    hour_n: &4%placeholder "localtime_time_HH:mm:ss" from loop-player%
-    date_e: &5%placeholder "localtime_time_dd/MM/yyyy" from loop-player%
-    hour_e: &5%placeholder "localtime_time_HH:mm:ss" from loop-player%
-    calendar_sep: &f-
-    ow_separator_line: %{-animation.OverWorld}%
-    n_separator_line: %{-animation.Nether}%
-    e_separator_line: %{-animation.End}%
-
 every tick:
     loop all players:
         if isInDuel(loop-player) is true:
@@ -41,25 +12,41 @@ every tick:
             set {_name} to "&6%loop-player's name%"
         else:
             set {_name} to loop-player's name
-        set {_genre} to {@genre}
         if {difficulty.info.hardcore_death::%loop-player%} is not set:
             set loop-player's tab name to formatted "%{rank.prefix.%loop-player%}% &f%{_name}%"
         else:
             set loop-player's tab name to formatted "%{difficulty.info.hardcore_death.%loop-player%.marker}% &7&o%{_name}%"
-        if {_genre} is "%{-server.genre.female}%":
-            if world of loop-player is "%{-server.world.overworld}%":
-                set tab header to "{@title_line}%nl%%nl%{@welcome_line_female}%nl%%nl%{@ow_line}%nl%{@ow_separator_line}" and footer to "{@ow_separator_line}%nl%%nl%{@fama_name}%nl%{@fama_value}%nl%%nl%{@rank_name}%nl%{@rank_value}%nl%%nl%{@pvp}%nl%%nl%{@difficulty}%nl%%nl%{@calendar_name}%nl%{@date_ow} {@calendar_sep} {@hour_ow}" for loop-player
-            else if world of loop-player is "%{-server.world.nether}%":
-                set tab header to "{@title_line}%nl%%nl%{@welcome_line_female}%nl%%nl%{@n_line}%nl%{@n_separator_line}" and footer to "{@n_separator_line}%nl%%nl%{@fama_name}%nl%{@fama_value}%nl%%nl%{@rank_name}%nl%{@rank_value}%nl%%nl%{@pvp}%nl%%nl%{@difficulty}%nl%%nl%{@calendar_name}%nl%{@date_n} {@calendar_sep} {@hour_n}" for loop-player
-            else if world of loop-player is "%{-server.world.end}%":
-                set tab header to "{@title_line}%nl%%nl%{@welcome_line_female}%nl%%nl%{@e_line}%nl%%{-animation.End}%" and footer to "%{-animation.End}%%nl%%nl%{@fama_name}%nl%{@fama_value}%nl%%nl%{@rank_name}%nl%{@rank_value}%nl%%nl%{@pvp}%nl%%nl%{@difficulty}%nl%%nl%{@calendar_name}%nl%{@date_e} {@calendar_sep} {@hour_e}" for loop-player
-        else:
-            if world of loop-player is "%{-server.world.overworld}%":
-                set tab header to "{@title_line}%nl%%nl%{@welcome_line_male}%nl%%nl%{@ow_line}%nl%{@ow_separator_line}" and footer to "{@ow_separator_line}%nl%%nl%{@fama_name}%nl%{@fama_value}%nl%%nl%{@rank_name}%nl%{@rank_value}%nl%%nl%{@pvp}%nl%%nl%{@difficulty}%nl%%nl%{@calendar_name}%nl%{@date_ow} {@calendar_sep} {@hour_ow}" for loop-player
-            else if world of loop-player is "%{-server.world.nether}%":
-                set tab header to "{@title_line}%nl%%nl%{@welcome_line_male}%nl%%nl%{@n_line}%nl%{@n_separator_line}" and footer to "{@n_separator_line}%nl%%nl%{@fama_name}%nl%{@fama_value}%nl%%nl%{@rank_name}%nl%{@rank_value}%nl%%nl%{@pvp}%nl%%nl%{@difficulty}%nl%%nl%{@calendar_name}%nl%{@date_n} {@calendar_sep} {@hour_n}" for loop-player
-            else if world of loop-player is "%{-server.world.end}%":
-                set tab header to "{@title_line}%nl%%nl%{@welcome_line_male}%nl%%nl%{@e_line}%nl%%{-animation.End}%" and footer to "%{-animation.End}%%nl%%nl%{@fama_name}%nl%{@fama_value}%nl%%nl%{@rank_name}%nl%{@rank_value}%nl%%nl%{@pvp}%nl%%nl%{@difficulty}%nl%%nl%{@calendar_name}%nl%{@date_e} {@calendar_sep} {@hour_e}" for loop-player
+        set {_l} to tr_lang(loop-player)
+        set {_dim} to ""
+        if world of loop-player is "%{-server.world.overworld}%":
+            set {_dim} to "overworld"
+            set {_c} to "&2"
+            set {_sep} to {-animation.OverWorld}
+            set {_wname} to tr_raw({_l}, "tab", "world.overworld")
+            set {_wline} to "&b&k0 &a&l%{_wname}% &b&k0"
+        else if world of loop-player is "%{-server.world.nether}%":
+            set {_dim} to "nether"
+            set {_c} to "&4"
+            set {_sep} to {-animation.Nether}
+            set {_wname} to tr_raw({_l}, "tab", "world.nether")
+            set {_wline} to "&4&k0 &c&l%{_wname}% &4&k0"
+        else if world of loop-player is "%{-server.world.end}%":
+            set {_dim} to "end"
+            set {_c} to "&5"
+            set {_sep} to {-animation.End}
+            set {_wname} to tr_raw({_l}, "tab", "world.end")
+            set {_wline} to "&5&k0 &d&l%{_wname}% &5&k0"
+        if {_dim} is not "":
+            set {_title} to "%{-animation.UltraSMP}% &c&lBETA"
+            set {_welcome} to welcomeLine(loop-player)
+            set {_fame} to tc({_l}, "label.fame", "&f&l")
+            set {_rank} to tc({_l}, "label.reputation", "&f&l")
+            set {_rankname} to rk_rank_of(loop-player, loop-player)
+            set {_calendar} to tr({_l}, "tab", "label.real_time", "&f&l")
+            set {_difficulty} to trv({_l}, "tab", "label.difficulty", "&3", "difficulty", "%{-difficulty.info}%")
+            set {_date} to "%{_c}%%placeholder "localtime_time_dd/MM/yyyy" from loop-player%"
+            set {_hour} to "%{_c}%%placeholder "localtime_time_HH:mm:ss" from loop-player%"
+            set tab header to "%{_title}%%nl%%nl%%{_welcome}%%nl%%nl%%{_wline}%%nl%%{_sep}%" and footer to "%{_sep}%%nl%%nl%%{_fame}%%nl%&b%regex({fama::%loop-player%})%%nl%%nl%%{_rank}%%nl%%{_rankname}%%nl%%nl%%{-pvp.status.message}%%nl%%nl%%{_difficulty}%%nl%%nl%%{_calendar}%%nl%%{_date}% &f- %{_hour}%" for loop-player
 
 every 2 seconds:
     loop all players:

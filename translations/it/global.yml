@@ -1,0 +1,212 @@
+common:
+  smp_profile: "Profilo SMP"
+  here: "qui"
+  to_enable: "Clicca per attivare."
+  to_disable: "Clicca per disattivare."
+  settings: "Impostazioni"
+  answer_yes: "Sì"
+  answer_no: "No"
+  never: "Mai"
+  line_to_teleport: "per teletrasportarti."
+
+argument:
+  # Name of a command argument. The < > or [ ] around it are added by the script
+  player: "giocatore"
+  new_name: "nuovo nome"
+
+command:
+  # {command} = command syntax
+  usage: "Utilizzo: {command}"
+  use: "Utilizza {command}"
+  use_sentence: "Utilizza {command}."
+  available: "Comandi che puoi eseguire:"
+
+format:
+  label_value: "{label}: {value}"
+  fame_amount: "{amount} Fama"
+  fame_total: "({total} totale)"
+
+field:
+  player: "Giocatore"
+  name: "Nome"
+  owner: "Proprietario"
+  position: "Posizione"
+  dimension: "Dimensione"
+  created_date: "Data creazione"
+  last_used: "Ultimo utilizzo"
+
+sort:
+  created: "Creazione"
+  last_used: "Utilizzo"
+  newest_first: "dal più recente"
+  oldest_first: "dal meno recente"
+
+# one = singular, many = plural
+time:
+  second:
+    one: "{count} secondo"
+    many: "{count} secondi"
+  minute:
+    one: "{count} minuto"
+    many: "{count} minuti"
+  hour:
+    one: "{count} ora"
+    many: "{count} ore"
+  day:
+    one: "{count} giorno"
+    many: "{count} giorni"
+  month:
+    one: "{count} mese"
+    many: "{count} mesi"
+  year:
+    one: "{count} anno"
+    many: "{count} anni"
+  ago: "{time} fa"
+  and: "{first} e {second}"
+
+gui:
+  back_button:
+    name: "Indietro"
+    # {previous} = Previous visited GUI (e.g. SMP Profile)
+    line_1: "Torna a {previous}."
+  close_button:
+    name: "Chiudi"
+    # {server} = server name (Ultra SMP)
+    line_1: "Torna alla {server}."
+  next_page: "Pagina successiva"
+  previous_page: "Pagina precedente"
+  to_page: "A pagina {page}"
+  page_indicator: "Pagina {page}/{pages}"
+  filter: "Filtro"
+  right: "destro"
+  left: "sinistro"
+
+# {click} = left / right
+hint:
+  teleport: "Click {click}: teletrasportati."
+  sort_method: "Click {click}: cambia metodo."
+  sort_reverse: "Click {click}: inverti ordine."
+
+stat:
+  biome: "Bioma"
+  inventory: "Inventario"
+
+label:
+  note: "NOTA"
+  warning: "ATTENZIONE!"
+  reminder: "RICORDA!"
+  includes: "Include:"
+  fame: "Fama"
+  reputation: "Reputazione"
+  console: "console"
+
+toggle:
+  enabled: "Hai attivato: {setting}."
+  disabled: "Hai disattivato: {setting}."
+
+error:
+  player_name_required: "Specifica il nome di un giocatore."
+  player_offline: "{player} è offline."
+  player_never_played: "{player} non ha ancora giocato in questo server!"
+  player_unknown: "Non conosco nessun giocatore con quel nome!"
+  players_only: "Solo i giocatori possono eseguire questo comando."
+  incomplete_command: "Comando incompleto."
+  unknown_parameter: "Parametro sconosciuto."
+  unknown_command: "Comando sconosciuto!"
+  incomplete_or_unknown: "Comando incompleto o parametro sconosciuto."
+  no_extra_parameters: "Questo comando non richiede parametri aggiuntivi."
+  number_greater_than_zero: "Il numero deve essere maggiore di 0!"
+  number_positive: "Il numero deve essere positivo!"
+  self_target:
+    male: "Non puoi eseguire questo comando su te stesso!"
+    female: "Non puoi eseguire questo comando su te stessa!"
+
+effect:
+  unluck: "Sfortuna"
+  weakness: "Debolezza"
+  mining_fatigue: "Affaticamento"
+  slowness: "Lentezza"
+  blindness: "Cecità"
+  strength: "Forza"
+  luck: "Fortuna"
+  haste: "Sollecitudine"
+  resistance: "Resistenza"
+  regeneration: "Rigenerazione"
+  speed: "Velocità"
+  hero_of_the_village: "Eroicità"
+
+# Reputation names. male/female = grammatical gender of the player (same text if the language has no gender)
+ranks:
+  minus_5:
+    male: "Perfido"
+    female: "Perfida"
+  minus_4:
+    male: "Malvagio"
+    female: "Malvagia"
+  minus_3:
+    male: "Vile"
+    female: "Vile"
+  minus_2:
+    male: "Spregevole"
+    female: "Spregevole"
+  minus_1:
+    male: "Aggressivo"
+    female: "Aggressiva"
+  zero:
+    male: "Neutrale"
+    female: "Neutrale"
+  plus_1:
+    male: "Perbene"
+    female: "Perbene"
+  plus_2:
+    male: "Gentile"
+    female: "Gentile"
+  plus_3:
+    male: "Affidabile"
+    female: "Affidabile"
+  plus_4:
+    male: "Altruista"
+    female: "Altruista"
+  plus_5:
+    male: "Affabile"
+    female: "Affabile"
+  plus_6:
+    male: "Puro"
+    female: "Pura"
+  plus_7:
+    male: "Migliore"
+    female: "Migliore"
+  plus_8:
+    male: "Speciale"
+    female: "Speciale"
+  plus_9:
+    male: "Strepitoso"
+    female: "Strepitosa"
+  plus_10:
+    male: "Stupendo"
+    female: "Stupenda"
+  plus_11:
+    male: "Nerd"
+    female: "Nerd"
+
+button:
+  accept: "ACCETTA"
+  deny: "RIFIUTA"
+  cancel: "ANNULLA"
+
+request:
+  # {time} = e.g. "30 secondi"
+  time_to_accept: "Ha {time} per accettare."
+  you_have_time_to_accept: "Hai {time} per accettare."
+  to_cancel: "Per annullare la richiesta:"
+
+help_list:
+  this_list: "Mostra questa lista."
+
+combat:
+  kills: "Uccisioni"
+  deaths: "Morti"
+  assists: "Assist"
+  damage_inflicted: "Inflitti"
+  damage_suffered: "Subiti"
+  arena_wins: "Arene vinte"

@@ -1,0 +1,141 @@
+argument:
+  home: "casa"
+
+bed:
+  name: "Letto"
+  word: "letto"
+
+name:
+  no_spaces: "Il nome della casa non può contenere spazi! Riprova."
+  invalid_characters: "Il nome della casa che hai inserito contiene caratteri non supportati. Riprova."
+  # {not} = the "not_word" below, underlined
+  allowed_characters: "Puoi usare soltanto lettere {not} accentate, numeri, trattini e trattini bassi."
+  not_word: "NON"
+  too_long: "Il nome della casa non può contenere più di {max} caratteri! Riprova."
+  already_used: "Hai già una casa con quel nome!"
+  reserved_for_bed: "Non puoi usare il nome \"{home}\": verrà utilizzato non appena imposterai il tuo spawn su un letto!"
+
+error:
+  world_not_loaded: "Il mondo di questa casa non è caricato!"
+  not_found: "Non possiedi una casa con quel nome!"
+  other_not_found: "{player} non possiede una casa con quel nome!"
+  no_bed: "Non hai ancora un letto!"
+  other_no_bed: "{player} non ha ancora un letto!"
+  home_name_required: "Specifica il nome di una casa!"
+  no_homes: "Non possiedi case. Creane una con {command}."
+  other_no_homes: "{player} non possiede case."
+  create_failed: "Non è stato possibile creare la casa. Riprova."
+  cannot_delete_bed: "Non puoi eliminare la posizione del tuo letto!"
+  cannot_move_bed: "Non puoi spostare la posizione del tuo letto!"
+  cannot_rename_bed: "Non puoi rinominare la posizione del tuo letto!"
+  same_position: "La tua posizione coincide con quella della casa che stai cercando di spostare!"
+  same_name: "Inserisci un nome diverso da quello della casa che vuoi rinominare!"
+  info_owner_only: "Soltanto il giocatore a cui appartiene questa casa può visualizzarne le informazioni!"
+
+message:
+  created: "Hai creato la casa {home}!"
+  deleted: "Hai eliminato la casa {home}."
+  moved: "La casa {home} è stata spostata alla tua posizione."
+  renamed: "Hai rinominato la casa {old_name} in {new_name}."
+
+teleport:
+  bed:
+    male: "Ti ho portato al tuo letto."
+    female: "Ti ho portata al tuo letto."
+  main:
+    male: "Ti ho portato alla tua casa principale {home}."
+    female: "Ti ho portata alla tua casa principale {home}."
+  home:
+    male: "Ti ho portato alla casa {home}."
+    female: "Ti ho portata alla casa {home}."
+
+main_home:
+  bed_already: "Il tuo letto è già la tua casa principale!"
+  already: "La casa {home} è già la tua casa principale!"
+  # {bed} = bed.word
+  bed_set: "Hai impostato come principale il tuo {bed}."
+  set: "Hai impostato come principale la casa {home}."
+
+list:
+  own:
+    one: "Possiedi {count} casa: {homes}"
+    many: "Possiedi {count} case: {homes}"
+  other:
+    one: "{player} possiede {count} casa: {homes}"
+    many: "{player} possiede {count} case: {homes}"
+
+info:
+  title: "INFO CASA"
+  automatic: "AUTOMATICA"
+  main: "Principale"
+
+help:
+  title: "LISTA COMANDI PER LE CASE"
+  sethome: "Crea una casa."
+  delhome: "Elimina una casa."
+  movehome: "Sposta una casa alla tua posizione."
+  renhome: "Rinomina una casa."
+  setmainhome: "Imposta come principale una delle tue case."
+  home: "Vai in una delle tue case."
+  homes: "Mostra tutte le tue case."
+  homeinfo: "Mostra le informazioni di una casa."
+  homeinfo_admin: "Mostra le informazioni di una tua casa o di quella di un altro giocatore."
+  homehelp: "Mostra questa lista."
+  console_homes: "Mostra tutte le case di un giocatore."
+  console_homeinfo: "Mostra le informazioni di una casa di un giocatore."
+
+debug:
+  renamed: "Rinominata: {old_name} in {new_name}."
+  skipped: "Saltata (variabili): {home} (nome o posizione non validi, oppure già presente)."
+  reloaded:
+    one: "Cache delle case ricaricata: {count} casa."
+    many: "Cache delle case ricaricata: {count} case."
+  all_deleted: "Tutte le case di tutti i giocatori sono state eliminate."
+  player_deleted: "Tutte le case e i relativi dati di {player} sono stati eliminati."
+
+gui:
+  title: "Le tue case"
+  warps_button:
+    line_1: "Dai un'occhiata ai warp del"
+    line_2: "server e teletrasportati."
+    hint: "Clicca per aprire i warp."
+    ghost: "Non puoi usarli da fantasma!"
+  empty:
+    name: "Nessuna casa disponibile"
+    line_1: "Non possiedi nessuna casa."
+    line_2: "Creane una con {command}"
+  main_home: "Casa principale: {home}"
+  info:
+    name: "Case: {count}"
+    line_1: "Clicca tra le case disponibili"
+    # {star} = ★ symbol
+    star_line_1: "La casa con la {star} è"
+    star_line_2: "la tua casa principale."
+  clear_favorites:
+    name: "Rimuovi preferite"
+    count:
+      one: "Hai {count} casa preferita."
+      many: "Hai {count} case preferite."
+    hint: "Clicca per rimuoverle tutte."
+  sort_title: "Ordina le case per:"
+  item:
+    created: "Creata"
+    unknown_dimension: "Sconosciuta"
+    bed_note_line_1: "Questa casa è collegata al tuo"
+    bed_note_line_2: "letto ed è sempre in cima."
+    # {click} = left / right
+    set_main: "Shift + click {click}: imposta principale."
+    favorite_add: "Click {click}: rendi preferita."
+    favorite_remove: "Click {click}: togli preferita."
+  message:
+    ghost: "Non puoi usare i warp se sei un fantasma!"
+    all_favorites_removed: "Hai rimosso {all} le tue case preferite."
+    all_word: "tutte"
+    favorites_removed:
+      one: "Hai rimosso {count} casa dai preferiti."
+      many: "Hai rimosso {count} case dai preferiti."
+    not_existing: "Questa casa non esiste più!"
+    bed_pinned: "Il tuo letto è sempre fissato in cima!"
+    favorite_limit: "Hai troppe case preferite! Fai spazio per aggiungerne altre."
+    favorite_added: "Hai aggiunto la casa {home} ai preferiti."
+    favorite_removed: "Hai rimosso la casa {home} dai preferiti."

@@ -1,8 +1,5 @@
 # ==========================================================
 #  HomesGUI.sk - GUI delle case (baule grande, 54 slot)
-#  Richiede: Homes.sk v1.1.1 (funzioni hRead, hGo, hSetMain, ecc.)
-#            WarpsGUI.sk (wGuiDateKey, wGuiWorldName, wGuiPlural)
-#            e la funzione setGuiSlot / openProfileGui del profilo
 #  Per aprirla da un'altra GUI/comando:  openHomesGUI(player)
 # ==========================================================
 options:
@@ -16,46 +13,58 @@ options:
 
     glinted: "{enchantment_glint_override:true}"
 
-    gui_name: Le tue case
-
-    tp_hint: &e&l↪ &eClick &6sinistro&e: teletrasportati.
-    main_hint: &e&l↪ &eShift + click &6sinistro&e: imposta principale.
-    fav_hint_add: &e&l↪ &eClick &6destro&e: rendi preferita.
-    fav_hint_remove: &e&l↪ &eClick &6destro&e: togli preferita.
-    fav_clear_hint: &e&l↪ &eClicca per rimuoverle tutte.
-    fav_on: &6Hai aggiunto la casa &c%{_name}% &6ai preferiti.
-    fav_off: &6Hai rimosso la casa &c%{_name}% &6dai preferiti.
-
-    sort_hint_left: &e&l↪ &eClick &6sinistro&e: cambia metodo.
-    sort_hint_right: &e&l↪ &eClick &6destro&e: inverti ordine.
-
     fav_max: 6
-    fav_limit: &cHai troppe case preferite! Fai spazio per aggiungerne altre.
-    fav_cleared_max: &6Hai rimosso &ctutte &6le tue case preferite.
 
-    gui_background: {settings.customization.gui_background::%{_p}%}
+    gui_background: sGet({_p}, "customization.gui_background")
+
+  # ORDINAMENTO
+    homesort: sGetNum({_p}, "customization.homesort")
+    homesort_set: sSetNum({_p}, "customization.homesort", {_sm})
+    homesort_rev: sGet({_p}, "customization.homesort_rev")
+
+    homesort_player: sGetNum(player, "customization.homesort")
+    homesort_player_set: sSetNum(player, "customization.homesort", {_m})
+    homesort_rev_player: sGet(player, "customization.homesort_rev")
+    homesort_rev_on: sSet(player, "customization.homesort_rev", true)
+    homesort_rev_off: sSet(player, "customization.homesort_rev", false)
 
 # GUI PRINCIPALE
 function openHomesGUI(p: player, pg: number = 1):
-    set {_sm} to {settings.customization.homesort.%{_p}%}
-    if {_sm} is not set:
+    set {_sm} to {@homesort}
+    if {_sm} is not between 1 and 4:
         set {_sm} to 1
-    if {_sm} < 1:
-        set {_sm} to 1
-    if {_sm} > 4:
-        set {_sm} to 1
-    set {settings.customization.homesort.%{_p}%} to {_sm}
+        {@homesort_set}
     set {-homegui::%{_p}%::page} to {_pg}
     set {-homegui::%{_p}%::ver} to hGuiVersion()
     hGuiBuild({_p})
-    set {_gui} to a new chest inventory with 6 rows named "{@gui_name}"
+    set {_title} to tr({_p}, "homes", "gui.title")
+    set {_gui} to a new chest inventory with 6 rows named "%{_title}%"
     set metadata tag "SMPHomesGUI" of {_p} to {_gui}
     if {@gui_background} is true:
-        set slot 0, 1, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 49, 50, 51, 52 and 53 of {_gui} to black stained glass pane named "&r"
-        set slot 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named "&r"
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        set slot 0, 1, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 49, 50, 51, 52 and 53 of {_gui} to {_black}
+        set slot 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to {_gray}
     updateHomesGuiSlots({_p})
-    set slot 48 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
-    set slot 49 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
+    # BUSSOLA: APRI I WARP
+    set {_name} to tr({_p}, "warps", "gui.title", "&6")
+    if {difficulty.info.hardcore_death::%{_p}%} is not true:
+        add tr({_p}, "homes", "gui.warps_button.line_1", "&7") to {_l::*}
+        add tr({_p}, "homes", "gui.warps_button.line_2", "&7") to {_l::*}
+        add "" to {_l::*}
+        add tc_hint({_p}, "homes", "gui.warps_button.hint") to {_l::*}
+    else:
+        add tr({_p}, "homes", "gui.warps_button.line_1", "&7&m") to {_l::*}
+        add tr({_p}, "homes", "gui.warps_button.line_2", "&7&m") to {_l::*}
+        add "" to {_l::*}
+        add "&4☠ %tr({_p}, "homes", "gui.warps_button.ghost", "&c")%" to {_l::*}
+    set {_item} to compass named "%{_name}%" with lore {_l::*}
+    setGuiSlot({_gui}, 2, {_item})
+    set {_n} to tc({_p}, "gui.back_button.name", "&a")
+    set {_prev} to tc_smp({_p}, "&7")
+    set slot 48 of {_gui} to arrow named "%{_n}%" with lore tcv({_p}, "gui.back_button.line_1", "&7", "previous", {_prev})
+    set {_n} to tc({_p}, "gui.close_button.name", "&c")
+    set slot 49 of {_gui} to barrier named "%{_n}%" with lore tc({_p}, "gui.close_button.line_1", "&7")
     open {_gui} to {_p}
 
 # AGGIORNAMENTO DINAMICO - CASE
@@ -75,12 +84,11 @@ function updateHomesGuiSlots(p: player):
         set {_page} to 1
     set {-homegui::%{_p}%::page} to {_page}
     if {@gui_background} is true:
-        set {_black} to black stained glass pane named "&r"
-        set {_gray} to gray stained glass pane named "&r"
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
     else:
         set {_black} to air
         set {_gray} to air
-    # CASE DELLA PAGINA (i primi slot sono sempre i preferiti)
     set {_start} to ({_page} - 1) * {_per}
     loop {_ws::*}:
         set {_n} to loop-index parsed as number
@@ -94,68 +102,80 @@ function updateHomesGuiSlots(p: player):
                 set {_hn} to {-homegui::%{_p}%::list::%{_idx}%}
                 setGuiSlot({_gui}, loop-value, hGuiHomeItem({_p}, {_hn}))
     if {_total} + {_f} is 0:
-        set {_item} to paper named "&cNessuna casa disponibile" with lore "&7Non possiedi nessuna casa.", "&7Creane una con &6/sethome" and "&7<&ecasa&7>."
+        set {_name} to tr({_p}, "homes", "gui.empty.name", "&c")
+        add tr({_p}, "homes", "gui.empty.line_1", "&7") to {_e::*}
+        add trv({_p}, "homes", "gui.empty.line_2", "&7", "command", "%colored "&6"%/sethome") to {_e::*}
+        add "%colored "&7<&e"%%tr({_p}, "homes", "argument.home")%%colored "&7>."%" to {_e::*}
+        set {_item} to paper named "%{_name}%" with lore {_e::*}
         setGuiSlot({_gui}, 22, {_item})
-    # BUSSOLA: APRI I WARP
-    if {difficulty.info.hardcore_death::%{_p}%} is not true:
-        set {_item} to compass named "&6Warp della Ultra SMP" with lore "&7Apri la lista dei warp", "&7del server e teletrasportati.", "" and "&e&l↪ &eClicca per aprire i warp."
-    else:
-        set {_item} to compass named "&6Warp della Ultra SMP" with lore "&7&mApri la lista dei warp", "&7&mdel server e teletrasportati.", "" and "&4☠ &cNon puoi usarli da fantasma!"
-    setGuiSlot({_gui}, 2, {_item})
-    # CASA PRINCIPALE: TELETRASPORTO
+    # CASA PRINCIPALE
     set {_mn} to hGuiMainName({_p})
     if {_mn} is set:
-        set {_hi} to hGuiHomeItem({_p}, {_mn})
-        # nello slot 4 il click destro non fa nulla: tolgo dalla lore il suggerimento dei preferiti
-        set {_ol::*} to lore of {_hi}
-        delete {_nl::*}
-        loop {_ol::*}:
-            if loop-value does not contain "destro":
-                if loop-value does not contain "Principale":
-                    add loop-value to {_nl::*}
-        set {_item} to beacon with nbt from {@glinted} named "&e★ &6Casa principale: &c%{_mn}%" with lore {_nl::*}
+        set {_hi} to hGuiHomeItem({_p}, {_mn}, true)
+        set {_ml::*} to lore of {_hi}
+        set {_label} to "&c%hGuiLabel({_p}, {_mn})%"
+        set {_name} to "%colored "&e★ "%%trv({_p}, "homes", "gui.main_home", "&6", "home", {_label})%"
+        set {_item} to beacon with nbt from {@glinted} named "%{_name}%" with lore {_ml::*}
     else:
         set {_item} to {_black}
     setGuiSlot({_gui}, 4, {_item})
-    # PORTA: INFORMAZIONI SULLE CASE
-    set {_item} to dark oak door with nbt from {@glinted} named "&fCase: &e%{_total} + {_f}% &f- &6(Pagina &e%{_page}%&6/&e%{_pages}%&6)" with lore "&7Clicca tra le case disponibili", "&7per teletrasportarti.", "", "&6&lNOTA", " &eLa casa con la &6★ &eè", " &ela tua casa principale."
+    # PORTA: INFORMAZIONI
+    set {_count} to {_total} + {_f}
+    set {_a} to trv({_p}, "homes", "gui.info.name", "&f", "count", "&e%{_count}%")
+    set {_b} to tcv({_p}, "gui.page_indicator", "&6", ("page", "pages"), ("&e%{_page}%", "&e%{_pages}%"))
+    set {_name} to "%{_a}% %colored "&f- &6("%%{_b}%%colored "&6)"%"
+    add tr({_p}, "homes", "gui.info.line_1", "&7") to {_i::*}
+    add tc({_p}, "common.line_to_teleport", "&7") to {_i::*}
+    add "" to {_i::*}
+    add tc({_p}, "label.note", "&6&l") to {_i::*}
+    set {_star} to "&6★"
+    add " %trv({_p}, "homes", "gui.info.star_line_1", "&e", "star", {_star})%" to {_i::*}
+    add " %tr({_p}, "homes", "gui.info.star_line_2", "&e")%" to {_i::*}
+    set {_item} to dark oak door with nbt from {@glinted} named "%{_name}%" with lore {_i::*}
     setGuiSlot({_gui}, 6, {_item})
-    # RIMUOVI TUTTI I PREFERITI
+    # RIMUOVI PREFERITE
     set {_fc} to hGuiFavCount({_p})
-    if {_fc} = 1:
-        set {_item} to lava bucket named "&cRimuovi preferite" with lore "&7Hai &e%{_fc}% &7casa preferita.", "" and "{@fav_clear_hint}"
-    else if {_fc} > 1:
-        set {_item} to lava bucket named "&cRimuovi preferite" with lore "&7Hai &e%{_fc}% &7case preferite.", "" and "{@fav_clear_hint}"
+    if {_fc} > 0:
+        set {_name} to tr({_p}, "homes", "gui.clear_favorites.name", "&c")
+        set {_k} to tc_pkey({_p}, "gui.clear_favorites.count", {_fc})
+        add trv({_p}, "homes", {_k}, "&7", "count", "&e%{_fc}%") to {_c::*}
+        add "" to {_c::*}
+        add tc_hint({_p}, "homes", "gui.clear_favorites.hint") to {_c::*}
+        set {_item} to lava bucket named "%{_name}%" with lore {_c::*}
     else:
         set {_item} to {_black}
     setGuiSlot({_gui}, 51, {_item})
-    # PAGINA PRECEDENTE
+    # PAGINE
     if {_page} > 1:
-        set {_item} to spectral arrow named "&aPagina precedente" with lore "&7A pagina &f%{_page} - 1%"
+        set {_name} to tc({_p}, "gui.previous_page", "&a")
+        set {_to} to {_page} - 1
+        set {_item} to spectral arrow named "%{_name}%" with lore tcv({_p}, "gui.to_page", "&7", "page", "&f%{_to}%")
     else:
         set {_item} to {_black}
     setGuiSlot({_gui}, 52, {_item})
-    # PAGINA SUCCESSIVA
     if {_page} < {_pages}:
-        set {_item} to spectral arrow named "&aPagina successiva" with lore "&7A pagina &f%{_page} + 1%"
+        set {_name} to tc({_p}, "gui.next_page", "&a")
+        set {_to} to {_page} + 1
+        set {_item} to spectral arrow named "%{_name}%" with lore tcv({_p}, "gui.to_page", "&7", "page", "&f%{_to}%")
     else:
         set {_item} to {_black}
     setGuiSlot({_gui}, 53, {_item})
     # FILTRO
-    set {_mode} to {settings.customization.homesort.%{_p}%}
+    set {_mode} to {@homesort}
     set {_rev} to false
-    if {settings.customization.homesortrev.%{_p}%} is true:
+    if {@homesort_rev} is true:
         set {_rev} to true
-    set {_hl::1} to "&7Ordina le case per:"
+    set {_hl::1} to tr({_p}, "homes", "gui.sort_title", "&7")
     loop integers from 1 to 4:
         if loop-value is {_mode}:
-            set {_hl::%loop-value + 1%} to " &a▶ %hGuiSortName(loop-value)% &7(%hGuiSortDir(loop-value, {_rev})%)"
+            set {_hl::%loop-value + 1%} to " &a▶ %hGuiSortName({_p}, loop-value)% &7(%hGuiSortDir({_p}, loop-value, {_rev})%)"
         else:
-            set {_hl::%loop-value + 1%} to " &8%hGuiSortName(loop-value)%"
+            set {_hl::%loop-value + 1%} to " &8%hGuiSortName({_p}, loop-value)%"
     set {_hl::6} to ""
-    set {_hl::7} to "{@sort_hint_left}"
-    set {_hl::8} to "{@sort_hint_right}"
-    set {_item} to hopper named "&6Filtro" with lore {_hl::*}
+    set {_hl::7} to tc_hint({_p}, "global", "hint.sort_method", "left")
+    set {_hl::8} to tc_hint({_p}, "global", "hint.sort_reverse", "right")
+    set {_name} to tc({_p}, "gui.filter", "&6")
+    set {_item} to hopper named "%{_name}%" with lore {_hl::*}
     setGuiSlot({_gui}, 50, {_item})
 
 # FUNZIONI DI SUPPORTO
@@ -220,18 +240,23 @@ function hGuiXYZ(c: object) :: text:
     set {_z} to floor({_p::3} parsed as number)
     return "%{_x}% / %{_y}% / %{_z}%"
 
+function hGuiLabel(p: player, n: text) :: text:
+    if {_n} is "letto":
+        return tr({_p}, "homes", "bed.name")
+    return {_n}
+
 # Nome del metodo (1 = Nome, 2 = Creazione, 3 = Dimensione, 4 = Utilizzo)
-function hGuiSortName(m: number) :: text:
+function hGuiSortName(p: player, m: number) :: text:
     if {_m} is 1:
-        return "Nome"
+        return tc({_p}, "field.name")
     if {_m} is 2:
-        return "Creazione"
+        return tc({_p}, "sort.created")
     if {_m} is 3:
-        return "Dimensione"
-    return "Utilizzo"
+        return tc({_p}, "field.dimension")
+    return tc({_p}, "sort.last_used")
 
 # Direzione: r = false è l'ordine predefinito del metodo, r = true quello invertito
-function hGuiSortDir(m: number, r: boolean) :: text:
+function hGuiSortDir(p: player, m: number, r: boolean) :: text:
     if {_m} is 1:
         if {_r} is true:
             return "Z-A"
@@ -241,8 +266,8 @@ function hGuiSortDir(m: number, r: boolean) :: text:
             return "End → Overworld"
         return "Overworld → End"
     if {_r} is true:
-        return "dal meno recente"
-    return "dal più recente"
+        return tc({_p}, "sort.oldest_first")
+    return tc({_p}, "sort.newest_first")
 
 # Toglie il giocatore dai preferiti di tutte le sue case. Restituisce quante ne ha rimosse
 function hGuiClearFavs(p: player) :: number:
@@ -259,7 +284,8 @@ function hGuiClearFavs(p: player) :: number:
     return {_n}
 
 # OGGETTO DI UNA CASA (n = nome della casa)
-function hGuiHomeItem(p: player, n: text) :: itemtype:
+# main_slot = true per lo slot della casa principale (niente "Principale" e preferiti)
+function hGuiHomeItem(p: player, n: text, main_slot: boolean = false) :: itemtype:
     set {_u} to "%uuid of {_p}%"
     set {_c} to hRead({_u}, {_n})
     set {_name} to {_c}.getString("name")
@@ -286,50 +312,57 @@ function hGuiHomeItem(p: player, n: text) :: itemtype:
         set {_fav} to false
     if {_fav} is true:
         set {_i} to {_i} with nbt from {@glinted}
-    set {_wn} to "Sconosciuta"
+    set {_wn} to tr({_p}, "homes", "gui.item.unknown_dimension")
     if {_w} is set:
         set {_wn} to wGuiWorldName("%{_w}%")
     set {_cr} to {_c}.getString("created")
     if {_cr} is not set:
         set {_cr} to "-"
+    set {_label} to hGuiLabel({_p}, {_name})
     if {_main} is true:
-        set name of {_i} to "&e★ &6%{_name}%"
+        set name of {_i} to "&e★ &6%{_label}%"
     else:
-        set name of {_i} to "&6%{_name}%"
+        set name of {_i} to "&6%{_label}%"
     set {_lu} to {_c}.getString("lastused")
-    set {_ago} to "Mai"
+    set {_ago} to tc({_p}, "common.never")
     if {_lu} is set:
-        set {_lus} to "%{_lu}%"
-        set {_ago} to wGuiAgo({_lus})
-    add " &7Dimensione: &f%{_wn}%" to {_lore::*}
-    #add "&7Coordinate: &f%hGuiXYZ({_c})%" to {_lore::*} # da attivare se si vogliono nuovamente le coordinate nella lore
-    add " &7Creata: &f%{_cr}%" to {_lore::*}
-    add " &7Ultimo utilizzo: &f%{_ago}%" to {_lore::*}
-    if {_main} is true:
-        add " &7Principale: &aSì" to {_lore::*}
-    else:
-        add " &7Principale: &cNo" to {_lore::*}
-    if {_name} is "letto" or "Letto":
-        add "" to {_lore::*}
-        add "&4&lNOTA" to {_lore::*}
-        add " &cQuesta casa è collegata al tuo" to {_lore::*}
-        add " &cletto ed è sempre in cima." to {_lore::*}
-    add "" to {_lore::*}
-    add "{@tp_hint}" to {_lore::*}
-    if {_name} is not "letto" or "Letto":
-        if {_fav} is true:
-            add "{@fav_hint_remove}" to {_lore::*}
+        set {_ago} to wGuiAgo({_p}, "%{_lu}%")
+    set {_x} to "&f%{_wn}%"
+    add " %tc_field({_p}, "field.dimension", {_x}, "&7")%" to {_lore::*}
+    set {_l} to tr({_p}, "homes", "gui.item.created")
+    set {_x} to "&f%{_cr}%"
+    add " %tcv({_p}, "format.label_value", "&7", ("label", "value"), ({_l}, {_x}))%" to {_lore::*}
+    set {_x} to "&f%{_ago}%"
+    add " %tc_field({_p}, "field.last_used", {_x}, "&7")%" to {_lore::*}
+    if {_main_slot} is false:
+        if {_main} is true:
+            set {_v} to tc({_p}, "common.answer_yes", "&a")
         else:
-            add "{@fav_hint_add}" to {_lore::*}
+            set {_v} to tc({_p}, "common.answer_no", "&c")
+        set {_l} to tr({_p}, "homes", "info.main")
+        add " %tcv({_p}, "format.label_value", "&7", ("label", "value"), ({_l}, {_v}))%" to {_lore::*}
+    if {_name} is "letto":
+        add "" to {_lore::*}
+        add tc({_p}, "label.note", "&4&l") to {_lore::*}
+        add " %tr({_p}, "homes", "gui.item.bed_note_line_1", "&c")%" to {_lore::*}
+        add " %tr({_p}, "homes", "gui.item.bed_note_line_2", "&c")%" to {_lore::*}
+    add "" to {_lore::*}
+    add tc_hint({_p}, "global", "hint.teleport", "left") to {_lore::*}
+    if {_main_slot} is false:
+        if {_name} is not "letto":
+            if {_fav} is true:
+                add tc_hint({_p}, "homes", "gui.item.favorite_remove", "right") to {_lore::*}
+            else:
+                add tc_hint({_p}, "homes", "gui.item.favorite_add", "right") to {_lore::*}
     if {_main} is false:
-        add "{@main_hint}" to {_lore::*}        
+        add tc_hint({_p}, "homes", "gui.item.set_main", "left") to {_lore::*}
     set lore of {_i} to {_lore::*}
     return {_i}
 
 # LISTA ORDINATA
 function hGuiBuild(p: player):
     set {_u} to "%uuid of {_p}%"
-    set {_mode} to {settings.customization.homesort.%{_p}%}
+    set {_mode} to {@homesort}
     delete {_items::*}
     delete {_fav::*}
     loop {-homes::%{_u}%::*}:
@@ -375,7 +408,7 @@ function hGuiBuild(p: player):
     set {_flip} to false
     if {_mode} is 2 or 4:
         set {_flip} to true
-    if {settings.customization.homesortrev.%{_p}%} is true:
+    if {@homesort_rev} is true:
         if {_flip} is true:
             set {_flip} to false
         else:
@@ -413,7 +446,7 @@ on inventory click:
     if metadata tag "SMPHomesGUI" of player is set:
         cancel event
 
-    if name of event-inventory is "{@gui_name}":
+    if event-inventory is (metadata tag "SMPHomesGUI" of player):
         if type of event-inventory is chest inventory:
             cancel event
             set {_u} to "%uuid of player%"
@@ -422,10 +455,10 @@ on inventory click:
             # FILTRO: click destro = inverti ordine
             if {_s} is 50:
                 if click type is right mouse button:
-                    if {settings.customization.homesortrev.%player%} is true:
-                        delete {settings.customization.homesortrev.%player%}
+                    if {@homesort_rev_player} is true:
+                        {@homesort_rev_off}
                     else:
-                        set {settings.customization.homesortrev.%player%} to true
+                        {@homesort_rev_on}
                     set {-homegui::%player%::page} to 1
                     hGuiBuild(player)
                     play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
@@ -438,7 +471,7 @@ on inventory click:
                         openWarpsGUI(player)
                     else:
                         play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                        send "{@prefix} &cNon puoi usare i warp se sei un fantasma!"
+                        hMsg(player, "gui.message.ghost")
                 else if {_s} is 6:
                     cancel event
                     play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
@@ -447,23 +480,23 @@ on inventory click:
                 else if {_s} is 49:
                     close player's inventory
                 else if {_s} is 50:
-                    set {_m} to {settings.customization.homesort.%player%}
+                    set {_m} to {@homesort_player}
                     add 1 to {_m}
                     if {_m} > 4:
                         set {_m} to 1
-                    set {settings.customization.homesort.%player%} to {_m}
-                    delete {settings.customization.homesortrev.%player%}
+                    {@homesort_player_set}
+                    {@homesort_rev_off}
                     set {-homegui::%player%::page} to 1
                     hGuiBuild(player)
                     play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
                     updateHomesGuiSlots(player)
                 else if {_s} is 51:
-                    if hGuiFavCount(player) > 0:
-                        set {_n} to hGuiClearFavs(player)
-                        if {_n} = {@fav_max}:
-                            send "{@prefix} {@fav_cleared_max}"
-                        else:
-                            send "{@prefix} &6Hai rimosso &c%wGuiPlural({_n}, "casa", "case")% &6dai preferiti."
+                    if {_n} = {@fav_max}:
+                        set {_all} to "&c%tr(player, "homes", "gui.message.all_word")%"
+                        hMsgV(player, "gui.message.all_favorites_removed", "&6", "all", {_all})
+                    else:
+                        set {_k} to tc_pkey(player, "gui.message.favorites_removed", {_n})
+                        hMsgV(player, {_k}, "&6", "count", "&c%{_n}%")
                         play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
                         set {-homegui::%player%::ver} to hGuiVersion()
                         hGuiBuild(player)
@@ -483,7 +516,7 @@ on inventory click:
                         stop
                     if {-homes::%{_u}%::%hKey({_name})%} is not set:
                         play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                        send "{@prefix} &cQuesta casa non esiste più!"
+                        hMsg(player, "gui.message.not_existing")
                         hGuiBuild(player)
                         updateHomesGuiSlots(player)
                         stop
@@ -491,14 +524,14 @@ on inventory click:
                     set {_loc} to hGetLoc({_c})
                     if {_loc} is not set:
                         play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                        send "{@prefix} &cIl mondo di questa casa non è caricato!"
+                        hMsg(player, "error.world_not_loaded")
                         stop
                     close player's inventory
                     if hGo(player, {_name}) is true:
                         if {_name} is "letto":
-                            send "{@prefix} &6Ti ho %hPortato(player)% al tuo letto."
+                            hTeleported(player, "bed")
                         else:
-                            send "{@prefix} &6Ti ho %hPortato(player)% alla casa &c%{_name}%&6."
+                            hTeleported(player, "home", {_name})
 
             set {_shl} to false
             if event.isShiftClick() is true:
@@ -511,16 +544,23 @@ on inventory click:
                     stop
                 if {-homes::%{_u}%::%hKey({_name})%} is not set:
                     play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                    send "{@prefix} &cQuesta casa non esiste più!"
+                    hMsg(player, "gui.message.not_existing")
                     hGuiBuild(player)
                     updateHomesGuiSlots(player)
                     stop
                 if {-homemain::%{_u}%} is hKey({_name}):
                     play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                    send "{@prefix} &cLa casa &6%{_name}% &cè già la tua casa principale!"
+                    if {_name} is "letto":
+                        hMsg(player, "main_home.bed_already")
+                    else:
+                        hMsgV(player, "main_home.already", "&c", "home", "&6%{_name}%")
                     stop
                 hSetMain({_u}, {_name})
-                send "{@prefix} &6Hai impostato come principale la casa &c%{_name}%&6."
+                if {_name} is "letto":
+                    set {_bed} to "&c%tr(player, "homes", "bed.word")%"
+                    hMsgV(player, "main_home.bed_set", "&6", "bed", {_bed})
+                else:
+                    hMsgV(player, "main_home.set", "&6", "home", "&c%{_name}%")
                 play sound "{@confirm_sound}" with volume 1 and pitch 2 at player for player
                 set {-homegui::%player%::ver} to hGuiVersion()
                 hGuiBuild(player)
@@ -533,24 +573,24 @@ on inventory click:
                     if {_name} is set:
                         if {-homes::%{_u}%::%hKey({_name})%} is not set:
                             play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                            send "{@prefix} &cQuesta casa non esiste più!"
+                            hMsg(player, "gui.message.not_existing")
                             hGuiBuild(player)
                             updateHomesGuiSlots(player)
                             stop
                         if {_name} is "letto":
                             play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                            send "{@prefix} &cIl tuo letto è sempre fissato in cima!"
+                            hMsg(player, "gui.message.bed_pinned")
                             stop
                         set {_c} to hRead({_u}, {_name})
                         if {_c}.getBoolean("favorite") is false:
                             if hGuiFavCount(player) >= {@fav_max}:
                                 play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                                send "{@prefix} {@fav_limit}"
+                                hMsg(player, "gui.message.favorite_limit")
                                 stop
                         if hToggleFav({_u}, {_name}) is true:
-                            send "{@prefix} {@fav_on}"
+                            hMsgV(player, "gui.message.favorite_added", "&6", "home", "&c%{_name}%")
                         else:
-                            send "{@prefix} {@fav_off}"
+                            hMsgV(player, "gui.message.favorite_removed", "&6", "home", "&c%{_name}%")
                         play sound "{@fav_sound}" with volume 1 and pitch 2 at player for player
                         set {-homegui::%player%::ver} to hGuiVersion()
                         hGuiBuild(player)

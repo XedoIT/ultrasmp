@@ -1,246 +1,100 @@
 options:
-# GENERALI
-    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
-    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+  # GENERALI
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
 
   # GLINT
-    glinted: "{enchantment_glint_override:true}"
-    glinted_off: "{enchantment_glint_override:false}"
-    
     no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
 
-    no: &c✘
-    yes: &a✔
+  # VALORI
+    gui_background: sGet({_p}, "customization.gui_background")
 
-# MESSAGGI IMPOSTAZIONI DI PRIVACY
-  # ATTIVA/DISATTIVA
-    turn_on: &eClicca per attivare.
-    turn_off: &eClicca per disattivare.
+  # DYE
+    can_others_view_self_profile_dye: sDye({_p}, "privacy.can_others_view_self_profile", st({_p}, "setting.can_others_view_self_profile.name"))
+    can_receive_others_tp_requests_dye: sDye({_p}, "privacy.can_receive_others_tp_requests", st({_p}, "setting.tp_requests.name"))
+    can_receive_others_duels_requests_dye: sDye({_p}, "privacy.can_receive_others_duels_requests", st({_p}, "setting.duel_requests.name"))
+    can_receive_trade_requests_dye: sDye({_p}, "privacy.can_receive_trade_requests", st({_p}, "setting.trade_requests.name"))
 
-  # PROFILO GIOCATORE
-    playersinfo_on: &7Informazioni profilo &aconsentite&7.
-    playersinfo_off: &7Informazioni profilo &cbloccate&7.
+  # TOGGLE
+    can_others_view_self_profile_toggle: sToggle({_p}, "privacy.can_others_view_self_profile")
+    can_receive_others_tp_requests_toggle: sToggle({_p}, "privacy.can_receive_others_tp_requests")
+    can_receive_others_duels_requests_toggle: sToggle({_p}, "privacy.can_receive_others_duels_requests")
+    can_receive_trade_requests_toggle: sToggle({_p}, "privacy.can_receive_trade_requests")
 
-  # RICHIESTE DI TELETRASPORTO
-    tp_requests_on: &7Ricezione richieste di teletrasporto &aattivata&7.
-    tp_requests_off: &7Ricezione richieste di teletrasporto &cdisattivata&7.
 
-  # RICHIESTE DI DUELLI
-    duels_requests_on: &7Ricezione richieste di duelli &aattivata&7.
-    duels_requests_off: &7Ricezione richieste di duelli &cdisattivata&7.
-    
-  # RICHIESTE DI SCAMBIO
-    trade_requests_on: &7Ricezione richieste di scambio &aattivata&7.
-    trade_requests_off: &7Ricezione richieste di scambio &cdisattivata&7.
+function st_item_can_others_view_self_profile(p: player) :: itemtype:
+    set {_item} to {_p}'s skull
+    set name of {_item} to st({_p}, "setting.can_others_view_self_profile.name", "&6")
+    add st({_p}, "setting.can_others_view_self_profile.lore.line_1", "&7") to {_l::*}
+    add st({_p}, "setting.can_others_view_self_profile.lore.line_2", "&7") to {_l::*}
+    add "" to {_l::*}
+    add tc({_p}, "label.note", "&4&l") to {_l::*}
+    add st({_p}, "setting.can_others_view_self_profile.lore.note_line_1", "&c", true) to {_l::*}
+    add st({_p}, "setting.can_others_view_self_profile.lore.note_line_2", "&c", true) to {_l::*}
+    add st({_p}, "setting.can_others_view_self_profile.lore.note_line_3", "&c", true) to {_l::*}
+    add st({_p}, "setting.can_others_view_self_profile.lore.note_line_4", "&c", true) to {_l::*}
+    set lore of {_item} to {_l::*}
+    return {_item}
 
-# VARIABILI
-    gui_background: {settings.customization.gui_background::%{_p}%}
+function st_item_duel_requests(p: player) :: itemtype:
+    set {_item} to iron sword with nbt from {@no_flags}
+    set name of {_item} to st({_p}, "setting.duel_requests.name", "&6")
+    add st({_p}, "setting.duel_requests.lore.line_1", "&7") to {_l::*}
+    add st({_p}, "setting.duel_requests.lore.line_2", "&7") to {_l::*}
+    set lore of {_item} to {_l::*}
+    return {_item}
 
-  # INIZIALIZZAZIONE
-    initialized: {settings.privacy.initialized::%player%}
-  
-  # PRINCIPALI
-    can_others_view_self_profile: {settings.privacy.can_others_view_self_profile::%player%}
-    can_receive_others_tp_requests: {settings.privacy.can_receive_others_tp_requests::%player%}
-    can_receive_others_duels_requests: {settings.privacy.can_receive_others_duels_requests::%player%}
-    can_receive_trade_requests: {settings.privacy.can_receive_trade_requests::%player%}
-    can_others_view_self_profile_p: {settings.privacy.can_others_view_self_profile::%{_p}%}
-    can_receive_others_tp_requests_p: {settings.privacy.can_receive_others_tp_requests::%{_p}%}
-    can_receive_others_duels_requests_p: {settings.privacy.can_receive_others_duels_requests::%{_p}%}
-    can_receive_trade_requests_p: {settings.privacy.can_receive_trade_requests::%{_p}%}
+function st_item_trade_requests(p: player) :: itemtype:
+    set {_item} to emerald
+    set name of {_item} to st({_p}, "setting.trade_requests.name", "&6")
+    add st({_p}, "setting.trade_requests.lore.line_1", "&7") to {_l::*}
+    add st({_p}, "setting.trade_requests.lore.line_2", "&7") to {_l::*}
+    set lore of {_item} to {_l::*}
+    return {_item}
 
-  # MARKER PRINCIPALI
-    can_others_view_self_profile_marker: {-settings.privacy.can_others_view_self_profile_marker::%player%}
-    can_receive_others_tp_requests_marker: {-settings.privacy.can_receive_others_tp_requests_marker::%player%}
-    can_receive_others_duels_requests_marker: {-settings.privacy.can_receive_others_duels_requests_marker::%player%}
-    can_receive_trade_requests_marker: {-settings.privacy.can_receive_trade_requests_marker::%player%}
-    can_others_view_self_profile_p_marker: {-settings.privacy.can_others_view_self_profile_marker::%{_p}%}
-    can_receive_others_tp_requests_p_marker: {-settings.privacy.can_receive_others_tp_requests_marker::%{_p}%}
-    can_receive_others_duels_requests_p_marker: {-settings.privacy.can_receive_others_duels_requests_marker::%{_p}%}
-    can_receive_trade_requests_p_marker: {-settings.privacy.can_receive_trade_requests_marker::%{_p}%}
-
-  # MARKER (GUI: PERSONALIZZAZIONE)
-    gui_background_marker: {-settings.customization.gui_background_marker::%{_p}%}
-    wb_message_marker: {-settings.customization.wb_message_marker::%{_p}%}
-    scoreboard_marker: {-settings.customization.scoreboard_marker::%{_p}%}
-    can_view_other_profiles_marker: {-settings.customization.view_other_profiles_marker::%{_p}%}
-    damage_indicator_players_marker: {-settings.customization.damage_indicator_players_marker::%{_p}%}
-    damage_indicator_mobs_marker: {-settings.customization.damage_indicator_mobs_marker::%{_p}%}
-
-  # MARKER (GUI: NOTIFICHE)
-    inventory_full_marker: {-settings.alerts.inventory_full_marker::%{_p}%}
-    scoreboard_reminder_marker: {-settings.alerts.scoreboard_reminder_marker::%{_p}%}
-
-# CONFIGURAZIONE VARIABILI
-on join:
-    # Default solo per i giocatori nuovi
-    if {@initialized} is not set:
-        set {@initialized} to true
-        set {@can_others_view_self_profile} to true
-        set {@can_receive_others_tp_requests} to true
-        set {@can_receive_others_duels_requests} to true
-        set {@can_receive_trade_requests} to true
-
-    # Marker in base allo stato reale di ogni opzione
-    set {@can_others_view_self_profile_marker} to "{@no}"
-    if {@can_others_view_self_profile} is true:
-        set {@can_others_view_self_profile_marker} to "{@yes}"
-
-    set {@can_receive_others_tp_requests_marker} to "{@no}"
-    if {@can_receive_others_tp_requests} is true:
-        set {@can_receive_others_tp_requests_marker} to "{@yes}"
-
-    set {@can_receive_others_duels_requests_marker} to "{@no}"
-    if {@can_receive_others_duels_requests} is true:
-        set {@can_receive_others_duels_requests_marker} to "{@yes}"
-        
-    set {@can_receive_trade_requests_marker} to "{@no}"
-    if {@can_receive_trade_requests} is true:
-        set {@can_receive_trade_requests_marker} to "{@yes}"
-
-# ELIMINAZIONE MARKER
-on quit:
-    delete {@can_others_view_self_profile_marker}, {@can_receive_others_tp_requests_marker}, {@can_receive_others_duels_requests_marker} and {@can_receive_trade_requests_marker}
-
-# PROFILO GIOCATORI    
-function TogglePlayersInformationToSelf(p: player):
-    if {@can_others_view_self_profile_p} is not true:
-        set {@can_others_view_self_profile_p} to true
-        set {@can_others_view_self_profile_p_marker} to "{@yes}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@playersinfo_on}" to {_p}
-    else:
-        delete {@can_others_view_self_profile_p}
-        set {@can_others_view_self_profile_p_marker} to "{@no}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@playersinfo_off}" to {_p}
-
-# RICHIESTE DI TELETRASPORTO
-function ToggleTPRequestsToSelf(p: player):
-    if {@can_receive_others_tp_requests_p} is not true:
-        set {@can_receive_others_tp_requests_p} to true
-        set {@can_receive_others_tp_requests_p_marker} to "{@yes}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@tp_requests_on}" to {_p}
-    else:
-        delete {@can_receive_others_tp_requests_p}
-        set {@can_receive_others_tp_requests_p_marker} to "{@no}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@tp_requests_off}" to {_p}
-
-# RICHIESTE DI DUELLI
-function ToggleDuelsRequests(p: player):
-    if {@can_receive_others_duels_requests_p} is not true:
-        set {@can_receive_others_duels_requests_p} to true
-        set {@can_receive_others_duels_requests_p_marker} to "{@yes}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@duels_requests_on}" to {_p}
-    else:
-        delete {@can_receive_others_duels_requests_p}
-        set {@can_receive_others_duels_requests_p_marker} to "{@no}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@duels_requests_off}" to {_p}
-
-# RICHIESTE DI SCAMBIO
-function ToggleTradeRequests(p: player):
-    if {@can_receive_trade_requests_p} is not true:
-        set {@can_receive_trade_requests_p} to true
-        set {@can_receive_trade_requests_p_marker} to "{@yes}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@trade_requests_on}" to {_p}
-    else:
-        delete {@can_receive_trade_requests_p}
-        set {@can_receive_trade_requests_p_marker} to "{@no}"
-        {@confirm_sound} at {_p} for {_p}
-        send "%{-server.prefix::main}% {@trade_requests_off}" to {_p}
 
 function openPrivacyPlayerSettingsGUI(p: player):
-    set {_gui} to a new chest inventory with 6 rows named "Impostazioni: &9Privacy"
+    set {_title} to st_title({_p}, "privacy")
+    set {_gui} to a new chest inventory with 6 rows named {_title}
     if {@gui_background} is true:
-        set slot 0, 1, 3, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to black stained glass pane named ""
-        set slot 10, 11, 12, 13, 14, 15, 16, 19, 21, 22, 25, 28, 30, 31, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to gray stained glass pane named ""
-    set slot 2 of {_gui} to nether star with nbt from {@glinted_off} named "&bRapide" with lore "&7Gestisci da qui le impostazioni", "&7più comuni per evitare perdite" and "&7di tempo."
-    set slot 4 of {_gui} to comparator named "&aPersonalizzazione" with lore "&7Impostale a tuo piacimento!", "", "&7&lInclude:", "%{@gui_background_marker}% &7Sfondo GUI", "%{@wb_message_marker}% &7Messaggio di bentornato", "%{@scoreboard_marker}% &7Scoreboard", "%{@can_view_other_profiles_marker}% &7Profilo giocatori &e[&7Tu &6&l→&e]", "%{@damage_indicator_players_marker}% &7Indicatore danni giocatori" and "%{@damage_indicator_mobs_marker}% &7Indicatore danni mob"
-    set slot 5 of {_gui} to bell named "&eNotifiche" with lore "&7Evita distrazioni e seccature!", "", "&7&lInclude:", "%{@inventory_full_marker}% &7Inventario pieno" and "%{@scoreboard_reminder_marker}% &7Promemoria scoreboard"
-    set slot 6 of {_gui} to iron bars with nbt from {@glinted} named "&6Privacy" with lore "&7La sicurezza prima di tutto!", "", "&7&lInclude:", "%{@can_others_view_self_profile_p_marker}% &7Profilo giocatori &e[&7Tu &6&l←&e]", "%{@can_receive_others_tp_requests_p_marker}% &7Richieste teletrasporto", "%{@can_receive_others_duels_requests_p_marker}% &7Richieste duelli" and "%{@can_receive_trade_requests_p_marker}% &7Richieste scambio"
-    set slot 20 of {_gui} to {_p}'s skull named "&6Profilo giocatori" with lore "&7Consenti agli altri giocatori di", "&7consultare il tuo profilo.", "", "&4&lNOTA", " &cSe disattivata, chiuderà", " &cimmediatamente il tuo profilo", " &cai giocatori che lo stanno" and " &cattualmente consultando."
-    set slot 22 of {_gui} to compass named "&6Richieste di teletrasporto" with lore "&7Consenti agli altri giocatori", "&7di inviarti richieste" and "&7di teletrasporto."
-    set slot 23 of {_gui} to iron sword with nbt from {@no_flags} named "&6Richieste di duelli" with lore "&7Consenti agli altri giocatori" and "&7di inviarti sfide a duello."
-    set slot 24 of {_gui} to emerald named "&6Richieste di scambio" with lore "&7Consenti agli altri giocatori di" and "&7avviare degli scambi con te."
-    if {@can_others_view_self_profile_p} is true:
-        set slot 29 of {_gui} to lime dye named "&aProfilo giocatori" with lore "{@turn_off}"
-    else:
-        set slot 29 of {_gui} to gray dye named "&cProfilo giocatori" with lore "{@turn_on}"
-    if {@can_receive_others_tp_requests_p} is true:
-        set slot 31 of {_gui} to lime dye named "&aRichieste di teletrasporto" with lore "{@turn_off}"
-    else:
-        set slot 31 of {_gui} to gray dye named "&cRichieste di teletrasporto" with lore "{@turn_on}"
-    if {@can_receive_others_duels_requests_p} is true:
-        set slot 32 of {_gui} to lime dye named "&aRichieste di duelli" with lore "{@turn_off}"
-    else:
-        set slot 32 of {_gui} to gray dye named "&cRichieste di duelli" with lore "{@turn_on}"
-    if {@can_receive_trade_requests_p} is true:
-        set slot 33 of {_gui} to lime dye named "&aRichieste di scambio" with lore "{@turn_off}"
-    else:
-        set slot 33 of {_gui} to gray dye named "&cRichieste di scambio" with lore "{@turn_on}"
-    set slot 48 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
-    set slot 49 of {_gui} to barrier named "&cChiudi" with lore "&7Torna alla %{-server.name}%"
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        set slot 0, 1, 3, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to {_black}
+        set slot 10, 11, 12, 13, 14, 15, 16, 19, 21, 22, 25, 28, 30, 31, 34, 37, 38, 39, 40, 41, 42 and 43 of {_gui} to {_gray}
+    st_tabs({_gui}, {_p}, "privacy")
+    set slot 20 of {_gui} to st_item_can_others_view_self_profile({_p})
+    set slot 22 of {_gui} to st_item_tp_requests({_p})
+    set slot 23 of {_gui} to st_item_duel_requests({_p})
+    set slot 24 of {_gui} to st_item_trade_requests({_p})
+    set slot 29 of {_gui} to {@can_others_view_self_profile_dye}
+    set slot 31 of {_gui} to {@can_receive_others_tp_requests_dye}
+    set slot 32 of {_gui} to {@can_receive_others_duels_requests_dye}
+    set slot 33 of {_gui} to {@can_receive_trade_requests_dye}
+    st_footer({_gui}, {_p})
     open {_gui} to {_p}
+    set metadata tag "SettingsGUI" of {_p} to "privacy"
 
-on inventory click:
-    if name of event-inventory is "Impostazioni: &9Privacy":
-        if type of event-inventory is chest inventory:
-            cancel event
-            if click type is left mouse button:
-                if index of event-slot is 2:
-                    cancel event
-                    openQuickSettingsGui(player)
-                else if index of event-slot is 4:
-                    cancel event
-                    openCustomPlayerSettingsGUI(player)
-                else if index of event-slot is 5:
-                    cancel event
-                    openAlertsGui(player)
-                else if index of event-slot is 6:
-                    cancel event
-                    {@error_sound} at player for player
-                else if index of event-slot is 20 or 29:
-                    cancel event
-                    TogglePlayersInformationToSelf(player)
-                    openPrivacyPlayerSettingsGUI(player)
-                else if index of event-slot is 22 or 31:
-                    cancel event
-                    ToggleTPRequestsToSelf(player)
-                    openPrivacyPlayerSettingsGUI(player)
-                else if index of event-slot is 23 or 32:
-                    cancel event
-                    ToggleDuelsRequests(player)
-                    openPrivacyPlayerSettingsGUI(player)
-                else if index of event-slot is 24 or 33:
-                    cancel event
-                    ToggleTradeRequests(player)
-                    openPrivacyPlayerSettingsGUI(player)
-                else if index of event-slot is 48:
-                    cancel event
-                    openProfileGui(player)
-                else if index of event-slot is 49:
-                    cancel event
-                    close player's inventory
-
-
-# ZONA DEBUG
-command /resetprivacyssettings [<target: offline player>]:
-    permission: debug.commands
-    executable by: player and console
-    suggestions:
-        set the suggestions for the offline player argument to {players::*}
-    trigger:
-        if {_target} is not set:
-            if sender is not player:
-                send "&cSpecifica il nome di un giocatore."
-            else:
-                delete {settings.privacy.initialized.%player%}, {settings.privacy.can_others_view_self_profile::%player%}, {settings.privacy.can_receive_others_tp_requests::%player%}, {settings.privacy.can_receive_others_duels_requests::%player%} and {settings.privacy.can_receive_trade_requests::%player%}
-                send "&cImpostazioni di privacy di %player% eliminate."
-        else:
-            delete {settings.privacy.initialized.%{_target}%}, {settings.privacy.can_others_view_self_profile::%{_target}%}, {settings.privacy.can_receive_others_tp_requests::%{_target}%}, {settings.privacy.can_receive_others_duels_requests::%{_target}%} and {settings.privacy.can_receive_trade_requests::%{_target}%}
-            send "&cImpostazioni di privacy di %{_target}% eliminate."
+function st_click_privacy(p: player, slot: number):
+    if {_slot} is 2:
+        openQuickSettingsGui({_p})
+    else if {_slot} is 4:
+        openCustomPlayerSettingsGUI({_p})
+    else if {_slot} is 5:
+        openAlertsGui({_p})
+    else if {_slot} is 6:
+        st_error_sound({_p})
+    else if {_slot} is 20 or 29:
+        {@can_others_view_self_profile_toggle}
+        openPrivacyPlayerSettingsGUI({_p})
+    else if {_slot} is 22 or 31:
+        {@can_receive_others_tp_requests_toggle}
+        openPrivacyPlayerSettingsGUI({_p})
+    else if {_slot} is 23 or 32:
+        {@can_receive_others_duels_requests_toggle}
+        openPrivacyPlayerSettingsGUI({_p})
+    else if {_slot} is 24 or 33:
+        {@can_receive_trade_requests_toggle}
+        openPrivacyPlayerSettingsGUI({_p})
+    else if {_slot} is 48:
+        openProfileGui({_p})
+    else if {_slot} is 49:
+        close {_p}'s inventory

@@ -1,0 +1,153 @@
+argument:
+  warp: "warp"
+  password: "password"
+
+name:
+  no_spaces: "Il nome del warp non può contenere spazi! Riprova."
+  invalid_characters: "Il nome del warp che hai inserito contiene caratteri non supportati. Riprova."
+  # {not} = the "not_word" below, underlined
+  allowed_characters: "Puoi usare soltanto lettere {not} accentate, numeri, trattini e trattini bassi."
+  not_word: "NON"
+  too_long: "Il nome del warp non può contenere più di {max} caratteri! Riprova."
+  already_used: "Esiste già un warp con quel nome!"
+
+error:
+  password_spaces: "La password non può contenere spazi! Inseriscine un'altra e riprova."
+  wrong_password: "Password non corretta! Riprova."
+  wrong_warp_password: "Password del warp non corretta! Riprova."
+  not_found: "Non esiste nessun warp con quel nome!"
+  world_not_loaded: "Il mondo di questo warp non è caricato!"
+  warp_name_required: "Specifica il nome di un warp!"
+  no_warps: "Al momento non sono stati creati warp."
+  same_position: "La tua posizione coincide con quella del warp che stai cercando di spostare!"
+  same_name: "Inserisci un nome diverso da quello del warp che vuoi rinominare!"
+  already_locked: "Il warp {warp} è già protetto!"
+  not_locked: "Il warp {warp} non è protetto!"
+  already_yours: "Questo warp appartiene già a te!"
+  already_owned: "Questo warp appartiene già a {player}!"
+
+owner_only:
+  info: "Soltanto il giocatore a cui appartiene questo warp può visualizzarne le informazioni!"
+  delete: "Soltanto chi ha creato questo warp può eliminarlo!"
+  move: "Soltanto chi ha creato questo warp può spostarlo!"
+  lock: "Soltanto il giocatore a cui appartiene questo warp può bloccarlo!"
+  unlock: "Soltanto il giocatore a cui appartiene questo warp può sbloccarlo!"
+  rename: "Soltanto chi ha creato questo warp può modificarne il nome!"
+  transfer: "Soltanto il giocatore a cui appartiene questo warp può trasferirlo!"
+
+password_required:
+  delete: "Per eliminare il warp protetto {warp} è richiesta la password!"
+  move: "Per spostare il warp protetto {warp} è richiesta la password!"
+  rename: "Per rinominare il warp protetto {warp} è richiesta la password!"
+  transfer: "Per trasferire il warp protetto {warp} è richiesta la password!"
+  use: "Per usare il warp {warp} è richiesta una password!"
+
+message:
+  created: "Hai creato il warp {warp}."
+  created_locked: "Hai creato il warp {warp} con password {password}."
+  deleted: "Hai eliminato il warp {warp}."
+  deleted_locked: "Hai eliminato il warp protetto {warp}."
+  moved: "Il warp {warp} è stato spostato alla tua posizione."
+  locked: "Hai protetto il warp {warp} con la password {password}."
+  unlocked: "Hai sbloccato il warp {warp}. Da adesso non è richiesta nessuna password per usarlo."
+  renamed: "Hai rinominato il warp {old_name} in {new_name}."
+
+transfer:
+  # {console} = global label.console
+  console_sender: "La {console}"
+  done: "Hai trasferito il warp {warp} a {player}."
+  received: "{sender} ti ha trasferito il warp {warp}."
+  lost: "{sender} ha trasferito il tuo warp {warp} a {player}."
+  log_title: "TRASFERIMENTO WARP"
+  log: "{sender} ha trasferito il warp {warp} a {player}"
+
+teleport:
+  other: "Hai portato {player} al warp {warp}."
+  by_other:
+    male: "Sei stato portato al warp {warp}."
+    female: "Sei stata portata al warp {warp}."
+  not_locked:
+    male: "Questo warp non è protetto: ti ho portato al warp {warp}."
+    female: "Questo warp non è protetto: ti ho portata al warp {warp}."
+  normal:
+    male: "Ti ho portato al warp {warp}."
+    female: "Ti ho portata al warp {warp}."
+  locked:
+    male: "Ti ho portato al warp protetto {warp}."
+    female: "Ti ho portata al warp protetto {warp}."
+
+list:
+  available:
+    one: "{count} warp disponibile: {warps}."
+    many: "{count} warp disponibili: {warps}."
+
+info:
+  title: "INFO WARP"
+  created_by: "Creato da"
+  locked: "Protetto"
+  password: "Password"
+  total: "Warp totali"
+  total_unlocked: "Warp non protetti"
+  total_locked: "Warp protetti"
+
+help:
+  title: "LISTA COMANDI PER I WARP"
+  setwarp: "Crea un warp (protetto, se indichi la password)."
+  delwarp: "Elimina un warp."
+  movewarp: "Sposta un warp alla tua posizione."
+  lockwarp: "Blocca un warp non protetto con una password."
+  unlockwarp: "Sblocca un warp protetto e rendilo non protetto."
+  renwarp: "Rinomina un warp."
+  transferwarp: "Trasferisce un tuo warp a un altro giocatore."
+  warp: "Vai in un warp."
+  warps: "Mostra tutti i warp del server."
+  warpinfo: "Mostra le informazioni di un determinato warp."
+  warphelp: "Mostra questa lista."
+  console_transferwarp: "Trasferisce un warp a un altro giocatore."
+  console_warp: "Porta un giocatore a un warp."
+
+debug:
+  reloaded: "Cache dei warp ricaricata: {count} warp."
+  all_deleted: "Tutti i warp sono stati eliminati."
+
+gui:
+  title: "Warp della {server}"
+  homes_button:
+    line_1: "Dai un'occhiata alle tue case"
+    line_2: "e teletrasportati."
+    hint: "Clicca per aprire le case."
+  empty:
+    name: "Nessun warp disponibile"
+    line_1: "Al momento non è stato"
+    line_2: "creato nessun warp."
+  info:
+    name: "Warp: {count}"
+    line_1: "Clicca tra i warp disponibili"
+    note_line_1: "Per usare i warp protetti"
+    note_line_2: "dovrai inserire l'apposita"
+    note_line_3: "password in chat."
+  clear_favorites:
+    name: "Rimuovi preferiti"
+    count:
+      one: "Hai {count} warp preferito."
+      many: "Hai {count} warp preferiti."
+    hint: "Clicca per rimuoverli tutti."
+  sort_title: "Ordina i warp per:"
+  item:
+    created: "Creato"
+    unknown: "Sconosciuto"
+    # {click} = left / right
+    password_click: "Click {click}: {action}"
+    password_action: "inserisci password."
+    favorite_add: "Click {click}: rendi preferito."
+    favorite_remove: "Click {click}: togli preferito."
+  message:
+    all_favorites_removed: "Hai rimosso {all} i tuoi warp preferiti."
+    all_word: "tutti"
+    favorites_removed: "Hai rimosso {count} warp dai preferiti."
+    not_existing: "Questo warp non esiste più!"
+    favorite_limit: "Hai troppi warp preferiti! Fai spazio per aggiungerne altri."
+    favorite_added: "Hai aggiunto il warp {warp} ai preferiti."
+    favorite_removed: "Hai rimosso il warp {warp} dai preferiti."
+    type_password: "Il warp {warp} è protetto! Scrivi la password in chat."
+    timeout: "Tempo scaduto: operazione annullata."

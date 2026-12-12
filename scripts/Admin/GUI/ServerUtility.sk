@@ -4,7 +4,7 @@ options:
     check_sound: entity.player.levelup
     no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
 
-    gui_background: {settings.customization.gui_background::%{_p}%}
+    gui_background: sGet({_p}, "customization.gui_background")
 
     selected: &aSELEZIONATO!
     not_selected: &eClicca per selezionare.
@@ -108,7 +108,7 @@ on command:
         if command isn't "home", "back", "msg" or "r":
             cancel event
             send "%{-server.prefix::main}% &cNon puoi eseguire questo comando finché sei un fantasma."
-            send "%{-server.prefix::main}% &6%player% &cha provato ad eseguire il comando &e/%command% &cda fantasma." to console
+            # send "%{-server.prefix::main}% &6%player% &cha provato ad eseguire il comando &e/%command% &cda fantasma." to console
 
 on damage:
     if attacker is a player:
@@ -259,9 +259,11 @@ function guiGamemode(gui: inventory, p: player):
 function openServerUtility(p: player):
     set {_gui} to a new chest inventory with 6 rows named "Utilità Server"
     if {@gui_background} is true:
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
         loop integers from 0 to 53:
-            set slot loop-value of {_gui} to black stained glass pane named "&r"
-        set slot 40 of {_gui} to gray stained glass pane named "&r"
+            set slot loop-value of {_gui} to {_black}
+        set slot 40 of {_gui} to {_gray}
     guiDifficulty({_gui})
     guiTime({_gui})
     guiGamemode({_gui}, {_p})

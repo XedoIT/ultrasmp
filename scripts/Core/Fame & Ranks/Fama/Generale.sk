@@ -2,188 +2,100 @@
 #
 # PlaceHolder per la FAMA: %skript_fame::{player}%
 #
-# PERMESSI
+# PERMESSI: fama.admin.check, fama.admin.reset, fama.admin.set, fama.admin.add,
+# fama.admin.remove, fama.idle.toggle, fama.help.admin, fama.idle.notify, fama.admin.commands
 #
-# FAMA
-# - fama.admin.check
-# - fama.admin.reset
-# - fama.admin.set
-# - fama.admin.add
-# - fama.admin.remove
-# - fama.idle.toggle
-# - fama.help.admin
-# - fama.idle.notify
-# - fama.admin.commands
-#
-# PARAMETRI LIBERI PER TUTTI (non richiedono permesso): /fama, top, pay, info, help
-# Tutti gli altri parametri richiedono il rispettivo permesso.
-#
+# PARAMETRI LIBERI PER TUTTI: /fama, top, pay, info, help
 #
 # SUONI
-#
 # - play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_target} for {_target}
 # - play sound "{@error_sound}" with volume 1 and pitch 0 at {_target} for {_target}
-# - play sound "{@what_sound}" with volume 1 at player for player
-#
 
 options:
-    prefix: &8[&b&lFAMA&8]
-    error: &8[&4&lFAMA&8]
-
     confirm_sound: block.note_block.pling
     error_sound: entity.enderman.teleport
-    #check_sound: entity.player.levelup
-    #what_sound: entity.villager.trade
-
     genre: {genre.%player%}
+    log_language: it
 
 on load:
     if {fama.idle} is not set:
         set {fama.idle} to true
-    
+
 on join:
     if {fama::%player%} is not set:
         set {fama::%player%} to 0
 
 every 5 hours:
+    # Livelli da -5 a 10
+    set {_min::*} to 300, 250, 200, 100, 50, 10, 50, 50, 125, 125, 225, 225, 250, 250, 350, 450
+    set {_max::*} to 400, 300, 250, 200, 100, 50, 75, 125, 175, 200, 250, 275, 325, 350, 450, 500
     loop all players:
-        set {_fame-5} to a random integer between 300 and 400
-        set {_fame-4} to a random integer between 250 and 300
-        set {_fame-3} to a random integer between 200 and 250
-        set {_fame-2} to a random integer between 100 and 200
-        set {_fame-1} to a random integer between 50 and 100
-        set {_fame0} to a random integer between 10 and 50
-        set {_fame1_1} to a random integer between 50 and 75
-        set {_fame1_2} to a random integer between 50 and 125
-        set {_fame2_1} to a random integer between 125 and 175
-        set {_fame2_2} to a random integer between 125 and 200
-        set {_fame3_1} to a random integer between 225 and 250
-        set {_fame3_2} to a random integer between 225 and 275
-        set {_fame4_1} to a random integer between 250 and 325
-        set {_fame4_2} to a random integer between 250 and 350
-        set {_fame5_1} to a random integer between 350 and 450
-        set {_fame5_2} to a random integer between 450 and 500
-        if {fama::%loop-player%} < 1000000:
-            if {fama.idle} is true:
-                if {rank.%loop-player%} is {-rank.alignment.-5.%loop-player%}:
-                    add {_fame-5} to {fama::%loop-player%}
-                    send "&6+%{_fame-5}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.-5.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame-5}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.-4.%loop-player%}:
-                    add {_fame-4} to {fama::%loop-player%}
-                    send "&6+%{_fame-4}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.-4.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame-4}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.-3.%loop-player%}:
-                    add {_fame-3} to {fama::%loop-player%}
-                    send "&6+%{_fame-3}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.-3.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame-3}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.-2.%loop-player%}:
-                    add {_fame-2} to {fama::%loop-player%}
-                    send "&6+%{_fame-2}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.-2.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame-2}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.-1.%loop-player%}:
-                    add {_fame-1} to {fama::%loop-player%}
-                    send "&6+%{_fame-1}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.-1.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame-1}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.0.%loop-player%}:
-                    add {_fame0} to {fama::%loop-player%}
-                    send "&6+%{_fame0}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.0.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame0}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.1.%loop-player%}:
-                    add {_fame1_1} to {fama::%loop-player%}
-                    send "&6+%{_fame1_1}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.1.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame1_1}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.2.%loop-player%}:
-                    add {_fame1_2} to {fama::%loop-player%}
-                    send "&6+%{_fame1_2}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.2.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame1_2}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.3.%loop-player%}:
-                    add {_fame2_1} to {fama::%loop-player%}
-                    send "&6+%{_fame2_1}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.3.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame2_1}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.4.%loop-player%}:
-                    add {_fame2_2} to {fama::%loop-player%}
-                    send "&6+%{_fame2_2}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.4.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame2_2}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.5.%loop-player%}:
-                    add {_fame3_1} to {fama::%loop-player%}
-                    send "&6+%{_fame3_1}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.5.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame3_1}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.6.%loop-player%}:
-                    add {_fame3_2} to {fama::%loop-player%}
-                    send "&6+%{_fame3_2}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.6.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame3_2}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.7.%loop-player%}:
-                    add {_fame4_1} to {fama::%loop-player%}
-                    send "&6+%{_fame4_1}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.7.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame4_1}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.8.%loop-player%}:
-                    add {_fame4_2} to {fama::%loop-player%}
-                    send "&6+%{_fame4_2}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.8.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame4_2}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.9.%loop-player%}:
-                    add {_fame5_1} to {fama::%loop-player%}
-                    send "&6+%{_fame5_1}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.9.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame5_1}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-                else if {rank.%loop-player%} is {-rank.alignment.10.%loop-player%}:
-                    add {_fame5_2} to {fama::%loop-player%}
-                    send "&6+%{_fame5_2}% Fama! (Tempo di gioco) &b&l>> &6(%{-rank.alignment.10.%loop-player%}%&6)" to loop-player
-                    send action bar "&2&l⌚ TEMPO DI GIOCO &a+%{_fame5_2}% Fama &6(%regex({fama::%loop-player%})% totale)" to loop-player
-                    continue
-            else:
-                if loop-player has permission "fama.idle.notify":
-                    send "{@error} &cNon posso assegnare la Fama ai giocatori perché l'assegnazione automatica è disattivata!" to loop-player
-                    send "{@error} &cPer attivarla, clicca <cmd:/fama idle>&6qui&c." to loop-player
-                    continue
-        #else:
-            #send "{@prefix} &6Hai raggiunto la reputazione più alta del server, pertanto non riceverai più Fama in modo automatico." to loop-player
-            #send "{@prefix} &bPuoi comunque guadagnarla giocando normalmente nel server!" to loop-player
-            #continue
-        
+        set {_p} to loop-player
+        if {fama::%{_p}%} >= 1000000:
+            continue
+        if {fama.idle} is not true:
+            if {_p} has permission "fama.idle.notify":
+                set {_pre} to famaErrore({_p})
+                set {_m} to tr({_p}, "mainfame", "playtime.disabled", "&c")
+                send "%{_pre}% %{_m}%" to {_p}
+                set {_here} to tc({_p}, "common.here")
+                set {_link} to "<cmd:/fama idle>&6%{_here}%"
+                set {_m} to trv({_p}, "mainfame", "playtime.click_to_enable", "&c", "here", {_link})
+                send formatted "%{_pre}% %{_m}%" to {_p}
+            continue
+        loop {_min::*}:
+            set {_i} to loop-index parsed as number
+            set {_livello} to {_i} - 6
+            if {rank.%{_p}%} is {-rank.alignment.%{_livello}%.%{_p}%}:
+                set {_n} to a random integer between {_min::%{_i}%} and {_max::%{_i}%}
+                add {_n} to {fama::%{_p}%}
+                set {_fame} to famaImporto({_p}, {_n})
+                set {_m} to trv({_p}, "mainfame", "playtime.reward", "&6", "fame", {_fame})
+                set {_rank} to famaRank({_p}, {_p})
+                send colored "%{_m}% &b&l>> &6(%{_rank}%&6)" to {_p}
+                set {_titolo} to tr({_p}, "mainfame", "activity.playtime", "&2&l")
+                famaBar({_p}, "&2&l⌚ %{_titolo}%", {_n}, "+", "&a", "&6")
+                stop loop
+
 command /fama:
-    description: Visualizza quanta Fama possiedi.
+    description: Check how much Fame you have
     aliases: /f
     executable by: players and console
     trigger:
+        set {_pre} to famaPrefisso(sender)
         if sender is player:
-            send "{@prefix} &6Hai accumulato &c%regex({fama::%player%})% Fama&6."
+            set {_fame} to "&c%famaImporto(sender, {fama::%player%})%"
+            set {_m} to trv(sender, "mainfame", "balance.own", "&6", "fame", {_fame})
         else:
-            send "{@prefix} &cSolo i giocatori possono eseguire questo comando."
+            set {_m} to tc(sender, "error.players_only", "&c")
+        send "%{_pre}% %{_m}%"
 
     subcommand check <target: offline player>:
-        usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizzo: &6/fama check <&egiocatore&6>
+        usage: &r%famaUso(sender, "check")%
         permission: fama.admin.check
         executable by: player and console
         suggestions:
             set the suggestions for the offline player argument to {players::*}
         trigger:
             if {fama::%{_target}%} is set:
-                send "{@prefix} &c%{_target}% &6ha accumulato &e%regex({fama::%{_target}%})% Fama&6."
+                set {_pre} to famaPrefisso(sender)
+                set {_nome} to "&c%{_target}%"
+                set {_fame} to "&e%famaImporto(sender, {fama::%{_target}%})%"
+                set {_m} to trv(sender, "mainfame", "balance.other", "&6", ("player", "fame"), ({_nome}, {_fame}))
             else:
-                send "{@error} &6%{_target}% &cnon ha ancora giocato in questo server!"
+                set {_pre} to famaErrore(sender)
+                set {_nome} to "&6%{_target}%"
+                set {_m} to tcv(sender, "error.player_never_played", "&c", "player", {_nome})
+            send "%{_pre}% %{_m}%"
 
     subcommand top:
-        usage: {@prefix} &cQuesto comando non richiede parametri aggiuntivi.%nl%{@prefix} &cUtilizzo: &6/fama top
+        usage: &r%famaUso(sender, "top")%
         executable by: player and console
         trigger:
             set {_pos} to 0
+            set {_titolo} to tr(sender, "mainfame", "top.title", "&e&l")
             send ""
-            send "&e&lTOP 5 FAMA"
+            send "%{_titolo}%"
             send ""
             while {_pos} < 5:
                 delete {_max}
@@ -202,252 +114,376 @@ command /fama:
                 add 1 to {_pos}
                 set {_used::%{_index}%} to true
                 set {_player} to {_index} parsed as offline player
-                if {_player} is not online:
-                    if {_pos} = 1:
-                        send " &e&l%{_pos}%. &c%{_player}% &e&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
-                    else if {_pos} = 2:
-                        send " &7&l%{_pos}%. &c%{_player}% &7&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
-                    else if {_pos} = 3:
-                        send " <##cd7f32>&l%{_pos}%. &c%{_player}% <##cd7f32>&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
-                    else:
-                        send " &f%{_pos}%. &c%{_player}% &8&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
+                set {_freccia} to "&8&l"
+                if {_pos} = 1:
+                    set {_c} to "&e&l"
+                    set {_freccia} to "&e&l"
+                else if {_pos} = 2:
+                    set {_c} to "&7&l"
+                    set {_freccia} to "&7&l"
+                else if {_pos} = 3:
+                    set {_c} to "<##cd7f32>&l"
+                    set {_freccia} to "<##cd7f32>&l"
                 else:
-                    if {_pos} = 1:
-                        send " &e&l%{_pos}%. &a%{_player}% &e&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
-                    else if {_pos} = 2:
-                        send " &7&l%{_pos}%. &a%{_player}% &7&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
-                    else if {_pos} = 3:
-                        send " <##cd7f32>&l%{_pos}%. &a%{_player}% <##cd7f32>&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
-                    else:
-                        send " &f%{_pos}%. &a%{_player}% &8&l» &f%regex({fama::%{_player}%})% Fama &f(%{rank.%{_player}%}%&f)" to sender
+                    set {_c} to "&f"
+                if {_player} is online:
+                    set {_cn} to "&a"
+                else:
+                    set {_cn} to "&c"
+                set {_fame} to famaImporto(sender, {fama::%{_player}%})
+                set {_rank} to famaRank(sender, {_player})
+                send colored " %{_c}%%{_pos}%. %{_cn}%%{_player}% %{_freccia}%» &f%{_fame}% &f(%{_rank}%&f)" to sender
             send ""
 
     subcommand reset [<target: offline player>]:
-        usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizzo: &6/fama reset [<&egiocatore&6>]
+        usage: &r%famaUso(sender, "reset")%
         permission: fama.admin.reset
         executable by: player and console
         suggestions:
             set the suggestions for the offline player argument to all players
         trigger:
+            set {_pre} to famaPrefisso(sender)
+            set {_err} to famaErrore(sender)
             if {_target} is not set:
                 if sender is player:
                     if {fama::%player%} is not 0:
-                        set {fama::%player%} to 0 
-                        send "{@prefix} &6Hai azzerato la tua Fama."
-                        stop
+                        set {fama::%player%} to 0
+                        set {_m} to tr(sender, "mainfame", "reset.own", "&6")
+                        send "%{_pre}% %{_m}%"
                     else:
-                        send "{@error} &cNon possiedi Fama!"
-                        stop 
+                        set {_m} to tr(sender, "mainfame", "reset.own_empty", "&c")
+                        send "%{_err}% %{_m}%"
                 else:
-                    send "{@error} &cSolo i giocatori possono azzerare la propria Fama."
-                    stop
+                    set {_m} to tr(sender, "mainfame", "reset.players_only", "&c")
+                    send "%{_err}% %{_m}%"
+                stop
+            if {_target} is not online:
+                set {_nome} to "&6%{_target}%"
+                set {_m} to tcv(sender, "error.player_offline", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
+                stop
+            if {fama::%{_target}%} is 0:
+                set {_nome} to "&6%{_target}%"
+                set {_m} to trv(sender, "mainfame", "reset.target_empty", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
+                stop
+            set {fama::%{_target}%} to 0
+            set {_nome} to "&c%{_target}%"
+            set {_m} to trv(sender, "mainfame", "reset.done", "&6", "player", {_nome})
+            send "%{_pre}% %{_m}%"
+            set {_pre} to famaPrefisso({_target})
+            if sender is player:
+                set {_nome} to "&c%player%"
+                set {_m} to trv({_target}, "mainfame", "reset.by_player", "&6", "player", {_nome})
             else:
-                if {_target} is not online:
-                    send "{@error} &6%{_target}% &cè offline."
-                    stop
-                else:
-                    if {fama::%{_target}%} is not 0:
-                        set {fama::%{_target}%} to 0
-                        send "{@prefix} &6Hai azzerato la Fama di &c%{_target}%&6." to sender
-                        if {_target} is online:
-                            if sender is player:
-                                send "{@prefix} &c%player% &6ha azzerato la tua Fama." to {_target}
-                            else:
-                                send "{@prefix} &6La &cconsole &6ha azzerato la tua Fama." to {_target}
-                        stop
-                    else:
-                        send "{@error} &6%{_target}% &cnon possiede Fama!"
-                        stop                
+                set {_console} to tc({_target}, "label.console", "&c")
+                set {_m} to trv({_target}, "mainfame", "reset.by_console", "&6", "console", {_console})
+            send "%{_pre}% %{_m}%" to {_target}
 
     subcommand set <target: offline player> <fama: number>:
-        usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizzo: &6/fama set <&egiocatore&6> <&eFama&6>
+        usage: &r%famaUso(sender, "set")%
         permission: fama.admin.set
         executable by: player and console
         suggestions:
             set the suggestions for the offline player argument to all players
         trigger:
-            if {_target} is online:
-                if {_fama} > 0:
-                    set {fama::%{_target}%} to {_fama}
-                    send "{@prefix} &6Hai impostato la Fama di &c%{_target}% &6a &e%{_fama}%&6." to sender
-                    if sender is player:
-                        send "{@prefix} &c%player% &6ha impostato la tua Fama a &e%regex({_fama})%&6. Adesso hai &a%regex({fama::%{_target}%})% &6Fama." to {_target}
-                    else:
-                        send "{@prefix} &6La &cconsole &6ha impostato la tua Fama a &e%regex({_fama})%&6. Adesso hai &a%regex({fama::%{_target}%})% &6Fama." to {_target}
-                    stop
-                if {_fama} = 0:
-                    send "{@error} &cIl numero deve essere maggiore di 0!"
-                    stop
-                if {_fama} < 0:
-                    send "{@error} &cIl numero deve essere positivo!"
-                    stop
-            else:
-                send "{@error} &6%{_target}% &cè offline."
+            set {_err} to famaErrore(sender)
+            if {_target} is not online:
+                set {_nome} to "&6%{_target}%"
+                set {_m} to tcv(sender, "error.player_offline", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
                 stop
+            if {_fama} = 0:
+                set {_m} to tc(sender, "error.number_greater_than_zero", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            if {_fama} < 0:
+                set {_m} to tc(sender, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            set {fama::%{_target}%} to {_fama}
+            set {_pre} to famaPrefisso(sender)
+            set {_nome} to "&c%{_target}%"
+            set {_val} to "&e%regex({_fama})%"
+            set {_m} to trv(sender, "mainfame", "set.done", "&6", ("player", "amount"), ({_nome}, {_val}))
+            send "%{_pre}% %{_m}%" to sender
+            set {_pre} to famaPrefisso({_target})
+            set {_tot} to "&a%regex({fama::%{_target}%})%"
+            if sender is player:
+                set {_nome} to "&c%player%"
+                set {_m} to trv({_target}, "mainfame", "set.by_player", "&6", ("player", "amount", "total"), ({_nome}, {_val}, {_tot}))
+            else:
+                set {_console} to tc({_target}, "label.console", "&c")
+                set {_m} to trv({_target}, "mainfame", "set.by_console", "&6", ("console", "amount", "total"), ({_console}, {_val}, {_tot}))
+            send "%{_pre}% %{_m}%" to {_target}
 
     subcommand add <target: offline player> <fama: number>:
-        usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizzo: &6/fama add <&egiocatore&6> <&eFama&6>
+        usage: &r%famaUso(sender, "add")%
         permission: fama.admin.add
         executable by: player and console
         suggestions:
             set the suggestions for the offline player argument to {players::*}
         trigger:
-            if {_fama} > 0:
-                add {_fama} to {fama::%{_target}%}
-                send "{@prefix} &6Hai aggiunto &e%regex({_fama})% Fama &6alla Fama totale di &c%{_target}%&6." to sender
-                if sender is player:
-                    send "{@prefix} &c%player% &6ha aggiunto &e%regex({_fama})% Fama &6alla tua Fama totale. Adesso hai &a%regex({fama::%{_target}%})% &6Fama." to {_target}
+            if {_fama} <= 0:
+                set {_err} to famaErrore(sender)
+                if {_fama} = 0:
+                    set {_m} to tr(sender, "mainfame", "add.zero", "&c")
                 else:
-                    send "{@prefix} &6La &cconsole &6ha aggiunto &e%regex({_fama})% Fama &6alla tua Fama totale. Adesso hai &a%regex({fama::%{_target}%})% &6Fama." to {_target}
+                    set {_m} to tc(sender, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
                 stop
-            if {_fama} = 0:
-                send "{@error} &cChe senso ha aggiungere 0 Fama?"
-                stop
-            if {_fama} < 0:
-                send "{@error} &cIl numero deve essere positivo!"
-                stop
+            add {_fama} to {fama::%{_target}%}
+            famaModifica(sender, {_target}, "add", {_fama})
 
     subcommand remove <target: offline player> <fama: number>:
-        usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizzo: &6/fama remove <&egiocatore&6> <&eFama&6>
+        usage: &r%famaUso(sender, "remove")%
         permission: fama.admin.remove
         executable by: player and console
         suggestions:
             set the suggestions for the offline player argument to {players::*}
         trigger:
-            if {_fama} > 0:
-                subtract {_fama} from {fama::%{_target}%}
-                send "{@prefix} &6Hai rimosso &e%regex({_fama})% Fama &6dalla Fama totale di &c%{_target}%&6." to sender
-                if sender is player:
-                    send "{@prefix} &c%player% &6ha rimosso &e%regex({_fama})% Fama &6dalla tua Fama totale. Adesso hai &a%regex({fama::%{_target}%})% &6Fama." to {_target}
+            if {_fama} <= 0:
+                set {_err} to famaErrore(sender)
+                if {_fama} = 0:
+                    set {_m} to tr(sender, "mainfame", "remove.zero", "&c")
                 else:
-                    send "{@prefix} &6La &cconsole &6ha rimosso &e%regex({_fama})% Fama &6dalla tua Fama totale. Adesso hai &a%regex({fama::%{_target}%})% &6Fama." to {_target}
+                    set {_m} to tc(sender, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
                 stop
-            if {_fama} = 0:
-                send "{@error} &cChe senso ha togliere 0 Fama?"
-                stop
-            if {_fama} < 0:
-                send "{@error} &cIl numero deve essere positivo!"
-                stop
+            subtract {_fama} from {fama::%{_target}%}
+            famaModifica(sender, {_target}, "remove", {_fama})
 
     subcommand pay <target: offline player> <fama: number>:
-        usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizzo: &6/fama pay <&egiocatore&6> <&eFama&6>
+        usage: &r%famaUso(sender, "pay")%
         executable by: player
         suggestions:
             set the suggestions for the offline player argument to all players
         trigger:
+            set {_err} to famaErrore(player)
             if {_target} is sender:
                 if {@genre} is "%{-server.genre.male}%":
-                    send "{@error} &cNon puoi eseguire questo comando su te stesso!"
-                    stop
+                    set {_m} to tc(player, "error.self_target.male", "&c")
                 else:
-                    send "{@error} &cNon puoi eseguire questo comando su te stessa!"
-                    stop
-            if {_target} is not online:
-                send "{@error} &6%{_target}% &cè offline."
+                    set {_m} to tc(player, "error.self_target.female", "&c")
+                send "%{_err}% %{_m}%"
                 stop
-            else:
-                if {_fama} > 0:
-                    if {fama::%player%} >= {_fama}:
-                        add {_fama} to {fama::%{_target}%}
-                        send "{@prefix} &aHai ricevuto &b%regex({_fama})% Fama &ada &e%player%&a." to {_target}
-                        send action bar "&2&lVENDITA &a+%regex({_fama})% Fama &6(%regex({fama::%{_target}%})% totale)" to {_target}
-                        subtract {_fama} from {fama::%player%}
-                        send action bar "&4&lACQUISTO &c-%regex({_fama})% Fama &6(%regex({fama::%player%})% totale)" to player
-                        send "{@prefix} &aHai pagato &b%regex({_fama})% Fama &aa &e%{_target}%&a." to player
-                        log "[TRANSAZIONE FAMA] %player% ha pagato %regex({_fama})% Fama a %{_target}%." to "lista transazioni.log"
-                        stop
-                    else:
-                        send "{@error} &cNon hai abbastanza Fama per effettuare questo pagamento!"
-                        stop
+            if {_target} is not online:
+                set {_nome} to "&6%{_target}%"
+                set {_m} to tcv(player, "error.player_offline", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
+                stop
+            if {_fama} <= 0:
                 if {_fama} = 0:
-                    send "{@error} &cChe senso ha pagare 0 Fama?"
-                    stop
-                if {_fama} < 0:
-                    send "{@error} &cIl numero deve essere positivo!"
-                    stop
+                    set {_m} to tr(player, "mainfame", "pay.zero", "&c")
+                else:
+                    set {_m} to tc(player, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            if {fama::%player%} < {_fama}:
+                set {_m} to tr(player, "mainfame", "pay.not_enough", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            add {_fama} to {fama::%{_target}%}
+            subtract {_fama} from {fama::%player%}
+
+            set {_pre} to famaPrefisso({_target})
+            set {_fame} to "&b%famaImporto({_target}, {_fama})%"
+            set {_nome} to "&e%player%"
+            set {_m} to trv({_target}, "mainfame", "pay.received", "&a", ("fame", "player"), ({_fame}, {_nome}))
+            send "%{_pre}% %{_m}%" to {_target}
+            set {_titolo} to tr({_target}, "mainfame", "activity.sale", "&2&l")
+            famaBar({_target}, {_titolo}, {_fama}, "+", "&a", "&6")
+
+            set {_titolo} to tr(player, "mainfame", "activity.purchase", "&4&l")
+            famaBar(player, {_titolo}, {_fama}, "-", "&c", "&6")
+            set {_pre} to famaPrefisso(player)
+            set {_fame} to "&b%famaImporto(player, {_fama})%"
+            set {_nome} to "&e%{_target}%"
+            set {_m} to trv(player, "mainfame", "pay.sent", "&a", ("fame", "player"), ({_fame}, {_nome}))
+            send "%{_pre}% %{_m}%" to player
+
+            set {_fame} to famaImporto("{@log_language}", {_fama})
+            set {_m} to trv("{@log_language}", "mainfame", "pay.log", "", ("player", "fame", "target"), ("%player%", {_fame}, "%{_target}%"))
+            log "%{_m}%" to "lista transazioni.log"
 
     subcommand idle:
-        usage: {@prefix} &cQuesto comando non richiede parametri aggiuntivi.%nl%{@prefix} &cUtilizzo: &6/fama idle
+        usage: &r%famaUso(sender, "idle")%
         permission: fama.admin.idle.toggle
         executable by: player and console
         trigger:
             if {fama.idle} is not true:
                 set {fama.idle} to true
-                send "{@prefix} &7Assegnazione automatica della Fama &aattivata&7."
+                set {_status} to tr(sender, "mainfame", "idle.status_enabled", "&a")
             else:
                 delete {fama.idle}
-                send "{@prefix} &7Assegnazione automatica della Fama &cdisattivata&7."
+                set {_status} to tr(sender, "mainfame", "idle.status_disabled", "&c")
+            set {_pre} to famaPrefisso(sender)
+            set {_m} to trv(sender, "mainfame", "idle.message", "&7", "status", {_status})
+            send "%{_pre}% %{_m}%"
 
     subcommand help:
-        usage: {@prefix} &cQuesto comando non richiede parametri aggiuntivi.%nl%{@prefix} &cUtilizzo: &6/fama help
+        usage: &r%famaUso(sender, "help")%
         executable by: player and console
         trigger:
+            set {_t} to tc(sender, "command.available", "&7")
+            send ""
+            send "%{_t}%"
             if sender is player:
-                send ""
-                send "&7Comandi che puoi eseguire:"
-                send "&c- &a/fama&7: &oVisualizza quanta Fama possiedi."
-                send "&c- &7/fama &atop&7: &oConsulta la top 5 dei giocatori con più Fama."
-                send "&c- &7/fama &apay <giocatore> <Fama>&7: &oPaga un giocatore utilizzando la tua Fama."
-                send "&c- &7/fama &ahelp&7: &oMostra questa lista comandi."
+                famaRigaHelp(sender, "", "help.balance")
+                famaRigaHelp(sender, "top", "help.top")
+                famaRigaHelp(sender, "pay", "help.pay")
+                famaRigaHelp(sender, "help", "help.help")
                 if player has permission "fama.admin.help":
-                    send "&c- &7/fama &acheck <giocatore>&7: &oControlla quanta Fama ha un giocatore."
-                    send "&c- &7/fama &areset <giocatore>&7: &oAzzera la tua Fama o quella di un giocatore."
-                    send "&c- &7/fama &aset <giocatore> <Fama>&7: &oImposta il valore della Fama di un giocatore."
-                    send "&c- &7/fama &aadd <giocatore> <Fama>&7: &oAggiungi Fama a un giocatore."
-                    send "&c- &7/fama &aremove <giocatore> <Fama>&7: &oRimuovi Fama da un giocatore."
-                    send "&c- &7/fama &aidle&7: &oAttiva o disattiva l'assegnazione automatica della Fama ai giocatori."
-                send ""
+                    famaRigaHelp(sender, "check", "help.check")
+                    famaRigaHelp(sender, "reset", "help.reset")
+                    famaRigaHelp(sender, "set", "help.set")
+                    famaRigaHelp(sender, "add", "help.add")
+                    famaRigaHelp(sender, "remove", "help.remove")
+                    famaRigaHelp(sender, "idle", "help.idle")
             else:
-                send ""
-                send "&7Comandi che puoi eseguire:"
-                send "&c- &7/fama &acheck <giocatore>&7: &oControlla quanta Fama ha un giocatore."
-                send "&c- &7/fama &atop&7: &oConsulta la top 5 dei giocatori con più Fama."
-                send "&c- &7/fama &areset <giocatore>&7: &oAzzera la Fama di un giocatore."
-                send "&c- &7/fama &aset <giocatore> <Fama>&7: &oImposta il valore della Fama di un giocatore."
-                send "&c- &7/fama &aadd <giocatore> <Fama>&7: &oAggiungi Fama a un giocatore."
-                send "&c- &7/fama &aremove <giocatore> <Fama>&7: &oRimuovi Fama da un giocatore."
-                send "&c- &7/fama &apay <giocatore> <Fama>&7: &oPaga un giocatore utilizzando la tua Fama"
-                send "&c- &7/fama &aidle&7: &oAttiva o disattiva l'assegnazione automatica della Fama ai giocatori."
-                send "&c- &7/fama &ahelp&7: &oMostra questa lista comandi"
-                send ""
+                famaRigaHelp(sender, "check", "help.check")
+                famaRigaHelp(sender, "top", "help.top")
+                famaRigaHelp(sender, "reset", "help.reset_other")
+                famaRigaHelp(sender, "set", "help.set")
+                famaRigaHelp(sender, "add", "help.add")
+                famaRigaHelp(sender, "remove", "help.remove")
+                famaRigaHelp(sender, "pay", "help.pay")
+                famaRigaHelp(sender, "idle", "help.idle")
+                famaRigaHelp(sender, "help", "help.help")
+            send ""
 
     subcommand <unknown: text>:
         executable by: player and console
         trigger:
+            set {_pre} to famaPrefisso(sender)
+            set {_m} to tc(sender, "error.unknown_command", "&c")
+            send colored "&e> &7&m------------&r %{_pre}% &7&m------------&r &e<"
+            send ""
+            send " %{_m}%"
+            send ""
             if sender is player:
-                send "&e> &7&m------------&r {@prefix} &7&m------------&r &e<"
-                send ""
-                send " &cComando sconosciuto!"
-                send ""
-                send " &cUtilizza &6/fama"
-                send " &cUtilizza &6/fama &etop"
-                send " &cUtilizza &6/fama &epay <giocatore> <Fama>"
-                send " &cUtilizza &6/fama &ehelp"
+                famaRigaUso(sender, "")
+                famaRigaUso(sender, "top")
+                famaRigaUso(sender, "pay")
+                famaRigaUso(sender, "help")
                 if player has permission "fama.admin.help":
-                    send " &cUtilizza &6/fama &echeck <giocatore>"
-                    send " &cUtilizza &6/fama &ereset <giocatore>"
-                    send " &cUtilizza &6/fama &eset <giocatore> <Fama>"
-                    send " &cUtilizza &6/fama &eadd <giocatore> <Fama>"
-                    send " &cUtilizza &6/fama &eremove <giocatore> <Fama>"
-                    send " &cUtilizza &6/fama &eidle"
-                send ""
-                send "&e> &7&m--------------------------------&r &e<"
+                    famaRigaUso(sender, "check")
+                    famaRigaUso(sender, "reset")
+                    famaRigaUso(sender, "set")
+                    famaRigaUso(sender, "add")
+                    famaRigaUso(sender, "remove")
+                    famaRigaUso(sender, "idle")
             else:
-                send "&e> &7&m------------&r {@prefix} &7&m------------&r &e<"
-                send ""
-                send " &cComando sconosciuto!"
-                send ""
-                send " &cUtilizza &6/fama &echeck <giocatore>"
-                send " &cUtilizza &6/fama &etop"
-                send " &cUtilizza &6/fama &ereset <giocatore>"
-                send " &cUtilizza &6/fama &eset <giocatore> <Fama>"
-                send " &cUtilizza &6/fama &eadd <giocatore> <Fama>"
-                send " &cUtilizza &6/fama &eremove <giocatore> <Fama>"
-                send " &cUtilizza &6/fama &epay <giocatore> <Fama>"
-                send " &cUtilizza &6/fama &eidle"
-                send " &cUtilizza &6/fama &ehelp"
-                send ""
-                send "&e> &7&m--------------------------------&r &e<"
+                famaRigaUso(sender, "check")
+                famaRigaUso(sender, "top")
+                famaRigaUso(sender, "reset")
+                famaRigaUso(sender, "set")
+                famaRigaUso(sender, "add")
+                famaRigaUso(sender, "remove")
+                famaRigaUso(sender, "pay")
+                famaRigaUso(sender, "idle")
+                famaRigaUso(sender, "help")
+            send ""
+            send "&e> &7&m--------------------------------&r &e<"
+
+# ---------- FUNZIONI COMUNI DELLA FAMA ----------
+
+function famaPrefisso(p: object) :: text:
+    set {_t} to tc({_p}, "label.fame")
+    set {_t} to {_t} in uppercase
+    return colored "&8[&b&l%{_t}%&8]"
+
+function famaErrore(p: object) :: text:
+    set {_t} to tc({_p}, "label.fame")
+    set {_t} to {_t} in uppercase
+    return colored "&8[&4&l%{_t}%&8]"
+
+# "1.000 Fama"
+function famaImporto(p: object, n: object) :: text:
+    set {_v} to regex({_n})
+    return tcv({_p}, "format.fame_amount", "", "amount", {_v})
+
+# Action bar: titolo +/-X Fama (Y totale)
+function famaBar(p: player, titolo: text, n: number, segno: text, colore: text, coloreTotale: text):
+    set {_fame} to famaImporto({_p}, {_n})
+    set {_tot} to regex({fama::%{_p}%})
+    set {_t} to tcv({_p}, "format.fame_total", {_coloreTotale}, "total", {_tot})
+    send action bar colored "%{_titolo}% %{_colore}%%{_segno}%%{_fame}% %{_t}%" to {_p}
+
+# Messaggi di /fama add e /fama remove
+function famaModifica(s: object, target: offlineplayer, azione: text, n: number):
+    set {_pre} to famaPrefisso({_s})
+    set {_fame} to "&e%famaImporto({_s}, {_n})%"
+    set {_nome} to "&c%{_target}%"
+    set {_m} to trv({_s}, "mainfame", "%{_azione}%.done", "&6", ("fame", "player"), ({_fame}, {_nome}))
+    send "%{_pre}% %{_m}%" to {_s}
+    set {_pre} to famaPrefisso({_target})
+    set {_fame} to "&e%famaImporto({_target}, {_n})%"
+    set {_tot} to "&a%regex({fama::%{_target}%})%"
+    if {_s} is a player:
+        set {_nome} to "&c%{_s}%"
+        set {_m} to trv({_target}, "mainfame", "%{_azione}%.by_player", "&6", ("player", "fame", "total"), ({_nome}, {_fame}, {_tot}))
+    else:
+        set {_console} to tc({_target}, "label.console", "&c")
+        set {_m} to trv({_target}, "mainfame", "%{_azione}%.by_console", "&6", ("console", "fame", "total"), ({_console}, {_fame}, {_tot}))
+    send "%{_pre}% %{_m}%" to {_target}
+
+# Traduce il nome della reputazione mantenendone i colori
+function famaRank(p: object, target: offlineplayer) :: text:
+    set {_s} to "%{rank.%{_target}%}%"
+    set {_loc} to tr_lang({_p})
+    set {_chiavi::*} to "minus_5", "minus_4", "minus_3", "minus_2", "minus_1", "zero", "plus_1", "plus_2", "plus_3", "plus_4", "plus_5", "plus_6", "plus_7", "plus_8", "plus_9", "plus_10" and "plus_11"
+    set {_generi::*} to "male" and "female"
+    loop {_chiavi::*}:
+        set {_k} to loop-value
+        loop {_generi::*}:
+            set {_path} to "ranks.%{_k}%.%loop-value-2%"
+            set {_it} to tr_raw("it", "global", {_path})
+            if {_s} contains {_it}:
+                set {_new} to tr_raw({_loc}, "global", {_path})
+                replace all {_it} with {_new} in {_s}
+                return {_s}
+    return {_s}
+
+# Argomenti di un sottocomando, es. " <giocatore> <Fama>"
+function famaArgomenti(p: object, sub: text, dentro: text, fuori: text) :: text:
+    set {_g} to tc({_p}, "argument.player")
+    set {_f} to tc({_p}, "label.fame")
+    if {_sub} is "check" or "reset":
+        return colored " <%{_dentro}%%{_g}%%{_fuori}%>"
+    if {_sub} is "set", "add", "remove" or "pay":
+        return colored " <%{_dentro}%%{_g}%%{_fuori}%> <%{_dentro}%%{_f}%%{_fuori}%>"
+    return ""
+
+function famaUso(p: object, sub: text) :: text:
+    set {_pre} to famaPrefisso({_p})
+    set {_args} to famaArgomenti({_p}, {_sub}, "&e", "&6")
+    if {_sub} is "top", "idle" or "help":
+        set {_m} to tc({_p}, "error.no_extra_parameters", "&c")
+    else:
+        set {_m} to tc({_p}, "error.incomplete_or_unknown", "&c")
+    if {_sub} is "reset":
+        set {_args} to " [%subtext of {_args} from characters 2 to length of {_args}%]"
+    set {_cmd} to colored "&6/fama %{_sub}%%{_args}%"
+    set {_u} to tcv({_p}, "command.usage", "&c", "command", {_cmd})
+    return "%{_pre}% %{_m}%%nl%%{_pre}% %{_u}%"
+
+function famaRigaHelp(p: object, sub: text, chiave: text):
+    set {_d} to tr({_p}, "mainfame", {_chiave}, "&7&o")
+    if {_sub} is "":
+        send colored "&c- &a/fama&7: %{_d}%" to {_p}
+    else:
+        set {_args} to famaArgomenti({_p}, {_sub}, "", "")
+        send colored "&c- &7/fama &a%{_sub}%%{_args}%&7: %{_d}%" to {_p}
+
+function famaRigaUso(p: object, sub: text):
+    if {_sub} is "":
+        set {_cmd} to colored "&6/fama"
+    else:
+        set {_args} to famaArgomenti({_p}, {_sub}, "", "")
+        set {_cmd} to colored "&6/fama &e%{_sub}%%{_args}%"
+    set {_m} to tcv({_p}, "command.use", "&c", "command", {_cmd})
+    send " %{_m}%" to {_p}
 
 # FUNZIONE PER DIVIDERE I NUMERI GROSSI IN MIGLIAIA CON UN PUNTO E CON UNA VIRGOLA PER I DECIMALI
 function regex(n: object) :: text:
