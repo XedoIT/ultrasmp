@@ -1,30 +1,21 @@
-options:
-    pvp_on: &a● &lPvP abilitato &a●
-    pvp_off: &c● &lPvP disabilitato &c●
-
-    fight_broadcast: &8[&2🗡&8] &aPvP globale abilitato!
-    no_fight_broadcast: &8[&4🗡&8] &cPvP globale disabilitato!
-
-    fight_message: &c&lPrepara le armi. &cÈ il momento di combattere!
-    no_fight_message: &a&lRiponi le armi. &aNon dovrai più combattere!
-
-    no_pvp: &8[&4🗡&8] &c&lIl PvP è disabilitato!
-
-# Eliminazione vecchia variabile: da togliere al primo avvio dopo l'Update
 on load:
-    if {pvp} is set:
-        delete {pvp}
-
-# Impostazione del PvP e dei messaggi, su variabili non persistenti
-on load:
+    # Eliminazione vecchia variabile: da togliere al primo avvio dopo l'Update
+    delete {pvp}
     if {pvp.status} is not set:
         set {pvp.status} to true
-    if {pvp.status} is true:
-        set {-pvp.status.message} to "{@pvp_on}"
-    else:
-        set {-pvp.status.message} to "{@pvp_off}"
 
-# Comando principale: gestione del PvP e invio dei messaggi
+# Stato del PvP formattato, nella lingua di p
+function pvp_status(p: object) :: string:
+    if {pvp.status} is true:
+        set {_t} to tc({_p}, "pvp.status.enabled", "&a&l")
+        return "&a● %{_t}% &a●"
+    set {_t} to tc({_p}, "pvp.status.disabled", "&c&l")
+    return "&c● %{_t}% &c●"
+
+function pvp_disabled_message(p: player) :: string:
+    set {_t} to tc({_p}, "pvp.error.pvp_disabled", "&c&l")
+    return "&8[&4🗡&8] %{_t}%"
+
 command /pvp:
     permission: ultrasmp.command.pvp
     executable by: player and console
@@ -32,16 +23,20 @@ command /pvp:
     trigger:
         if {pvp.status} is not true:
             set {pvp.status} to true
-            set {-pvp.status.message} to "{@pvp_on}"
-            broadcast "{@fight_broadcast}"
-            send action bar "{@fight_message}" to all players
-            stop
+            tr_send(console, "&8[&2🗡&8]", "global", "pvp.announcement.global_enabled", "&a")
+            loop all players:
+                tr_send(loop-player, "&8[&2🗡&8]", "global", "pvp.announcement.global_enabled", "&a")
+                set {_a} to tc(loop-player, "pvp.action_bar.prepare_weapons", "&c&l")
+                set {_b} to tc(loop-player, "pvp.action_bar.time_to_fight", "&c")
+                send action bar "%{_a}% %{_b}%" to loop-player
         else:
             delete {pvp.status}
-            set {-pvp.status.message} to "{@pvp_off}"
-            broadcast "{@no_fight_broadcast}"
-            send action bar "{@no_fight_message}" to all players
-            stop
+            tr_send(console, "&8[&4🗡&8]", "global", "pvp.announcement.global_disabled", "&c")
+            loop all players:
+                tr_send(loop-player, "&8[&4🗡&8]", "global", "pvp.announcement.global_disabled", "&c")
+                set {_a} to tc(loop-player, "pvp.action_bar.put_away_weapons", "&a&l")
+                set {_b} to tc(loop-player, "pvp.action_bar.no_more_fighting", "&a")
+                send action bar "%{_a}% %{_b}%" to loop-player
 
 # Annullamento del danno e dei contatori dei danni inflitti e subiti a PvP, Arena o duelli non attivi
 on damage:
@@ -52,7 +47,7 @@ on damage:
                     if arenaFight(attacker, victim) is not true:
                         if damage cause is not fall:
                             cancel event
-                            send action bar "{@no_pvp}" to attacker
+                            send action bar pvp_disabled_message(attacker) to attacker
 
 # Sistema di riconoscimento attaccante per proiettili
 on projectile collide:
@@ -63,7 +58,8 @@ on projectile collide:
     if {pvp.status} is not true:
         if isDuelOpponents(shooter of event-projectile, event-entity) is not true:
             if arenaFight(shooter of event-projectile, event-entity) is not true:
-                send action bar "{@no_pvp}" to shooter of event-projectile
+                set {_shooter} to shooter of event-projectile
+                send action bar pvp_disabled_message({_shooter}) to {_shooter}
                 cancel event
                 stop
     if projectile is snowball:
@@ -72,5 +68,5 @@ on projectile collide:
         damage player by 0.00001
     #if projectile is iceball:
         #damage player by 0.00001
-    
+
 # RENDERE LE NOTIFICHE DEL PVP PERSONALIZZABILI DAL MENU DELLE NOTIFICHE TRAMITE LE IMPOSTAZIONI DEL GIOCATORE

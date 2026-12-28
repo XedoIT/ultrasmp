@@ -1,20 +1,19 @@
 options:
     debug_prefix: &8[&4&lDEBUG&8]
 
-    default_reason: &eCorrezione di bug.
-
-    kick_message: &c--- &8[&6&lS&e&lM&6&lP &f| &4&lMANUTENZIONE&8] &c---%nl%%nl%%nl%&a&lIl server sta subendo delle modifiche!%nl%%nl%&bPer saperne di più, scrivi nel canale ""&9smp&b"" su Discord.%nl%%nl%&cMotivo: &e%{maintenance.reason}%
-
-
 on join:
     if {maintenance} is set:
         if player has permission "maintenance.kick.bypass":
-            send "" to player
-            send "%{-server.prefix::main}% &6La manutenzione è ancora &aattivata&6." to player
-            send "%{-server.prefix::main}% &7Motivo: &e%{maintenance.reason}%" to player
-            send "" to player
+            wait 1 second
+            if player is online:
+                set {_status} to tr(player, "maintenance", "status.enabled", "&a")
+                send "" to player
+                tr_sendv(player, "%{-server.prefix::main}%", "maintenance", "info.still_enabled", "&6", "status", {_status})
+                send "%{-server.prefix::main}% %tc_field(player, "field.reason", maintenance_reason(player), "&7")%" to player
+                send "" to player
         else:
-            kick player due to "{@kick_message}"
+            # Al join il client potrebbe non aver ancora inviato la lingua: uso quella salvata
+            kick player due to maintenance_kick_message(tr_pcode(player))
 
 command /manutenzione:
     description: Gestisce la manutenzione del server.
@@ -25,11 +24,11 @@ command /manutenzione:
         permission: maintenance.bypass
         trigger:
             if {maintenance} is set:
-                send ""
-                send "{@debug_prefix} &cLa manutenzione è già attiva."
-                send ""
+                send "" to sender
+                tr_send(sender, "{@debug_prefix}", "maintenance", "error.already_enabled", "&c")
+                send "" to sender
                 stop
-            set {_r} to "{@default_reason}"
+            set {_r} to ""
             if {_reason} is set:
                 set {_r} to {_reason}
             EnableMaintenance(sender, {_r})
@@ -38,67 +37,98 @@ command /manutenzione:
         permission: maintenance.bypass
         trigger:
             if {maintenance} is not set:
-                send ""
-                send "{@debug_prefix} &cLa manutenzione non è attiva."
-                send ""
+                send "" to sender
+                tr_send(sender, "{@debug_prefix}", "maintenance", "error.not_enabled", "&c")
+                send "" to sender
                 stop
             DisableMaintenance(sender)
 
     subcommand info:
         trigger:
-            send ""
+            send "" to sender
             if {maintenance} is set:
-                send "{@debug_prefix} &aLa manutenzione è attivata."
-                send "{@debug_prefix} &cMotivo: &e%{maintenance.reason}%"
+                set {_status} to tr(sender, "maintenance", "status.enabled", "&a")
+                tr_sendv(sender, "{@debug_prefix}", "maintenance", "info.current_status", "&a", "status", {_status})
+                send "{@debug_prefix} %tc_field(sender, "field.reason", maintenance_reason(sender), "&c")%" to sender
             else:
-                send "{@debug_prefix} &cLa manutenzione è disattivata."
-            send ""
+                set {_status} to tr(sender, "maintenance", "status.disabled", "&c")
+                tr_sendv(sender, "{@debug_prefix}", "maintenance", "info.current_status", "&c", "status", {_status})
+            send "" to sender
 
 command /manutenzionekick [<offline player>]:
     permission: maintenance.kick
     executable by: player and console
     trigger:
         if {maintenance} is not set:
-            send "%{-server.prefix::main}% &cLa manutenzione non è attiva!"
+            tr_send(sender, "%{-server.prefix::main}%", "maintenance", "error.not_enabled", "&c")
             stop
         if arg-1 is not set:
-            send "%{-server.prefix::main}% &cSpecifica il nome di un giocatore!"
+            send "%{-server.prefix::main}% %tc(sender, "error.player_name_required", "&c")%" to sender
             stop
         if arg-1 is not online:
-            send "%{-server.prefix::main}% &6%arg-1% &cè offline."
+            set {_name} to "&6%arg-1%"
+            send "%{-server.prefix::main}% %tcv(sender, "error.player_offline", "&c", "player", {_name})%" to sender
             stop
-        kick arg-1 due to "{@kick_message}"
+        kick arg-1 due to maintenance_kick_message(tr_pcode(arg-1))
 
-function EnableMaintenance(s: commandsender, r: text):
-    set {_who} to "dalla console"
-    if {_s} is a player:
-        set {_who} to "da &e%{_s}%&6"
+# Motivo personalizzato, oppure quello predefinito nella lingua di p
+function maintenance_reason(p: object) :: string:
+    if {maintenance.reason} is set:
+        return {maintenance.reason}
+    return tr({_p}, "maintenance", "default_reason", "&e")
+
+function maintenance_kick_message(p: object) :: string:
+    set {_title} to tr({_p}, "maintenance", "kick_screen.title", "&4&l")
+    set {_changes} to tr({_p}, "maintenance", "kick_screen.server_changes", "&a&l")
+    set {_discord} to trv({_p}, "maintenance", "kick_screen.discord_info", "&b", "channel", "&9smp")
+    set {_reason} to tc_field({_p}, "field.reason", maintenance_reason({_p}), "&c")
+    return "&c--- &8[&6&lS&e&lM&6&lP &f| %{_title}%&8] &c---%nl%%nl%%nl%%{_changes}%%nl%%nl%%{_discord}%%nl%%nl%%{_reason}%"
+
+function EnableMaintenance(s: commandsender, r: text = ""):
     set {maintenance} to true
-    set {maintenance.reason} to {_r}
+    if {_r} is "":
+        delete {maintenance.reason}
+    else:
+        set {maintenance.reason} to {_r}
     loop all players:
         if loop-player does not have permission "maintenance.kick.bypass":
-            kick loop-player due to "{@kick_message}"
-    broadcast ""
-    broadcast "{@debug_prefix} &6Manutenzione &aattivata &6%{_who}%."
-    broadcast "{@debug_prefix} &cMotivo: &e%{maintenance.reason}%"
-    broadcast ""
-    broadcast "&c&lTutti i giocatori sono stati espulsi dal server."
-    broadcast ""
+            kick loop-player due to maintenance_kick_message(loop-player)
+    loop all players:
+        maintenance_announce(loop-player, {_s}, true)
+    maintenance_announce(console, {_s}, true)
 
 function DisableMaintenance(s: commandsender):
-    set {_who} to "dalla console"
-    if {_s} is a player:
-        set {_who} to "da &e%{_s}%&6"
     delete {maintenance}
     delete {maintenance.reason}
-    broadcast ""
-    broadcast "{@debug_prefix} &6Manutenzione &cdisattivata &6%{_who}%."
-    broadcast ""
-    broadcast "&a&lI giocatori possono rientrare nel server."
-    broadcast ""
-    
+    loop all players:
+        maintenance_announce(loop-player, {_s}, false)
+    maintenance_announce(console, {_s}, false)
+
+function maintenance_announce(s: commandsender, by: commandsender, enabled: boolean):
+    if {_enabled} is true:
+        set {_status} to tr({_s}, "maintenance", "status.enabled", "&a")
+    else:
+        set {_status} to tr({_s}, "maintenance", "status.disabled", "&c")
+    send "" to {_s}
+    if {_by} is a player:
+        set {_name} to "&e%{_by}%"
+        tr_sendv({_s}, "{@debug_prefix}", "maintenance", "announcement.changed_by_player", "&6", ("status", "player"), ({_status}, {_name}))
+    else:
+        tr_sendv({_s}, "{@debug_prefix}", "maintenance", "announcement.changed_by_console", "&6", "status", {_status})
+    if {_enabled} is true:
+        send "{@debug_prefix} %tc_field({_s}, "field.reason", maintenance_reason({_s}), "&c")%" to {_s}
+        send "" to {_s}
+        send tr({_s}, "maintenance", "announcement.players_kicked", "&c&l") to {_s}
+    else:
+        send "" to {_s}
+        send tr({_s}, "maintenance", "announcement.players_can_join", "&a&l") to {_s}
+    send "" to {_s}
+
 every 10 ticks:
     {maintenance} is set
     loop all players:
         if {actionbar.maintenance.%loop-player%} is true:
-            send action bar "&c&l---&7&l{ &6Manutenzione: &a&lATTIVATA &7&l}&c&l---" to loop-player
+            set {_status} to tr(loop-player, "maintenance", "status.enabled") in uppercase
+            set {_status} to "&a&l%{_status}%"
+            set {_text} to trv(loop-player, "maintenance", "action_bar.maintenance_status", "&6", "status", {_status})
+            send action bar "&c&l---&7&l{ %{_text}% &7&l}&c&l---" to loop-player

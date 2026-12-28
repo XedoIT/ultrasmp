@@ -7,7 +7,7 @@ import:
 options:
     genre: {genre.%player%}
     genre_arg: {genre.%{_target}%}
-    server_version: "&4&lDEV &7v0.4.2"
+    server_version: "&4&lBETA &7v0.4.2"
 
     prefix_main: &4[&6&lS&e&lM&6&lP&4]&r
     # prefix_map: &a[&b&lMAPPA&a]
@@ -258,7 +258,7 @@ on join:
         send "----------------------------" to player
         send "" to player
         send "&6&k0 &e&lAVVISO %{-server.name_CAPS}% &6&k0" to player
-        send ""
+        send "" to player
         send " &6● &rIl server è ancora in &c&lBETA&r e potresti riscontrare &cbug &re &cproblemi di instabilità&r." to player
         #send "" to player
         send " &6● &rLe funzionalità potrebbero &asubire modifiche&r o &cessere rimosse&r durante lo sviluppo." to player
@@ -298,11 +298,9 @@ every tick:
         if loop-player's target block is reinforced deepslate:
             if loop-player's gamemode is survival:
                 if "%type of loop-player's tool%" contains "pickaxe":
-                    apply infinite haste 256 to loop-player:
+                    apply haste 256 to loop-player for 5 ticks:
                         hide the particles
                         hide the icon
-        else:
-            remove haste from loop-player
 
 
 # RISOLUZIONE DIMENSIONE GIOCATORE E AGGIORNAMENTO CAMBIO DI DIMENSIONE
@@ -368,17 +366,30 @@ command /broadcast <text:text>:
         broadcast "&c[&aAnnuncio&c]&r %{_text}%"
         play sound "entity.experience_orb.pickup" with volume 1 and pitch 0 at all players
 
-# LINK TEXTURE ULTRA SMP
+# MODPACK, TEXTURE E MAPPA
+function sendLinkMsg(p: player, before: text, label: text, url: text, after: text):
+    set {_a} to text component from {_before}
+    set {_l} to mini message from "<click:open_url:'%{_url}%'><aqua><u>%{_label}%</u></click>"
+    set {_z} to mini message from "<yellow>%{_after}%"
+    set {_msg} to merge components {_a}, {_l}, {_z}
+    send component {_msg} to {_p}
+
 command /texture:
+    executable by: player and console
     trigger:
-        send formatted "%{-server.prefix::main}% &ePuoi scaricare l'ultima versione della %{-server.name}% Pack <link:https://pack.ultrasmp.online/UltraSMP/Packs/texture-pack/>&b&nqui<reset>&e."
+        if sender is player:
+            sendLinkMsg(player, "%{-server.prefix::main}% &eScarica la %{-server.name}% Pack ", "qui", "https://site.ultrasmp.org/UltraSMP/Packs/texture-pack/", ".")
+        else:
+            send "%{-server.prefix::main}% &eLink della texture&f: https://site.ultrasmp.org/UltraSMP/Packs/texture-pack/"
 
-# LINK MODPACK ULTRA PACK
 command /modpack:
+    executable by: player and console
     trigger:
-        send formatted "%{-server.prefix::main}% &ePuoi scaricare il del Modpack della %{-server.name}% <link:https://pack.ultrasmp.online/UltraSMP/Packs/mod-pack/>&b&nqui<reset>&e."
+        if sender is player:
+            sendLinkMsg(player, "%{-server.prefix::main}% &eScarica il modpack della %{-server.name}% ", "qui", "https://site.ultrasmp.org/UltraSMP/Packs/mod-pack/", ".")
+        else:
+            send "%{-server.prefix::main}% &eLink del modpack&f: https://site.ultrasmp.org/UltraSMP/Packs/mod-pack/"
 
-# LINK MAPPA
 command /mappa:
     permission: command.mappa
     trigger:
@@ -508,6 +519,46 @@ command /renitem [<name: text>]:
             send "%{-server.prefix::main}% &cPer modificare il nome di un oggetto devi prima tenerlo in mano!"
             {@error_sound} at player for player
         stop
+
+
+# RIPARA OGGETTO IN MANO
+command /repairitem [<target: player>]:
+    #usage: %{-server.prefix::main}% &cUtilizzo: &6/repairitem [giocatore]
+    description: Ripara l'oggetto in mano
+    permission: repairitem.use
+    executable by: player
+    trigger:
+        set {_p} to {_target} ? player
+        if {_p} is not player:
+            if player doesn't have permission "repairitem.use.others":
+                send "%{-server.prefix::main}% &cNon hai il permesso di riparare l'oggetto di altri giocatori."
+                {@error_sound} at player for player
+                stop
+        if {_p}'s tool is air:
+            if {_p} is player:
+                send "%{-server.prefix::main}% &cPer riparare un oggetto devi prima tenerlo in mano!"
+            else:
+                send "%{-server.prefix::main}% &f%{_p}% &cnon ha nessun oggetto in mano."
+            {@error_sound} at player for player
+            stop
+        if max durability of {_p}'s tool is 0:
+            send "%{-server.prefix::main}% &cQuest'oggetto non può essere riparato."
+            {@error_sound} at player for player
+            stop
+        if damage of {_p}'s tool is 0:
+            send "%{-server.prefix::main}% &cQuest'oggetto è già al massimo della durabilità."
+            {@error_sound} at player for player
+            stop
+        set damage of {_p}'s tool to 0
+        if {_p} is player:
+            send "%{-server.prefix::main}% &aOggetto riparato!"
+            {@confirm_sound} at player for player
+        else:
+            send "%{-server.prefix::main}% &aHai riparato l'oggetto di &f%{_p}%&a."
+            {@confirm_sound} at player for player
+            send "%{-server.prefix::main}% &aIl tuo oggetto è stato riparato da &f%player%&a." to {_p}
+            {@confirm_sound} at {_p} for {_p}
+            
 
 # SKULLS
 command /skull [<target: offline player>]:

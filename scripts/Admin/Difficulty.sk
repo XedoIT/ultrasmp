@@ -2,51 +2,18 @@ options:
     confirm_sound: block.note_block.pling
     error_sound: entity.enderman.teleport
 
-    selected: &aSELEZIONATO!
-    not_selected: &eClicca per selezionare.
-
-    0: &fPacifica
-    1: &aFacile
-    2: &eNormale
-    3: &6&lDifficile
-    4: &4&lHardcore
-
-    0_hint: &fGoditi la tranquillità e gioca senza pensieri (e pericoli).
-    1_hint: &aI mostri saranno deboli, ma non sottovalutarli: sapranno comunque come ferirti!
-    2_hint: &eLa difficoltà predefinita di Minecraft, ma non dell'SMP. Fai attenzione ai pericoli!
-    3_hint: &6Qui le cose si fanno più interessanti! Tieni gli occhi aperti sui pericoli (e sulla tua Vita!)
-    4_hint_1: &cL'%{-server.name}% è stata impostata su %{-difficulty.info}%&c!
-    4_hint_2: &cCiò significa che non puoi permetterti di morire, altrimenti...
-
-    difficulty_changed: &7La difficoltà dell'SMP è stata impostata su %{-difficulty.info}%&7
-    already_set: %{-server.prefix::main}% &cLa difficoltà del server è già impostata su %{-difficulty.info}%&c!
-
-on load:
-    set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
-    if {difficulty.hardcore_mode} is set:
-        set {-difficulty.info} to "{@4}"
-        set {-difficulty.hardcore} to "{@selected}"
-    else if difficulty of all worlds is peaceful:
-        set {-difficulty.info} to "{@0}"
-        set {-difficulty.peaceful} to "{@selected}"
-    else if difficulty of all worlds is easy:
-        set {-difficulty.info} to "{@1}"
-        set {-difficulty.easy} to "{@selected}"
-    else if difficulty of all worlds is hard:
-        set {-difficulty.info} to "{@3}"
-        set {-difficulty.hard} to "{@selected}"
-    else:
-        set {-difficulty.info} to "{@2}"
-        set {-difficulty.normal} to "{@selected}"
-
 on join:
     if {difficulty.hardcore_mode} is true:
         wait 1 second
-        send ""
-        send "&c&k&l0 &cL'%{-server.name}% è stata impostata su &4&lHardcore&c! &c&k&l0" to player
-        send "&c&k&l0 &cOgni tua mossa sbagliata sarà fatale. &c&k&l0" to player
-        send ""
-        play sound "entity.wither.spawn" with volume 1 and pitch 0 at player for player
+        if player is online:
+            set {_d} to difficulty_info(player)
+            set {_line1} to trv(player, "difficulty", "hardcore.server_set_to", "&c", "difficulty", {_d})
+            set {_line2} to tr(player, "difficulty", "hardcore.every_mistake_fatal", "&c")
+            send ""
+            send "&c&k&l0 %{_line1}% &c&k&l0" to player
+            send "&c&k&l0 %{_line2}% &c&k&l0" to player
+            send ""
+            play sound "entity.wither.spawn" with volume 1 and pitch 0 at player for player
 
 command /difficulty:
     description: Modifica la difficoltà del server.
@@ -75,12 +42,46 @@ command /difficulty:
         trigger:
             SetHardcoreDifficulty(sender)
 
+# STATO DIFFICOLTÀ
+function difficulty_id() :: string:
+    if {difficulty.hardcore_mode} is set:
+        return "hardcore"
+    if difficulty of all worlds is peaceful:
+        return "peaceful"
+    if difficulty of all worlds is easy:
+        return "easy"
+    if difficulty of all worlds is hard:
+        return "hard"
+    return "normal"
+
+function difficulty_color(id: string) :: string:
+    if {_id} is "peaceful":
+        return "&f"
+    if {_id} is "easy":
+        return "&a"
+    if {_id} is "normal":
+        return "&e"
+    if {_id} is "hard":
+        return "&6&l"
+    return "&4&l"
+
+# Nome colorato della difficoltà attuale, nella lingua di p
+function difficulty_info(p: object) :: string:
+    set {_id} to difficulty_id()
+    return tc({_p}, "difficulty.name.%{_id}%", difficulty_color({_id}))
+
+# "SELEZIONATO!" oppure "Clicca per selezionare."
+function difficulty_selection(p: object, id: string) :: string:
+    if difficulty_id() is {_id}:
+        return tc({_p}, "common.selected", "&a")
+    return tc({_p}, "common.to_select", "&e")
+
 # FUNZIONI DIFFICOLTÀ
 function DifficultyHelpList(s: commandsender):
     send "" to {_s}
-    send "%{-server.prefix::main}% &fAttualmente il server è in %{-difficulty.info}%&f." to {_s}
+    tr_sendv({_s}, "%{-server.prefix::main}%", "difficulty", "help.current_difficulty", "&f", "difficulty", difficulty_info({_s}))
     send "" to {_s}
-    send "%{-server.prefix::main}% &6Comandi per cambiare difficoltà:" to {_s}
+    tr_send({_s}, "%{-server.prefix::main}%", "difficulty", "help.change_commands", "&6")
     send "%{-server.prefix::main}% &7/difficulty &fpeaceful" to {_s}
     send "%{-server.prefix::main}% &7/difficulty &aeasy" to {_s}
     send "%{-server.prefix::main}% &7/difficulty &enormal" to {_s}
@@ -89,85 +90,55 @@ function DifficultyHelpList(s: commandsender):
     send "" to {_s}
 
 function SetPeacefulDifficulty(s: commandsender):
-    if difficulty of all worlds is peaceful:
-        send "{@already_set}" to {_s}
-        if {_s} is a player:
-            play sound "{@error_sound}" with volume 1 and pitch 0 at {_s} for {_s}
-        stop
-    set difficulty of all worlds to peaceful
-    set {-difficulty.info} to "{@0}"
-    set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
-    set {-difficulty.peaceful} to "{@selected}"
-    delete {difficulty.hardcore_mode}
-    if {_s} is a player:
-        play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
-    send "%{-server.prefix::main}% {@0_hint}" to all players
+    SetServerDifficulty({_s}, "peaceful")
 
 function SetEasyDifficulty(s: commandsender):
-    if difficulty of all worlds is easy:
-        send "{@already_set}" to {_s}
-        if {_s} is a player:
-            play sound "{@error_sound}" with volume 1 and pitch 0 at {_s} for {_s}
-        stop
-    set difficulty of all worlds to easy
-    set {-difficulty.info} to "{@1}"
-    set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
-    set {-difficulty.easy} to "{@selected}"
-    delete {difficulty.hardcore_mode}
-    if {_s} is a player:
-        play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
-    send "%{-server.prefix::main}% {@1_hint}" to all players
+    SetServerDifficulty({_s}, "easy")
 
 function SetNormalDifficulty(s: commandsender):
-    if difficulty of all worlds is normal:
-        send "{@already_set}" to {_s}
-        if {_s} is a player:
-            play sound "{@error_sound}" with volume 1 and pitch 0 at {_s} for {_s}
-        stop
-    set difficulty of all worlds to normal
-    set {-difficulty.info} to "{@2}"
-    set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
-    set {-difficulty.normal} to "{@selected}"
-    delete {difficulty.hardcore_mode}
-    if {_s} is a player:
-        play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
-    send "%{-server.prefix::main}% {@2_hint}" to all players
+    SetServerDifficulty({_s}, "normal")
 
 function SetHardDifficulty(s: commandsender):
-    if {difficulty.hardcore_mode} is not set:
-        if difficulty of all worlds is hard:
-            send "{@already_set}" to {_s}
-            if {_s} is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at {_s} for {_s}
-            stop
-    set difficulty of all worlds to hard
-    set {-difficulty.info} to "{@3}"
-    set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
-    set {-difficulty.hard} to "{@selected}"
-    delete {difficulty.hardcore_mode}
-    if {_s} is a player:
-        play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
-    send "%{-server.prefix::main}% {@3_hint}" to all players
+    SetServerDifficulty({_s}, "hard")
 
 function SetHardcoreDifficulty(s: commandsender):
-    if {difficulty.hardcore_mode} is set:
-        send "{@already_set}" to {_s}
+    SetServerDifficulty({_s}, "hardcore")
+
+function SetServerDifficulty(s: commandsender, id: string):
+    if difficulty_id() is {_id}:
+        tr_sendv({_s}, "%{-server.prefix::main}%", "difficulty", "error.already_set", "&c", "difficulty", difficulty_info({_s}))
         if {_s} is a player:
             play sound "{@error_sound}" with volume 1 and pitch 0 at {_s} for {_s}
         stop
-    set difficulty of all worlds to hard
-    set {-difficulty.info} to "{@4}"
-    set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
-    set {-difficulty.hardcore} to "{@selected}"
-    set {difficulty.hardcore_mode} to true
+    if {_id} is "peaceful":
+        set difficulty of all worlds to peaceful
+    else if {_id} is "easy":
+        set difficulty of all worlds to easy
+    else if {_id} is "normal":
+        set difficulty of all worlds to normal
+    else:
+        set difficulty of all worlds to hard
+    if {_id} is "hardcore":
+        set {difficulty.hardcore_mode} to true
+    else:
+        delete {difficulty.hardcore_mode}
     if {_s} is a player:
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
-    broadcast "%{-server.prefix::main}% {@difficulty_changed}."
-    send "%{-server.prefix::main}% {@4_hint_1}" to all players
-    send "%{-server.prefix::main}% {@4_hint_2}" to all players
-    send all players title "&c&k☠ &4&lHARDCORE MODE &c&k☠" with subtitle "&cOgni tua mossa sbagliata sarà fatale!" for 8 seconds with 0.5 seconds fade in and 1 seconds fade out
-    play sound "entity.wither.spawn" with volume 1 and pitch 0 at all players
+    tr_sendv(console, "%{-server.prefix::main}%", "difficulty", "announcement.difficulty_changed", "&7", "difficulty", difficulty_info(console))
+    loop all players:
+        difficulty_announce(loop-player, {_id})
+    if {_id} is "hardcore":
+        play sound "entity.wither.spawn" with volume 1 and pitch 0 at all players
+
+function difficulty_announce(p: player, id: string):
+    set {_d} to difficulty_info({_p})
+    tr_sendv({_p}, "%{-server.prefix::main}%", "difficulty", "announcement.difficulty_changed", "&7", "difficulty", {_d})
+    if {_id} is not "hardcore":
+        tr_send({_p}, "%{-server.prefix::main}%", "difficulty", "hint.%{_id}%", difficulty_color({_id}))
+        stop
+    tr_sendv({_p}, "%{-server.prefix::main}%", "difficulty", "hardcore.server_set_to", "&c", "difficulty", {_d})
+    tr_send({_p}, "%{-server.prefix::main}%", "difficulty", "hardcore.cannot_die", "&c")
+    set {_t} to tr({_p}, "difficulty", "hardcore.title", "&4&l")
+    set {_title} to "&c&k☠ %{_t}% &c&k☠"
+    set {_sub} to tr({_p}, "difficulty", "hardcore.every_mistake_fatal", "&c")
+    send {_p} title {_title} with subtitle {_sub} for 8 seconds with 0.5 seconds fade in and 1 seconds fade out

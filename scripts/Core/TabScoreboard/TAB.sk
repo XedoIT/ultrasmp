@@ -43,10 +43,10 @@ every tick:
             set {_rank} to tc({_l}, "label.reputation", "&f&l")
             set {_rankname} to rk_rank_of(loop-player, loop-player)
             set {_calendar} to tr({_l}, "tab", "label.real_time", "&f&l")
-            set {_difficulty} to trv({_l}, "tab", "label.difficulty", "&3", "difficulty", "%{-difficulty.info}%")
+            set {_difficulty} to trv({_l}, "tab", "label.difficulty", "&3", "difficulty", "%difficulty_info(player)%")
             set {_date} to "%{_c}%%placeholder "localtime_time_dd/MM/yyyy" from loop-player%"
             set {_hour} to "%{_c}%%placeholder "localtime_time_HH:mm:ss" from loop-player%"
-            set tab header to "%{_title}%%nl%%nl%%{_welcome}%%nl%%nl%%{_wline}%%nl%%{_sep}%" and footer to "%{_sep}%%nl%%nl%%{_fame}%%nl%&b%regex({fama::%loop-player%})%%nl%%nl%%{_rank}%%nl%%{_rankname}%%nl%%nl%%{-pvp.status.message}%%nl%%nl%%{_difficulty}%%nl%%nl%%{_calendar}%%nl%%{_date}% &f- %{_hour}%" for loop-player
+            set tab header to "%{_title}%%nl%%nl%%{_welcome}%%nl%%nl%%{_wline}%%nl%%{_sep}%" and footer to "%{_sep}%%nl%%nl%%{_fame}%%nl%&b%regex({fama::%loop-player%})%%nl%%nl%%{_rank}%%nl%%{_rankname}%%nl%%nl%%pvp_status(player)%%nl%%nl%%{_difficulty}%%nl%%nl%%{_calendar}%%nl%%{_date}% &f- %{_hour}%" for loop-player
 
 every 2 seconds:
     loop all players:

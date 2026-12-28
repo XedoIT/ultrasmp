@@ -1,3 +1,4 @@
+# Usata solo per il file di log (sempre in italiano, anche durante lo spegnimento)
 function uptimeUnit(n: number, singular: text, plural: text) :: text:
     if {_n} = 1:
         return {_singular}
@@ -20,11 +21,12 @@ on skript stop:
 
 command /uptime:
     trigger:
-        set {_giorni} to uptimeUnit({-uptime.days}, "giorno", "giorni")
-        set {_ore} to uptimeUnit({-uptime.hours}, "ora", "ore")
-        set {_minuti} to uptimeUnit({-uptime.minutes}, "minuto", "minuti")
-        set {_secondi} to uptimeUnit({-uptime.seconds}, "secondo", "secondi")
-        send "&aIl server è online da &b%{-uptime.days}% %{_giorni}%&a, &b%{-uptime.hours}% %{_ore}%&a, &b%{-uptime.minutes}% %{_minuti}% &ae &b%{-uptime.seconds}% %{_secondi}% &a(&b%{-uptime.time}%&a)."
+        set {_d} to "&b%tc_time(sender, "day", {-uptime.days})%"
+        set {_h} to "&b%tc_time(sender, "hour", {-uptime.hours})%"
+        set {_m} to "&b%tc_time(sender, "minute", {-uptime.minutes})%"
+        set {_s} to "&b%tc_time(sender, "second", {-uptime.seconds})%"
+        set {_start} to "&b%{-uptime.time}%"
+        send tcv(sender, "uptime.online_since", "&a", ("days", "hours", "minutes", "seconds", "start_date"), ({_d}, {_h}, {_m}, {_s}, {_start})) to sender
 
 every second:
     add 1 to {-uptime.seconds}
@@ -42,7 +44,7 @@ every second:
                 add 1 to {-uptime.days}
 
 every 10 ticks:
-    set {_actionbar} to "&aTempo di attività server: &f%{-uptime.days}%:%{-uptime.hours}%:%{-uptime.minutes}%:%{-uptime.seconds}%"
+    set {_time} to "&f%{-uptime.days}%:%{-uptime.hours}%:%{-uptime.minutes}%:%{-uptime.seconds}%"
     loop all players:
         if {actionbar.uptime.%loop-player%} is true:
-            send action bar {_actionbar} to loop-player
+            send action bar tcv(loop-player, "uptime.action_bar.server_uptime", "&a", "time", {_time}) to loop-player

@@ -23,10 +23,10 @@ options:
     low_damage: 5
     low_damage_color: &a
     medium_damage: 9
-    medium_damage_color: "<##ff5a1a>"
+    medium_damage_color: &c
     high_damage: 14
-    high_damage_color: &c
-    max_damage_color: &4
+    high_damage_color: &4
+    max_damage_color: &5
     
     crit_color: "<##ffd700>"
 
@@ -62,7 +62,7 @@ function DamageIndicatorColor(i: number, k: text = "") :: text:
     if {_i} < {@low_damage}:
         return "{@low_damage_color}"
     if {_i} < {@medium_damage}:
-        return {@medium_damage_color}
+        return "{@medium_damage_color}"
     if {_i} < {@high_damage}:
         return "{@high_damage_color}"
     return "{@max_damage_color}"

@@ -6,60 +6,19 @@ options:
 
     gui_background: sGet({_p}, "customization.gui_background")
 
-    selected: &aSELEZIONATO!
-    not_selected: &eClicca per selezionare.
-
-    0: &fPacifica
-    1: &aFacile
-    2: &eNormale
-    3: &6&lDifficile
-    4: &4&lHardcore
-
-    0_hint: &fGoditi la tranquillità e gioca senza pensieri (e pericoli).
-    1_hint: &aI mostri saranno deboli, ma non sottovalutarli: sapranno comunque come ferirti!
-    2_hint: &eLa difficoltà predefinita di Minecraft, ma non dell'SMP. Fai attenzione ai pericoli!
-    3_hint: &6Qui le cose si fanno più interessanti! Tieni gli occhi aperti sui pericoli (e sulla tua Vita!)
-    4_hint_1: &cL'%{-server.name}% è stata impostata su &4&lHardcore&c!
-    4_hint_2: &cCiò significa che non puoi permetterti di morire, altrimenti...
-
-    difficulty_changed: &7La difficoltà dell'SMP è stata impostata su %{-difficulty.info}%&7
-    already_set: %{-server.prefix::main}% &cLa difficoltà del server è già impostata su %{-difficulty.info}%&c!
-
-    genre_v: {genre.%victim%}
-    genre_lp: {genre.%loop-player%}
-    fly: {playerinfo.fly::%loop-player%}
-    god: {playerinfo.god::%loop-player%}
-
 
 # ============================================================
 #  EVENTI
 # ============================================================
 
 on chat with priority lowest:
-    if {-sm.%player%.gms} is true:
+    if {-su.pending_gamemode::%player%} is set:
         cancel event
-        delete {-sm.%player%.gms}
+        set {_id} to {-su.pending_gamemode::%player%}
+        delete {-su.pending_gamemode::%player%}
         set {_name} to uncolored message
         wait 1 tick
-        applyGamemode(player, {_name}, survival, "sopravvivenza")
-    else if {-sm.%player%.gmc} is true:
-        cancel event
-        delete {-sm.%player%.gmc}
-        set {_name} to uncolored message
-        wait 1 tick
-        applyGamemode(player, {_name}, creative, "creativa")
-    else if {-sm.%player%.gma} is true:
-        cancel event
-        delete {-sm.%player%.gma}
-        set {_name} to uncolored message
-        wait 1 tick
-        applyGamemode(player, {_name}, adventure, "avventura")
-    else if {-sm.%player%.gmsp} is true:
-        cancel event
-        delete {-sm.%player%.gmsp}
-        set {_name} to uncolored message
-        wait 1 tick
-        applyGamemode(player, {_name}, spectator (gamemode), "spettatore")
+        applyGamemode(player, {_name}, {_id})
 
 on death of player:
     if isInDuel(victim) is true:
@@ -72,12 +31,13 @@ on death of player:
         set {difficulty.info.hardcore_death::%victim%} to true
         set {difficulty.info.hardcore_death.%victim%.marker} to "&4☠"
         execute console command "/lp user %victim% parent set death"
-        if {@genre_v} is "%{-server.genre.female}%":
-            set death message to "&c%victim% è diventata un fantasma!"
-            #send "%{server.prefix.main}% &4&lSei morto! &cTornerai in vita quando la modalità Hardcore sarà disattivata." to victim
-        else:
-            set death message to "&c%victim% è diventato un fantasma!"
-            #send "%{server.prefix.main}% &4&lSei morta! &cTornerai in vita quando la modalità Hardcore sarà disattivata." to victim
+        set death message to ""
+        set {_dead} to victim
+        set {_name} to "%victim%"
+        loop all players:
+            send tgv(loop-player, {_dead}, "serverutility", "ghost.became_ghost", "&c", "player", {_name}) to loop-player
+        send tgv(console, {_dead}, "serverutility", "ghost.became_ghost", "&c", "player", {_name}) to console
+        #send "%{-server.prefix::main}% %tg(victim, victim, "serverutility", "ghost.you_died", "&4&l")% %tr(victim, "serverutility", "ghost.revive_when_hardcore_disabled", "&c")%" to victim
 
 every second:
     loop all players:
@@ -91,30 +51,32 @@ every second:
                     hide the icon
                 make loop-player invulnerable
                 set loop-player's flight mode to true
-                send action bar "&cSei un fantasma! &6La tua esperienza di gioco non è più la stessa." to loop-player
+                set {_a} to tr(loop-player, "serverutility", "ghost.you_are_ghost", "&c")
+                set {_b} to tr(loop-player, "serverutility", "ghost.experience_changed", "&6")
+                send action bar "%{_a}% %{_b}%" to loop-player
 
 on break:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
-        send "%{-server.prefix::main}% &cNon puoi distruggere blocchi finché sei un fantasma." to player
+        tr_send(player, "%{-server.prefix::main}%", "serverutility", "ghost.cannot_break", "&c")
 
 on place:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
-        send "%{-server.prefix::main}% &cNon puoi piazzare blocchi finché sei un fantasma." to player
+        tr_send(player, "%{-server.prefix::main}%", "serverutility", "ghost.cannot_place", "&c")
 
 on command:
     if {difficulty.info.hardcore_death::%player%} is true:
         if command isn't "home", "back", "msg" or "r":
             cancel event
-            send "%{-server.prefix::main}% &cNon puoi eseguire questo comando finché sei un fantasma."
+            tr_send(player, "%{-server.prefix::main}%", "serverutility", "ghost.cannot_use_command", "&c")
             # send "%{-server.prefix::main}% &6%player% &cha provato ad eseguire il comando &e/%command% &cda fantasma." to console
 
 on damage:
     if attacker is a player:
         if {difficulty.info.hardcore_death::%attacker%} is true:
             cancel event
-            send "%{-server.prefix::main}% &cNon puoi ferire nessuno finché sei un fantasma." to attacker
+            tr_send(attacker, "%{-server.prefix::main}%", "serverutility", "ghost.cannot_hurt", "&c")
 
 on food level change:
     if {difficulty.info.hardcore_death::%player%} is true:
@@ -123,7 +85,7 @@ on food level change:
 on drop:
     if {difficulty.info.hardcore_death::%player%} is true:
         cancel event
-        send "%{-server.prefix::main}% &cNon puoi buttare oggetti a terra finché sei un fantasma." to player
+        tr_send(player, "%{-server.prefix::main}%", "serverutility", "ghost.cannot_drop", "&c")
 
 on pickup:
     if {difficulty.info.hardcore_death::%player%} is true:
@@ -145,10 +107,10 @@ every second:
                     set loop-player's flight mode to false
                     ApplyFlyState(loop-player)
                 execute console command "/lp user %loop-player% parent set default"
-                if {@genre_lp} is "%{-server.genre.male}%":
-                    send "%{-server.prefix::main}% &bSei tornato in vita! Puoi riprendere la tua avventura normalmente." to loop-player
-                else:
-                    send "%{-server.prefix::main}% &dSei tornata in vita! Puoi riprendere la tua avventura normalmente." to loop-player
+                set {_color} to "&b"
+                if tc_gender(loop-player) is "female":
+                    set {_color} to "&d"
+                send "%{-server.prefix::main}% %tg(loop-player, loop-player, "serverutility", "ghost.revived", {_color})%" to loop-player
 
 
 # ============================================================
@@ -156,67 +118,57 @@ every second:
 # ============================================================
 
 # Chiede in chat il nome del giocatore (poi gestito da "on chat")
-function askGamemodeTarget(p: player, name: text):
+function askGamemodeTarget(p: player, id: string):
     close {_p}'s inventory
-    send "%{-server.prefix::main}% &7Chi vuoi mettere in &f%{_name}%&7?" to {_p}
+    set {-su.pending_gamemode::%{_p}%} to {_id}
+    set {_gm_name} to tr({_p}, "serverutility", "gamemode.name_in_sentence.%{_id}%", "&f")
+    tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "gamemode.ask_target", "&7", "gamemode", {_gm_name})
     play sound "{@check_sound}" with volume 1 and pitch 2 at {_p} for {_p}
 
 # Applica la gamemode al giocatore scritto in chat
-function applyGamemode(sender: player, name: text, gm: gamemode, label: text):
+function applyGamemode(p: player, name: text, id: string):
     set {_target} to player({_name})
     if {_target} is not set:
-        send "%{-server.prefix::main}% &6%{_name}% &cè offline." to {_sender}
-        play sound "{@error_sound}" with volume 1 and pitch 0 at {_sender} for {_sender}
-        openServerUtility({_sender})
+        set {_offline} to "&6%{_name}%"
+        send "%{-server.prefix::main}% %tcv({_p}, "error.player_offline", "&c", "player", {_offline})%" to {_p}
+        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+        openServerUtility({_p})
         stop
+    if {_id} is "survival":
+        set {_gm} to survival
+    else if {_id} is "creative":
+        set {_gm} to creative
+    else if {_id} is "adventure":
+        set {_gm} to adventure
+    else:
+        set {_gm} to spectator (gamemode)
+    set {_gm_name} to tr({_p}, "serverutility", "gamemode.name_in_sentence.%{_id}%")
+    set {_target_name} to "%{_target}%"
     if gamemode of {_target} isn't {_gm}:
-        if {_gm} is survival:
+        if {_id} is "survival":
             SetSurvivalGamemode({_target})
             ToggleNoFlyGM({_target})
-        else if {_gm} is creative:
+        else if {_id} is "creative":
             SetCreativeGamemode({_target})
             ToggleFlyGM({_target})
-        else if {_gm} is adventure:
+        else if {_id} is "adventure":
             SetAdventureGamemode({_target})
             ToggleNoFlyGM({_target})
         else:
             SetSpectatorGamemode({_target})
             ToggleFlyGM({_target})
-        send "%{-server.prefix::main}% &aModalità &c%{_label}% &aimpostata per &e%{_target}%&a." to {_sender}
-        send "%{-server.prefix::main}% &aSei in modalità &c%{_label}%&a." to {_target}
-        play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_sender} for {_sender}
+        set {_a} to "&c%{_gm_name}%"
+        set {_b} to "&e%{_target_name}%"
+        tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "gamemode.set_for_player", "&a", ("gamemode", "player"), ({_a}, {_b}))
+        set {_own} to tr({_target}, "serverutility", "gamemode.name_in_sentence.%{_id}%", "&c")
+        tr_sendv({_target}, "%{-server.prefix::main}%", "serverutility", "gamemode.you_are_now", "&a", "gamemode", {_own})
+        play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_p} for {_p}
         play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_target} for {_target}
     else:
-        send "%{-server.prefix::main}% &6%{_target}% &cè già in modalità &a%{_label}%&c!" to {_sender}
-        play sound "{@error_sound}" with volume 1 and pitch 0 at {_sender} for {_sender}
-    openServerUtility({_sender})
-
-
-# ============================================================
-#  FUNZIONI: DIFFICOLTÀ
-# ============================================================
-
-function smpDifficultyAlready(p: player):
-    send "%{-server.prefix::main}% {@already_set}" to {_p}
-    play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
-
-# id = nome della variabile {difficulty.<id>} del pulsante, label = testo di {-difficulty.info}
-function setSMPDifficulty(p: player, d: difficulty, id: text, label: text, msg: text):
-    set difficulty of all worlds to {_d}
-    set {-difficulty.info} to {_label}
-    set {-difficulty.peaceful}, {-difficulty.easy}, {-difficulty.normal}, {-difficulty.hard} and {-difficulty.hardcore} to "{@not_selected}"
-    set {-difficulty.%{_id}%} to "{@selected}"
-    if {_id} is "hardcore":
-        set {difficulty.hardcore_mode} to true
-    else:
-        delete {difficulty.hardcore_mode}
-    play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_p} for {_p}
-    broadcast "%{-server.prefix::main}% {@difficulty_changed}"
-    send "%{-server.prefix::main}% %{_msg}%" to all players
-    if {_id} is "hardcore":
-        send "%{-server.prefix::main}% {@4_hint_2}" to all players
-        send all players title "&c&k&l0 &4&lHARDCORE MODE &c&k&l0" with subtitle "&cOgni tua mossa sbagliata sarà fatale!" for 5 seconds with 0.5 seconds fade in and 0.5 seconds fade out
-        play sound "entity.wither.spawn" with volume 1 and pitch 0 at all players
+        set {_a} to "&6%{_target_name}%"
+        set {_b} to "&a%{_gm_name}%"
+        tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "gamemode.already_in", "&c", ("player", "gamemode"), ({_a}, {_b}))
+        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
     openServerUtility({_p})
 
 
@@ -226,83 +178,141 @@ function setSMPDifficulty(p: player, d: difficulty, id: text, label: text, msg: 
 
 function setSMPTime(p: player, t: time, label: text):
     set time of the world "smp" to {_t}
-    send "%{-server.prefix::main}% &7Ora di gioco impostata alle %{_label}%&7." to {_p}
+    tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "time.changed", "&7", "time", {_label})
 
 
 # ============================================================
 #  GUI
 # ============================================================
 
-function guiDifficulty(gui: inventory):
-    set slot 10 and 16 of {_gui} to compass named "&2Difficoltà" with lore "&7Gestisci la difficoltà dell'SMP."
-    set slot 11 of {_gui} to white concrete named "{@0}" with lore "&7Imposta la difficoltà del server", "&7su &f&lPacifica&7.", "", "&3Attualmente l'SMP è in %{-difficulty.info}%", "" and "%{-difficulty.peaceful}%"
-    set slot 12 of {_gui} to lime concrete named "{@1}" with lore "&7Imposta la difficoltà del server", "&7su &a&lFacile&7.", "", "&3Attualmente l'SMP è in %{-difficulty.info}%", "" and "%{-difficulty.easy}%"
-    set slot 13 of {_gui} to yellow concrete named "{@2}" with lore "&7Imposta la difficoltà del server", "&7su &e&lNormale&7.", "", "&3Attualmente l'SMP è in %{-difficulty.info}%", "" and "%{-difficulty.normal}%"
-    set slot 14 of {_gui} to orange concrete named "{@3}" with lore "&7Imposta la difficoltà del server", "&7su &6&lDifficile&7.", "", "&3Attualmente l'SMP è in %{-difficulty.info}%", "" and "%{-difficulty.hard}%"
-    set slot 15 of {_gui} to red concrete named "{@4}" with lore "&7Imposta la difficoltà del server", "&7su &c&lHardcore&7.", "", "&4&lATTENZIONE!", "&cQuesta difficoltà non permette di", "&crinascere alla morte!", "&4&lSelezionala a tuo rischio!", "", "&3Attualmente l'SMP è in %{-difficulty.info}%", "" and "%{-difficulty.hardcore}%"
+function su_difficulty_lore(p: player, id: string, color: string) :: strings:
+    set {_name} to tc({_p}, "difficulty.name.%{_id}%", "%{_color}%&l")
+    add tr({_p}, "serverutility", "difficulty.set_line_1", "&7") to {_l::*}
+    add trv({_p}, "serverutility", "difficulty.set_line_2", "&7", "difficulty", {_name}) to {_l::*}
+    add "" to {_l::*}
+    if {_id} is "hardcore":
+        add tc({_p}, "label.warning", "&4&l") to {_l::*}
+        add tr({_p}, "serverutility", "difficulty.hardcore_warning_line_1", "&c") to {_l::*}
+        add tr({_p}, "serverutility", "difficulty.hardcore_warning_line_2", "&c") to {_l::*}
+        add tr({_p}, "serverutility", "difficulty.hardcore_warning_line_3", "&4&l") to {_l::*}
+        add "" to {_l::*}
+    add trv({_p}, "serverutility", "difficulty.current", "&3", "difficulty", difficulty_info({_p})) to {_l::*}
+    add "" to {_l::*}
+    add difficulty_selection({_p}, {_id}) to {_l::*}
+    return {_l::*}
 
-function guiTime(gui: inventory):
-    set slot 19 and 25 of {_gui} to clock named "&bOra di gioco" with lore "&7Modifica l'ora di gioco dell'SMP."
-    set slot 20 of {_gui} to yellow stained glass pane named "&eAlba" with lore "&7Imposta l'ora di gioco alle &c06:00"
-    set slot 21 of {_gui} to orange stained glass pane named "&6Prima mattinata" with lore "&7Imposta l'ora di gioco alle &c09:00"
-    set slot 22 of {_gui} to red stained glass pane named "&cMezzogiorno" with lore "&7Imposta l'ora di gioco alle &c12:00"
-    set slot 23 of {_gui} to orange stained glass pane named "&6Tramonto" with lore "&7Imposta l'ora di gioco alle &c18:30"
-    set slot 24 of {_gui} to blue stained glass pane named "&9Mezzanotte" with lore "&7Imposta l'ora di gioco alle &c00:00"
+function guiDifficulty(gui: inventory, p: player):
+    set {_title} to tr({_p}, "serverutility", "difficulty.item_name", "&2")
+    set {_desc} to tr({_p}, "serverutility", "difficulty.item_description", "&7")
+    set slot 10 and 16 of {_gui} to compass named {_title} with lore {_desc}
+
+    # slot 11
+    set {_n} to tc({_p}, "difficulty.name.peaceful", difficulty_color("peaceful"))
+    # slot 12
+    set {_n} to tc({_p}, "difficulty.name.easy", difficulty_color("easy"))
+    # slot 13
+    set {_n} to tc({_p}, "difficulty.name.normal", difficulty_color("normal"))
+    # slot 14
+    set {_n} to tc({_p}, "difficulty.name.hard", difficulty_color("hard"))
+    # slot 15
+    set {_n} to tc({_p}, "difficulty.name.hardcore", difficulty_color("hardcore"))
+
+function su_time_lore(p: player, time: string) :: string:
+    return trv({_p}, "serverutility", "time.set_to_description", "&7", "time", {_time})
+
+function guiTime(gui: inventory, p: player):
+    set {_n} to tr({_p}, "serverutility", "time.item_name", "&b")
+    set {_d} to tr({_p}, "serverutility", "time.item_description", "&7")
+    set slot 19 and 25 of {_gui} to clock named {_n} with lore {_d}
+
+    set {_n} to tr({_p}, "serverutility", "time.dawn", "&e")
+    set {_d} to su_time_lore({_p}, "&c06:00")
+    set slot 20 of {_gui} to yellow stained glass pane named {_n} with lore {_d}
+
+    set {_n} to tr({_p}, "serverutility", "time.early_morning", "&6")
+    set {_d} to su_time_lore({_p}, "&c09:00")
+    set slot 21 of {_gui} to orange stained glass pane named {_n} with lore {_d}
+
+    set {_n} to tr({_p}, "serverutility", "time.noon", "&c")
+    set {_d} to su_time_lore({_p}, "&c12:00")
+    set slot 22 of {_gui} to red stained glass pane named {_n} with lore {_d}
+
+    set {_n} to tr({_p}, "serverutility", "time.sunset", "&6")
+    set {_d} to su_time_lore({_p}, "&c18:30")
+    set slot 23 of {_gui} to orange stained glass pane named {_n} with lore {_d}
+
+    set {_n} to tr({_p}, "serverutility", "time.midnight", "&9")
+    set {_d} to su_time_lore({_p}, "&c00:00")
+    set slot 24 of {_gui} to blue stained glass pane named {_n} with lore {_d}
+
+function su_gamemode_lore(p: player, id: string) :: strings:
+    set {_name} to tr({_p}, "serverutility", "gamemode.name.%{_id}%", "&e")
+    add tr({_p}, "serverutility", "gamemode.set_line_1", "&7") to {_l::*}
+    add trv({_p}, "serverutility", "gamemode.set_line_2", "&7", "gamemode", {_name}) to {_l::*}
+    return {_l::*}
 
 function guiGamemode(gui: inventory, p: player):
-    set slot 37 and 43 of {_gui} to skull of {_p} named "&eModalità di gioco" with lore "&7Modifica la modalità di gioco" and "&7di un giocatore."
-    set slot 38 of {_gui} to iron sword with nbt from {@no_flags} named "&9Sopravvivenza" with lore "&7Imposta la modalità di gioco di un" and "&7giocatore su &eSopravvivenza&7."
-    set slot 39 of {_gui} to grass block named "&aCreativa" with lore "&7Imposta la modalità di gioco di un" and "&7giocatore su &eCreativa&7."
-    set slot 41 of {_gui} to map named "&2Avventura" with lore "&7Imposta la modalità di gioco di un" and "&7giocatore su &eAvventura&7."
-    set slot 42 of {_gui} to ender eye named "&bSpettatore" with lore "&7Imposta la modalità di gioco di un" and "&7giocatore su &eSpettatore&7."
+    set {_n} to tr({_p}, "serverutility", "gamemode.item_name", "&e")
+    add tr({_p}, "serverutility", "gamemode.item_description_line_1", "&7") to {_d::*}
+    add tr({_p}, "serverutility", "gamemode.item_description_line_2", "&7") to {_d::*}
+    set slot 37 and 43 of {_gui} to skull of {_p} named {_n} with lore {_d::*}
+
+    set {_n} to tr({_p}, "serverutility", "gamemode.name.survival", "&9")
+    set {_l::*} to su_gamemode_lore({_p}, "survival")
+    set slot 38 of {_gui} to iron sword with nbt from {@no_flags} named {_n} with lore {_l::*}
+
+    set {_n} to tr({_p}, "serverutility", "gamemode.name.creative", "&a")
+    set {_l::*} to su_gamemode_lore({_p}, "creative")
+    set slot 39 of {_gui} to grass block named {_n} with lore {_l::*}
+
+    set {_n} to tr({_p}, "serverutility", "gamemode.name.adventure", "&2")
+    set {_l::*} to su_gamemode_lore({_p}, "adventure")
+    set slot 41 of {_gui} to map named {_n} with lore {_l::*}
+
+    set {_n} to tr({_p}, "serverutility", "gamemode.name.spectator", "&b")
+    set {_l::*} to su_gamemode_lore({_p}, "spectator")
+    set slot 42 of {_gui} to ender eye named {_n} with lore {_l::*}
 
 function openServerUtility(p: player):
-    set {_gui} to a new chest inventory with 6 rows named "Utilità Server"
+    set {_title} to tr({_p}, "serverutility", "title")
+    set {_gui} to a new chest inventory with 6 rows named {_title}
     if {@gui_background} is true:
         set {_black} to hideTip(black stained glass pane)
         set {_gray} to hideTip(gray stained glass pane)
         loop integers from 0 to 53:
             set slot loop-value of {_gui} to {_black}
         set slot 40 of {_gui} to {_gray}
-    guiDifficulty({_gui})
-    guiTime({_gui})
+    guiDifficulty({_gui}, {_p})
+    guiTime({_gui}, {_p})
     guiGamemode({_gui}, {_p})
-    set slot 49 of {_gui} to arrow named "&aIndietro" with lore "&7Torna a Profilo &7&lSMP"
+    set {_back} to tc({_p}, "gui.back_button.name", "&a")
+    set {_previous} to tc_smp({_p}, "&7")
+    set {_line} to tcv({_p}, "gui.back_button.line_1", "&7", "previous", {_previous})
+    set slot 49 of {_gui} to arrow named {_back} with lore {_line}
     open {_gui} to {_p}
 
 on inventory click:
-    if name of event-inventory is "Utilità Server":
+    set {_title} to tr(player, "serverutility", "title")
+    if name of event-inventory is {_title}:
         if type of event-inventory is chest inventory:
             cancel event
             if click type is left mouse button:
-                # Difficoltà
+                # Difficoltà (la logica è in Difficulty.sk)
                 if index of event-slot is 11:
-                    if difficulty of all worlds isn't peaceful:
-                        setSMPDifficulty(player, peaceful, "peaceful", "{@0}", "{@0_hint}")
-                    else:
-                        smpDifficultyAlready(player)
+                    SetServerDifficulty(player, "peaceful")
+                    openServerUtility(player)
                 else if index of event-slot is 12:
-                    if difficulty of all worlds isn't easy:
-                        setSMPDifficulty(player, easy, "easy", "{@1}", "{@1_hint}")
-                    else:
-                        smpDifficultyAlready(player)
+                    SetServerDifficulty(player, "easy")
+                    openServerUtility(player)
                 else if index of event-slot is 13:
-                    if difficulty of all worlds isn't normal:
-                        setSMPDifficulty(player, normal, "normal", "{@2}", "{@2_hint}")
-                    else:
-                        smpDifficultyAlready(player)
+                    SetServerDifficulty(player, "normal")
+                    openServerUtility(player)
                 else if index of event-slot is 14:
-                    if difficulty of all worlds isn't hard:
-                        setSMPDifficulty(player, hard, "hard", "{@3}", "{@3_hint}")
-                    else if {difficulty.hardcore_mode} is true:
-                        setSMPDifficulty(player, hard, "hard", "{@3}", "{@3_hint}")
-                    else:
-                        smpDifficultyAlready(player)
+                    SetServerDifficulty(player, "hard")
+                    openServerUtility(player)
                 else if index of event-slot is 15:
-                    if {difficulty.hardcore_mode} is true:
-                        smpDifficultyAlready(player)
-                    else:
-                        setSMPDifficulty(player, hard, "hardcore", "{@4}", "{@4_hint_1}")
+                    SetServerDifficulty(player, "hardcore")
+                    openServerUtility(player)
 
                 # Ora di gioco
                 else if index of event-slot is 20:
@@ -318,17 +328,13 @@ on inventory click:
 
                 # Gamemode
                 else if index of event-slot is 38:
-                    askGamemodeTarget(player, "sopravvivenza")
-                    set {-sm.%player%.gms} to true
+                    askGamemodeTarget(player, "survival")
                 else if index of event-slot is 39:
-                    askGamemodeTarget(player, "creativa")
-                    set {-sm.%player%.gmc} to true
+                    askGamemodeTarget(player, "creative")
                 else if index of event-slot is 41:
-                    askGamemodeTarget(player, "avventura")
-                    set {-sm.%player%.gma} to true
+                    askGamemodeTarget(player, "adventure")
                 else if index of event-slot is 42:
-                    askGamemodeTarget(player, "spettatore")
-                    set {-sm.%player%.gmsp} to true
+                    askGamemodeTarget(player, "spectator")
 
                 # Indietro
                 else if index of event-slot is 49:
