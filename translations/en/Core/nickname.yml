@@ -1,0 +1,27 @@
+argument:
+  # Name of a command argument. The < > or [ ] around it are added by the script
+  nickname: "nickname"
+# {console} = label.console
+set:
+  own: "You set {nickname} as your nickname!"
+  other: "You set {nickname} as the nickname of {player}!"
+  by_player: "{player} set your nickname to {nickname}."
+  by_console: "The {console} set your nickname to {nickname}."
+removed:
+  own: "You removed your nickname."
+  other: "You removed the nickname of {player}."
+  by_player: "{player} removed your nickname."
+  by_console: "The {console} removed your nickname."
+  # Shown when a player whose real name is the same as the nickname joins the server
+  name_joined: "Your nickname has been removed: it is the name of {player}, who just joined the server."
+list:
+  title: "Active nicknames:"
+  empty: "There are no active nicknames."
+error:
+  already_set: "You already have a nickname! Remove it before setting another one."
+  target_already_set: "{player} already has a nickname! Remove it before setting another one."
+  none: "You don't have a nickname!"
+  target_none: "{player} doesn't have a nickname!"
+  taken: "{nickname} is already in use! Choose another nickname."
+  length: "The nickname must be {min} to {max} characters long."
+  characters: "You can only use letters (accented ones too), numbers, hyphens and underscores."

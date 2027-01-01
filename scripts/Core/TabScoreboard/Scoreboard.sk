@@ -19,21 +19,11 @@ options:
     scoreboard_toggle_arg: sToggle({_target}, "customization.scoreboard", true)
     scoreboard_toggle_cmd: sToggle(player, "customization.scoreboard", false, false)
 
-every second:
-    loop all players:
-        if weather in "%{-server.world.overworld}%" is clear:
-            set {_weather} to placeholder "rs_season_%{-server.world.overworld}%" from loop-player
-            if time in "%{-server.world.overworld}%" is between 6:00 and 19:00:
-                if {_weather} is not "{@winter}" or "{@fall}":
-                    set {-rs_weather} to "&e☀"
-                else:
-                    set {-rs_weather} to "&7☁"
-            else:
-                set {-rs_weather} to "&9☽"
-        if weather in "%{-server.world.overworld}%" is rain:
-            set {-rs_weather} to "%{-rs_weather.rain}%"
-        if weather in "%{-server.world.overworld}%" is thunder:
-            set {-rs_weather} to "%{-rs_weather.thunder}%"
+    reminder_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    enabled_sound: play sound "entity.player.levelup" with volume 1 and pitch 2
+    disabled_sound: play sound "block.beacon.deactivate" with volume 1
+
+# ---------------------- FUNZIONI ----------------------
 
 # STAGIONI TRADOTTE CON GRADIENTE
 function hexDigit(n: number) :: text:
@@ -59,7 +49,7 @@ function gradientText(text: text, r1: number, g1: number, b1: number, r2: number
     return colored {_out}
 
 # raw = valore del placeholder rs_season (nome originale di RealisticSeasons)
-function seasonName(p: player, raw: text) :: text:
+function seasonName(p: object, raw: text) :: text:
     if {_raw} is "{@fall}":
         set {_id} to "fall"
         set {_c::*} to 251, 166, 0, 160, 77, 0
@@ -82,42 +72,6 @@ function seasonName(p: player, raw: text) :: text:
     set {-tr::cache::season::%{_l}%::%{_id}%} to {_res}
     return {_res}
 
-# GESTIONE GIORNI SETTIMANA (salva un identificatore, la traduzione avviene nella scoreboard)
-every second:
-    loop all players:
-        set {_weekday} to placeholder "rs_weekday_%{-server.world.overworld}%" from loop-player
-        if {_weekday} is "Lunedì":
-            set {-rs.week_day} to "monday"
-        else if {_weekday} is "Martedì":
-            set {-rs.week_day} to "tuesday"
-        else if {_weekday} is "Mercoledì":
-            set {-rs.week_day} to "wednesday"
-        else if {_weekday} is "Giovedì":
-            set {-rs.week_day} to "thursday"
-        else if {_weekday} is "Venerdì":
-            set {-rs.week_day} to "friday"
-        else if {_weekday} is "Sabato":
-            set {-rs.week_day} to "saturday"
-        else if {_weekday} is "Domenica":
-            set {-rs.week_day} to "sunday"
-
-# GESTIONE SIMBOLI METEO
-every 3 seconds:
-    set {_player} to first element of all players
-    if {_player} is set:
-        set {_weather_rain} to placeholder "rs_season_%{-server.world.overworld}%" from {_player}
-        if {_weather_rain} is not "{@winter}":
-            set {-rs_weather.rain} to "&b🌧"
-            wait 2 seconds
-            set {-rs_weather.rain} to "&3🌧"
-        else:
-            set {-rs_weather.rain} to "&b❄"
-            wait 2 seconds
-            set {-rs_weather.rain} to "&3❄"
-    set {-rs_weather.thunder} to "&7⛈"
-    wait 2 seconds
-    set {-rs_weather.thunder} to "&8⛈"
-
 # DIREZIONE DEL GIOCATORE (8 settori, tradotti)
 function playerDirection(p: player) :: text:
     set {_yaw} to {_p}.getLocation().getYaw()
@@ -127,117 +81,53 @@ function playerDirection(p: player) :: text:
     set {_k} to {_keys::%{_i} + 1%}
     return tr_raw(tr_lang({_p}), "scoreboard", "direction.%{_k}%")
 
-# SCOREBOARD PRINCIPALE
-every tick:
-    loop all players:
-        if {@scoreboard_lp} is true:
-            set {_l} to tr_lang(loop-player)
-            set {_wd} to tr_raw({_l}, "scoreboard", "weekday.%{-rs.week_day}%")
-            set {_date} to "&7%{_wd}% %placeholder "rs_day_smp" from loop-player%/%placeholder "rs_month_smp" from loop-player%/%placeholder "rs_year_smp" from loop-player% &f- &b%placeholder "rs_time_smp" from loop-player%"
-            set {_hp} to "&c%placeholder "auraskills_hp" from loop-player%/%placeholder "auraskills_hp_max" from loop-player% ❤"
-            set {_health} to trv({_l}, "scoreboard", "common.health", "&f", "health", {_hp})
-            if arenaIn(loop-player) is true:
-                if {-arena.sbclean::%loop-player%} is not set:
-                    clear fastboard of loop-player
-                    set {-arena.sbclean::%loop-player%} to true
-                if {-arena.players::*} contains loop-player:
-                    set {_stats} to tr({_l}, "scoreboard", "arena.statistics_title", "&l")
-                    set {_kills} to trv({_l}, "scoreboard", "arena.kills", "&f", "kills", "&a%regex({-arena.kills::%loop-player%})%")
-                    set {_deaths} to trv({_l}, "scoreboard", "arena.deaths", "&f", "deaths", "&c%regex({-arena.deaths::%loop-player%})%")
-                    set {_assists} to trv({_l}, "scoreboard", "arena.assists", "&f", "assists", "&e%regex({-arena.assists::%loop-player%})%")
-                    set {_damage} to tr({_l}, "scoreboard", "arena.damage_title", "&l")
-                    set {_dealt} to trv({_l}, "scoreboard", "arena.damage_dealt", "&f", "damage", "&a%regex({-arena.inflicted::%loop-player%})%")
-                    set {_taken} to trv({_l}, "scoreboard", "arena.damage_taken", "&f", "damage", "&c%regex({-arena.suffered::%loop-player%})%")
-                    set {_exit} to trv({_l}, "scoreboard", "arena.exit_hint", "&7", "command", "/arenacombat")
-                    set title of loop-player's fastboard to "%{-animation.ArenaSMP}%"
-                    set line 1 of loop-player's fastboard to {_date}
-                    set line 2 of loop-player's fastboard to ""
-                    set line 3 of loop-player's fastboard to {_health}
-                    set line 4 of loop-player's fastboard to ""
-                    set line 5 of loop-player's fastboard to {_stats}
-                    set line 6 of loop-player's fastboard to colored "&l↪ %{_kills}%"
-                    set line 7 of loop-player's fastboard to colored "&l↪ %{_deaths}%"
-                    set line 8 of loop-player's fastboard to colored "&l↪ %{_assists}%"
-                    set line 9 of loop-player's fastboard to ""
-                    set line 10 of loop-player's fastboard to {_damage}
-                    set line 11 of loop-player's fastboard to colored "&l↪ %{_dealt}%"
-                    set line 12 of loop-player's fastboard to colored "&l↪ %{_taken}%"
-                    set line 13 of loop-player's fastboard to ""
-                    set line 14 of loop-player's fastboard to {_exit}
-            else if isInDuel(loop-player) is true:
-                if {-duel.sbclean::%loop-player%} is not set:
-                    clear fastboard of loop-player
-                    set {-duel.sbclean::%loop-player%} to true
-                set {_o} to {-duel.opponent::%loop-player%}
-                set {_wins} to {duel.record::%loop-player%::%{_o}%} ? 0
-                set {_losses} to {duel.record::%{_o}%::%loop-player%} ? 0
-                set {_opp} to tr({_l}, "scoreboard", "duel.opponent_title", "&l")
-                set {_history} to tr({_l}, "scoreboard", "duel.history_title", "&l")
-                set {_winsline} to trv({_l}, "scoreboard", "duel.wins", "&f", "wins", "&a%regex({_wins})%")
-                set {_lossesline} to trv({_l}, "scoreboard", "duel.losses", "&f", "losses", "&c%regex({_losses})%")
-                set {_cancel} to trv({_l}, "scoreboard", "duel.cancel_hint", "&7", "command", "/duelforfeit")
-                set title of loop-player's fastboard to duelTitle(loop-player)
-                set line 1 of loop-player's fastboard to {_date}
-                set line 2 of loop-player's fastboard to ""
-                set line 3 of loop-player's fastboard to {_health}
-                set line 4 of loop-player's fastboard to ""
-                set line 5 of loop-player's fastboard to {_opp}
-                set line 6 of loop-player's fastboard to "%duelArrow(loop-player)% &c%{_o}%"
-                set line 7 of loop-player's fastboard to ""
-                set line 8 of loop-player's fastboard to {_history}
-                set line 9 of loop-player's fastboard to colored "&l↪ %{_winsline}%"
-                set line 10 of loop-player's fastboard to colored "&l↪ %{_lossesline}%"
-                set line 11 of loop-player's fastboard to ""
-                set line 12 of loop-player's fastboard to {_cancel}
-            else:
-                delete {-arena.sbclean::%loop-player%}
-                delete {-duel.sbclean::%loop-player%}
-                set title of loop-player's fastboard to "%{-animation.UltraSMP}% &c&lBETA"
-                set {_bioma} to placeholder "player_biome_capitalized" from loop-player
-                if {_bioma} contains ":":
-                    set {_bioma} to last element of split {_bioma} at ":"
-                    if {_bioma} contains "/":
-                        set {_bioma} to last element of split {_bioma} at "/"
-                    set {_bioma} to "%first character of {_bioma} in upper case%%last (length of {_bioma} - 1) characters of {_bioma}%"
-                set {_inv} to tc({_l}, "stat.inventory", "&f")
-                set {_coords} to tr({_l}, "scoreboard", "main.coordinates_title", "&f")
-                set {_biome} to tc({_l}, "stat.biome", "&f")
-                set {_season} to trv({_l}, "scoreboard", "main.season_with_weather", "&f", "weather", {-rs_weather})
-                set {_sn} to seasonName(loop-player, placeholder "rs_season_%{-server.world.overworld}%" from loop-player)
-                set {_dir} to playerDirection(loop-player)
-                set line 1 of loop-player's fastboard to {_date}
-                set line 2 of loop-player's fastboard to ""
-                set line 3 of loop-player's fastboard to {_health}
-                set line 4 of loop-player's fastboard to ""
-                set line 5 of loop-player's fastboard to {_inv}
-                set line 6 of loop-player's fastboard to inventorySlots(loop-player)
-                set line 7 of loop-player's fastboard to ""
-                set line 8 of loop-player's fastboard to {_coords}
-                set line 10 of loop-player's fastboard to ""
-                set line 11 of loop-player's fastboard to {_biome}
-                set line 13 of loop-player's fastboard to ""
-                set line 14 of loop-player's fastboard to {_season}
-                if world of loop-player is "%{-server.world.overworld}%":
-                    set line 9 of loop-player's fastboard to "&a%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&b&l%{_dir}%&8]"
-                    set line 12 of loop-player's fastboard to "&b%{_bioma}%"
-                    set line 15 of loop-player's fastboard to "%{_sn}% [ %placeholder "rs_temperature" from loop-player% ]"
-                else if world of loop-player is "%{-server.world.nether}%":
-                    set line 9 of loop-player's fastboard to "&6%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&c&l%{_dir}%&8]"
-                    set line 12 of loop-player's fastboard to "&c%{_bioma}%"
-                    set line 15 of loop-player's fastboard to {_sn}
-                else if world of loop-player is "%{-server.world.end}%":
-                    set line 9 of loop-player's fastboard to "&d%placeholder "player_x" from loop-player% %placeholder "player_y" from loop-player% %placeholder "player_z" from loop-player% &8[&5&l%{_dir}%&8]"
-                    set line 12 of loop-player's fastboard to "&5%{_bioma}%"
-                    set line 15 of loop-player's fastboard to {_sn}
-        else:
-            clear fastboard of loop-player
+# RIGA DELLE COORDINATE (posizione e direzione, con i colori della dimensione)
+function sbCoords(p: player):
+    set {_w} to "%world of {_p}%"
+    if {_w} is "%{-server.world.overworld}%":
+        set {_c} to "&a"
+        set {_d} to "&b"
+    else if {_w} is "%{-server.world.nether}%":
+        set {_c} to "&6"
+        set {_d} to "&c"
+    else if {_w} is "%{-server.world.end}%":
+        set {_c} to "&d"
+        set {_d} to "&5"
+    else:
+        stop
+    set line 9 of {_p}'s fastboard to "%{_c}%%placeholder "player_x" from {_p}% %placeholder "player_y" from {_p}% %placeholder "player_z" from {_p}% &8[%{_d}%&l%playerDirection({_p})%&8]"
 
+# TITOLO ANIMATO (arena, duello o scoreboard principale). Lo aggiorna TAB.sk insieme all'intestazione
+# della TAB: così "ULTRA SMP" cambia nello stesso istante in entrambe
+function sbTitle(p: player):
+    if sGet({_p}, "customization.scoreboard") is not true:
+        stop
+    if {-scoreboard.hidden::%{_p}%} is set:
+        stop
+    if arenaIn({_p}) is true:
+        if {-arena.players::*} contains {_p}:
+            set title of {_p}'s fastboard to "%{-animation.ArenaSMP}%"
+    else if isInDuel({_p}) is true:
+        set title of {_p}'s fastboard to duelTitle({_p})
+    else:
+        set title of {_p}'s fastboard to "%{-animation.UltraSMP}% &c&lBETA"
 
 # CONTROLLO SLOT INVENTARIO GIOCATORE
 function inventorySlots(p: player) :: string:
     set {_l} to tr_lang({_p})
+    # Nello slot 8 deve esserci sempre la stella del profilo: se manca c'è un problema con LockedItemHotbar.sk.
+    # Dopo /clear, morte o respawn manca per pochi tick: l'errore compare solo dal quarto controllo di fila (uno ogni 3 tick)
+    if slot 8 of {_p}'s inventory is profileStar({_l}):
+        delete {-scoreboard.star_missing::%{_p}%}
+    else:
+        add 1 to {-scoreboard.star_missing::%{_p}%}
+        if {-scoreboard.star_missing::%{_p}%} >= 4:
+            set {_s} to tr({_l}, "scoreboard", "inventory.error", "&4&l")
+            return colored "&7[&c&l!&7] %{_s}% &7[&c&l!&7]"
+    # Lo slot 8 è riservato alla stella, quindi non conta mai come libero
     set {_free} to 0
     loop integers from 0 to 35:
+        loop-value is not 8
         if slot (loop-value) of {_p}'s inventory is air:
             add 1 to {_free}
     if {_free} is 0:
@@ -260,25 +150,8 @@ function inventorySlots(p: player) :: string:
         if {_free} <= 3:
             return colored "&4&k0 %{_s}% &4&k0"
         return {_s}
-    set {_s} to tr({_l}, "scoreboard", "inventory.error", "&4&l")
-    return colored "&7[&c&l!&7] %{_s}% &7[&c&l!&7]"
-
 
 # AVVISO SCOREBOARD NASCOSTA
-every 1 minute:
-    loop players:
-        if {@scoreboard_lp} is not true:
-            if {-scoreboard_reminder.%loop-player%} is not set:
-                set {-scoreboard_reminder.%loop-player%} to now
-            else if difference between now and {-scoreboard_reminder.%loop-player%} is greater than or equal to 1 hour:
-                set {-scoreboard_reminder.%loop-player%} to now
-                ScoreboardReminder(loop-player)
-        else:
-            delete {-scoreboard_reminder.%loop-player%}
-
-on quit:
-    delete {-scoreboard_reminder.%player%}
-
 function ScoreboardReminder(p: player):
     if {@scoreboard_reminder} is not true:
         stop
@@ -286,13 +159,15 @@ function ScoreboardReminder(p: player):
     set {_title} to tr({_l}, "scoreboard", "reminder.title", "&4&l")
     set {_hidden} to tr({_l}, "scoreboard", "reminder.still_hidden", "&c")
     set {_hover1} to tr({_l}, "scoreboard", "reminder.make_visible_hover")
-    set {_cmd} to "<hover:show_text:'%{_hover1}%'><click:run_command:/sbtoggle>&e&n/sbtoggle</click></hover><reset>"
+    replace all "'" with "’" in {_hover1}
+    set {_cmd} to "<hover:show_text:'%{_hover1}%'><click:run_command:'/sbtoggle'>&e&n/sbtoggle</click></hover>"
     set {_visible} to trv({_l}, "scoreboard", "reminder.make_visible", "&6", "command", {_cmd})
-    set {_hover2} to tr({_l}, "scoreboard", "reminder.settings_hover")
-    set {_stext} to tr({_l}, "scoreboard", "reminder.settings_link_text")
-    set {_settings} to "<hover:show_text:'%{_hover2}%'><click:run_command:/impostazioni>&f&n%{_stext}%</click></hover><reset>"
-    set {_prof} to tc_smp({_l}, "&7", "&7")
-    set {_disable} to trv({_l}, "scoreboard", "reminder.disable_notification", "&e", ("settings", "profile"), ({_settings}, "&7%{_prof}%"))
+    set {_hover2} to tc({_l}, "notification.settings_link_hover")
+    replace all "'" with "’" in {_hover2}
+    set {_stext} to tc({_l}, "common.settings")
+    set {_settings} to "<hover:show_text:'%{_hover2}%'><click:run_command:'/settings'>&f&n%{_stext}%</click></hover>"
+    set {_prof} to tc_smp({_l}, "&7")
+    set {_disable} to tcv({_l}, "notification.disable_in_settings", "&e", ("settings_link", "profile_name"), ({_settings}, "&7%{_prof}%"))
     send "" to {_p}
     send "%{_title}%" to {_p}
     send "" to {_p}
@@ -302,7 +177,7 @@ function ScoreboardReminder(p: player):
     send "" to {_p}
     send formatted " %{_disable}%" to {_p}
     send "" to {_p}
-    play sound "block.note_block.pling" with volume 1 and pitch 2 at {_p} for {_p}
+    {@reminder_sound} at {_p} for {_p}
 
 # INVIO MESSAGGI DEL COMANDO (con prefisso)
 function sbMsg(who: object, key: text, base: text):
@@ -313,12 +188,16 @@ function sbMsgV(who: object, key: text, base: text, ph: text, val: text):
     set {_m} to trv({_who}, "scoreboard", {_key}, {_base}, {_ph}, {_val})
     send "%{-server.prefix::main}% %{_m}%" to {_who}
 
+# ---------------------- COMANDI ----------------------
+
 # COMANDO PRINCIPALE
 command /sbtoggle [<target: offline player>]:
     executable by: player and console
     suggestions:
         if sender has permission "scoreboard.admin":
-            set the suggestions for the offline player argument to all players
+            set the suggestions for the offline player argument to suggestOnline(sender)
+        else:
+            set the suggestions for the offline player argument to ""
     trigger:
         if {_target} is not set:
             if sender is not player:
@@ -337,7 +216,7 @@ command /sbtoggle [<target: offline player>]:
                     if player has permission "scoreboard.admin":
                         set {_by} to "player"
                     else:
-                        sbMsg(sender, "command.no_extra_arguments", "&c")
+                        tr_send(sender, "%{-server.prefix::main}%", "global", "error.no_extra_parameters", "&c")
                 else:
                     set {_by} to "console"
                 if {_by} is set:
@@ -345,26 +224,225 @@ command /sbtoggle [<target: offline player>]:
                     if {@scoreboard_arg} is not true:
                         {@scoreboard_toggle_arg}
                         if {_by} is "player":
-                            sbMsgV({_target}, "command.enabled_by.player", "&a", "player", "&e%player%")
+                            sbMsgV({_target}, "command.enabled_by.player", "&a", "player", "&e%nick(player)%")
                         else:
                             sbMsgV({_target}, "command.enabled_by.console", "&a", "console", "&e%{_cn}%")
-                        sbMsgV(sender, "command.enabled_for_target", "&a", "player", "&e%{_target}%")
-                        play sound "entity.player.levelup" with volume 1 and pitch 2 at {_target} for {_target}
+                        sbMsgV(sender, "command.enabled_for_target", "&a", "player", "&e%nick({_target})%")
+                        {@enabled_sound} at {_target} for {_target}
                     else:
                         {@scoreboard_toggle_arg}
                         if {_by} is "player":
-                            sbMsgV({_target}, "command.disabled_by.player", "&c", "player", "&6%player%")
+                            sbMsgV({_target}, "command.disabled_by.player", "&c", "player", "&6%nick(player)%")
                         else:
                             sbMsgV({_target}, "command.disabled_by.console", "&c", "console", "&6%{_cn}%")
-                        sbMsgV(sender, "command.disabled_for_target", "&c", "player", "&6%{_target}%")
-                        play sound "block.beacon.deactivate" with volume 1 at {_target} for {_target}
+                        sbMsgV(sender, "command.disabled_for_target", "&c", "player", "&6%nick({_target})%")
+                        {@disabled_sound} at {_target} for {_target}
             else:
                 if sender is player:
                     if player has permission "scoreboard.admin":
-                        set {_m} to tcv(sender, "error.player_offline", "&6", "player", "&c%{_target}%")
+                        set {_m} to tcv(sender, "error.player_offline", "&6", "player", "&c%nick({_target})%")
                         send "%{-server.prefix::main}% %{_m}%" to sender
                     else:
-                        sbMsg(sender, "command.no_extra_arguments", "&c")
+                        tr_send(sender, "%{-server.prefix::main}%", "global", "error.no_extra_parameters", "&c")
                 else:
-                    set {_m} to tcv(sender, "error.player_offline", "&6", "player", "&c%{_target}%")
+                    set {_m} to tcv(sender, "error.player_offline", "&6", "player", "&c%nick({_target})%")
                     send "%{-server.prefix::main}% %{_m}%" to sender
+
+# ---------------------- EVENTI ----------------------
+
+# METEO ATTUALE (uguale per tutti: basta calcolarlo una volta)
+every second:
+    set {_player} to first element of all players
+    if {_player} is not set:
+        stop
+    if weather in "%{-server.world.overworld}%" is clear:
+        set {_weather} to placeholder "rs_season_%{-server.world.overworld}%" from {_player}
+        if time in "%{-server.world.overworld}%" is between 6:00 and 19:00:
+            if {_weather} is not "{@winter}" or "{@fall}":
+                set {-rs_weather} to "&e☀"
+            else:
+                set {-rs_weather} to "&7☁"
+        else:
+            set {-rs_weather} to "&9☽"
+    if weather in "%{-server.world.overworld}%" is rain:
+        set {-rs_weather} to "%{-rs_weather.rain}%"
+    if weather in "%{-server.world.overworld}%" is thunder:
+        set {-rs_weather} to "%{-rs_weather.thunder}%"
+
+# GESTIONE GIORNI SETTIMANA (salva un identificatore, la traduzione avviene nella scoreboard)
+every second:
+    set {_player} to first element of all players
+    if {_player} is not set:
+        stop
+    set {_weekday} to placeholder "rs_weekday_%{-server.world.overworld}%" from {_player}
+    if {_weekday} is "Lunedì":
+        set {-rs.week_day} to "monday"
+    else if {_weekday} is "Martedì":
+        set {-rs.week_day} to "tuesday"
+    else if {_weekday} is "Mercoledì":
+        set {-rs.week_day} to "wednesday"
+    else if {_weekday} is "Giovedì":
+        set {-rs.week_day} to "thursday"
+    else if {_weekday} is "Venerdì":
+        set {-rs.week_day} to "friday"
+    else if {_weekday} is "Sabato":
+        set {-rs.week_day} to "saturday"
+    else if {_weekday} is "Domenica":
+        set {-rs.week_day} to "sunday"
+
+# GESTIONE SIMBOLI METEO
+on load:
+    set {-rs_weather.rain} to "&b🌧"
+    set {-rs_weather.thunder} to "&7⛈"
+
+every 4 seconds:
+    set {_player} to first element of all players
+    if {_player} is not set:
+        stop
+    set {_icon} to "🌧"
+    if placeholder "rs_season_%{-server.world.overworld}%" from {_player} is "{@winter}":
+        set {_icon} to "❄"
+    set {-rs_weather.rain} to "&b%{_icon}%"
+    set {-rs_weather.thunder} to "&7⛈"
+    wait 2 seconds
+    set {-rs_weather.rain} to "&3%{_icon}%"
+    set {-rs_weather.thunder} to "&8⛈"
+
+# SCOREBOARD PRINCIPALE (aggiornarla a ogni tick sarebbe solo peso in più.
+# Le coordinate si aggiornano a parte qui sotto, il titolo in TAB.sk)
+every 3 ticks:
+    loop all players:
+        if {@scoreboard_lp} is true:
+            set {_l} to tr_lang(loop-player)
+            # Nel primo secondo dopo un riavvio giorno e meteo non sono ancora stati calcolati: restano vuoti
+            set {_wd} to ""
+            if {-rs.week_day} is set:
+                set {_wd} to tr_raw({_l}, "scoreboard", "weekday.%{-rs.week_day}%")
+                set {_wd} to "%{_wd}% "
+            set {_date} to "&7%{_wd}%%placeholder "rs_day_smp" from loop-player%/%placeholder "rs_month_smp" from loop-player%/%placeholder "rs_year_smp" from loop-player% &f- &b%placeholder "rs_time_smp" from loop-player%"
+            set {_hp} to "&c%placeholder "auraskills_hp" from loop-player%/%placeholder "auraskills_hp_max" from loop-player% ❤"
+            set {_health} to trv({_l}, "scoreboard", "common.health", "&f", "health", {_hp})
+            delete {-scoreboard.hidden::%loop-player%}
+            if arenaIn(loop-player) is true:
+                delete {-scoreboard.main::%loop-player%}
+                if {-arena.sbclean::%loop-player%} is not set:
+                    clear fastboard of loop-player
+                    set {-arena.sbclean::%loop-player%} to true
+                    sbTitle(loop-player)
+                if {-arena.players::*} contains loop-player:
+                    set {_stats} to tc({_l}, "combat.statistics", "&l")
+                    set {_kills} to tc_field({_l}, "combat.kills", "&a%regex({-arena.kills::%loop-player%})%")
+                    set {_deaths} to tc_field({_l}, "combat.deaths", "&c%regex({-arena.deaths::%loop-player%})%")
+                    set {_assists} to tc_field({_l}, "combat.assists", "&e%regex({-arena.assists::%loop-player%})%")
+                    set {_damage} to tc({_l}, "combat.damage", "&l")
+                    set {_dealt} to tc_field({_l}, "combat.damage_inflicted", "&a%regex({-arena.inflicted::%loop-player%})%")
+                    set {_taken} to tc_field({_l}, "combat.damage_suffered", "&c%regex({-arena.suffered::%loop-player%})%")
+                    set {_exit} to trv({_l}, "scoreboard", "arena.exit_hint", "&7", "command", "/arenacombat")
+                    set line 1 of loop-player's fastboard to {_date}
+                    set line 2 of loop-player's fastboard to ""
+                    set line 3 of loop-player's fastboard to {_health}
+                    set line 4 of loop-player's fastboard to ""
+                    set line 5 of loop-player's fastboard to {_stats}
+                    set line 6 of loop-player's fastboard to colored "&l↪ %{_kills}%"
+                    set line 7 of loop-player's fastboard to colored "&l↪ %{_deaths}%"
+                    set line 8 of loop-player's fastboard to colored "&l↪ %{_assists}%"
+                    set line 9 of loop-player's fastboard to ""
+                    set line 10 of loop-player's fastboard to {_damage}
+                    set line 11 of loop-player's fastboard to colored "&l↪ %{_dealt}%"
+                    set line 12 of loop-player's fastboard to colored "&l↪ %{_taken}%"
+                    set line 13 of loop-player's fastboard to ""
+                    set line 14 of loop-player's fastboard to {_exit}
+            else if isInDuel(loop-player) is true:
+                delete {-scoreboard.main::%loop-player%}
+                if {-duel.sbclean::%loop-player%} is not set:
+                    clear fastboard of loop-player
+                    set {-duel.sbclean::%loop-player%} to true
+                    sbTitle(loop-player)
+                set {_o} to {-duel.opponent::%loop-player%}
+                set {_wins} to {duel.record::%loop-player%::%{_o}%} ? 0
+                set {_losses} to {duel.record::%{_o}%::%loop-player%} ? 0
+                set {_opp} to tr({_l}, "scoreboard", "duel.opponent_title", "&l")
+                set {_history} to tr({_l}, "scoreboard", "duel.history_title", "&l")
+                set {_winsline} to trv({_l}, "scoreboard", "duel.wins", "&f", "wins", "&a%regex({_wins})%")
+                set {_lossesline} to trv({_l}, "scoreboard", "duel.losses", "&f", "losses", "&c%regex({_losses})%")
+                set {_cancel} to trv({_l}, "scoreboard", "duel.cancel_hint", "&7", "command", "/duelforfeit")
+                set line 1 of loop-player's fastboard to {_date}
+                set line 2 of loop-player's fastboard to ""
+                set line 3 of loop-player's fastboard to {_health}
+                set line 4 of loop-player's fastboard to ""
+                set line 5 of loop-player's fastboard to {_opp}
+                set line 6 of loop-player's fastboard to "%duelArrow(loop-player)% &c%nick({_o})%"
+                set line 7 of loop-player's fastboard to ""
+                set line 8 of loop-player's fastboard to {_history}
+                set line 9 of loop-player's fastboard to colored "&l↪ %{_winsline}%"
+                set line 10 of loop-player's fastboard to colored "&l↪ %{_lossesline}%"
+                set line 11 of loop-player's fastboard to ""
+                set line 12 of loop-player's fastboard to {_cancel}
+            else:
+                delete {-arena.sbclean::%loop-player%}
+                delete {-duel.sbclean::%loop-player%}
+                set {_bioma} to biomeName(loop-player)
+                set {_inv} to tc({_l}, "stat.inventory", "&f")
+                set {_coords} to tr({_l}, "scoreboard", "main.coordinates_title", "&f")
+                set {_biome} to tc({_l}, "stat.biome", "&f")
+                set {_season} to trv({_l}, "scoreboard", "main.season_with_weather", "&f", "weather", {-rs_weather} ? "")
+                set {_sn} to seasonName(loop-player, placeholder "rs_season_%{-server.world.overworld}%" from loop-player)
+                set line 1 of loop-player's fastboard to {_date}
+                set line 2 of loop-player's fastboard to ""
+                set line 3 of loop-player's fastboard to {_health}
+                set line 4 of loop-player's fastboard to ""
+                set line 5 of loop-player's fastboard to {_inv}
+                set line 6 of loop-player's fastboard to inventorySlots(loop-player)
+                set line 7 of loop-player's fastboard to ""
+                set line 8 of loop-player's fastboard to {_coords}
+                if {-scoreboard.main::%loop-player%} is not set:
+                    set {-scoreboard.main::%loop-player%} to true
+                    sbTitle(loop-player)
+                    sbCoords(loop-player)
+                set line 10 of loop-player's fastboard to ""
+                set line 11 of loop-player's fastboard to {_biome}
+                set line 13 of loop-player's fastboard to ""
+                set line 14 of loop-player's fastboard to {_season}
+                if world of loop-player is "%{-server.world.overworld}%":
+                    set line 12 of loop-player's fastboard to "&b%{_bioma}%"
+                    set line 15 of loop-player's fastboard to "%{_sn}% [ %placeholder "rs_temperature" from loop-player% ]"
+                else if world of loop-player is "%{-server.world.nether}%":
+                    set line 12 of loop-player's fastboard to "&c%{_bioma}%"
+                    set line 15 of loop-player's fastboard to {_sn}
+                else if world of loop-player is "%{-server.world.end}%":
+                    set line 12 of loop-player's fastboard to "&5%{_bioma}%"
+                    set line 15 of loop-player's fastboard to {_sn}
+            # Riappare solo ora, con le righe già pronte (se è già visibile non fa nulla)
+            toggle fastboard of loop-player on
+        else if {-scoreboard.hidden::%loop-player%} is not set:
+            set {-scoreboard.hidden::%loop-player%} to true
+            delete {-scoreboard.main::%loop-player%}
+            clear fastboard of loop-player
+            # "clear" da solo lascia a destra un piccolo rettangolo vuoto: così la barra laterale viene tolta del tutto
+            toggle fastboard of loop-player off
+
+# COORDINATE (a ogni tick, solo per chi ha davanti la scoreboard principale)
+every tick:
+    loop all players:
+        if {-scoreboard.main::%loop-player%} is true:
+            sbCoords(loop-player)
+
+# AVVISO SCOREBOARD NASCOSTA
+every minute:
+    loop players:
+        if {@scoreboard_lp} is not true:
+            if {-scoreboard_reminder.%loop-player%} is not set:
+                set {-scoreboard_reminder.%loop-player%} to now
+            else if difference between now and {-scoreboard_reminder.%loop-player%} is greater than or equal to 1 hour:
+                set {-scoreboard_reminder.%loop-player%} to now
+                ScoreboardReminder(loop-player)
+        else:
+            delete {-scoreboard_reminder.%loop-player%}
+
+on quit:
+    delete {-scoreboard_reminder.%player%}
+    delete {-scoreboard.hidden::%player%}
+    delete {-scoreboard.main::%player%}
+    delete {-scoreboard.star_missing::%player%}
+    delete {-arena.sbclean::%player%}
+    delete {-duel.sbclean::%player%}

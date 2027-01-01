@@ -1,0 +1,31 @@
+argument:
+  # Name of a command argument. The < > or [ ] around it are added by the script
+  nickname: "soprannome"
+
+# {console} = label.console
+set:
+  own: "Hai impostato {nickname} come soprannome!"
+  other: "Hai impostato {nickname} come soprannome per {player}!"
+  by_player: "{player} ti ha impostato {nickname} come soprannome."
+  by_console: "La {console} ti ha impostato {nickname} come soprannome."
+
+removed:
+  own: "Hai rimosso il tuo soprannome."
+  other: "Hai rimosso il soprannome di {player}."
+  by_player: "{player} ha rimosso il tuo soprannome."
+  by_console: "La {console} ha rimosso il tuo soprannome."
+  # Shown when a player whose real name is the same as the nickname joins the server
+  name_joined: "Il tuo soprannome è stato rimosso: è il nome di {player}, che è appena entrato nel server."
+
+list:
+  title: "Soprannomi attivi:"
+  empty: "Non ci sono soprannomi attivi."
+
+error:
+  already_set: "Hai già un soprannome! Rimuovilo prima di poterne impostare un altro."
+  target_already_set: "{player} ha già un soprannome! Rimuovilo prima di poterne impostare un altro."
+  none: "Non hai nessun soprannome impostato!"
+  target_none: "{player} non ha impostato nessun soprannome!"
+  taken: "{nickname} è già in uso! Scegli un altro soprannome."
+  length: "Il soprannome deve avere da {min} a {max} caratteri."
+  characters: "Puoi usare soltanto lettere (anche accentate), numeri, trattini e trattini bassi."

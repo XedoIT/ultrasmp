@@ -2,7 +2,6 @@ gui:
   title: "Impostazioni: {tab_name}"
 
 tab:
-  you_label: "Tu"
   quick:
     name: "Rapide"
     lore:
@@ -21,10 +20,6 @@ tab:
     name: "Privacy"
     lore:
       line_1: "La sicurezza prima di tutto!"
-    includes:
-      tp_requests: "Richieste teletrasporto"
-      duel_requests: "Richieste duelli"
-      trade_requests: "Richieste scambio"
 
 setting:
   gui_background:
@@ -33,9 +28,6 @@ setting:
       line_1: "Gli slot vuoti di alcuni menu"
       line_2: "saranno riempiti da pannelli"
       line_3: "di vetro scuri."
-      warning_line_1: "Gli oggetti inseriti dal proprio"
-      warning_line_2: "inventario andranno persi se"
-      warning_line_3: '"{setting_name}" non è attiva.'
   wb_message:
     name: "Messaggio di bentornato"
     lore:
@@ -69,6 +61,8 @@ setting:
       see_more_line_1: "Per saperne di più, consulta"
       see_more_line_2: '"{setting_name}" cliccando'
       see_more_line_3: '"{tab_name}", nella barra in alto.'
+  compare_own_stats:
+    name: "Confronto statistiche"
   damage_indicator_players:
     name: "Indicatore danni giocatori"
     lore:
@@ -105,7 +99,7 @@ setting:
       reminder_line_1: "Il promemoria sarà inviato"
       reminder_line_2: "ogni ora."
   can_others_view_self_profile:
-    name: "Profilo giocatori"
+    name: "Informazioni profilo"
     lore:
       line_1: "Consenti agli altri giocatori di"
       line_2: "consultare il tuo profilo."
@@ -139,11 +133,13 @@ toggle_message:
 error:
   setting_not_registered: "Impostazione non registrata: {setting_id}"
   numeric_setting_not_registered: "Impostazione numerica non registrata: {setting_id}"
-  
+
 debug:
-  usage: "Utilizzo: {command}"
   reload_all_done: "Impostazioni ricaricate dai file per {count} giocatori online."
-  reload_player_offline: "{player} non è online: le sue impostazioni verranno lette al prossimo ingresso."
+  # male/female = gender of {player}
+  reload_player_offline:
+    male: "{player} non è online: le sue impostazioni verranno lette al prossimo ingresso."
+    female: "{player} non è online: le sue impostazioni verranno lette al prossimo ingresso."
   reload_player_done: "Impostazioni di {player} ricaricate dal file."
   reset_all_done: "Impostazioni di {player} ripristinate ai valori predefiniti."
   reset_customization_done: "Impostazioni di personalizzazione di {player} ripristinate ({count})."

@@ -1,0 +1,347 @@
+# ==========================================================
+#  Nickname.sk
+#  Soprannomi dei giocatori e nome mostrato in tutto il server
+#
+#  {nick::<giocatore>} = soprannome (non impostata se non ne ha uno)
+#
+#  Negli altri script, dove un nome viene MOSTRATO usare nick() al posto di %player%.
+#  Resta il nome vero dove serve per funzionare: comandi dello staff, pulsanti cliccabili, suggerimenti,
+#  file salvati, log, LuckPerms e team della scoreboard.
+#
+#  Nei comandi dei giocatori (/msg, /tpa, /duel...) si può scrivere anche il soprannome: diventa il nome vero
+#  prima che il comando parta. La lista è in "on load": i comandi dello staff non vanno aggiunti.
+#
+#  Testi in nickname.yml
+#  Permessi: nick.set.other, nick.clear.other, nick.list
+# ==========================================================
+
+import:
+    net.kyori.adventure.text.TextReplacementConfig
+    org.apache.commons.lang3.StringUtils
+    org.bukkit.event.player.PlayerAdvancementDoneEvent
+    org.bukkit.event.player.PlayerCommandPreprocessEvent
+
+options:
+    prefix: &b[&3&lNICK&b]
+    min_length: 3
+    max_length: 16
+    # Caratteri permessi: lettere (anche accentate, comprese quelle polacche e rumene), numeri, "_" e "-".
+    # Solo lettere che senza accento diventano normali (vedi nickPlain): ø, æ, ß, ð e þ restano fuori
+    characters: A-Za-zÀ-ÅÇ-ÏÑ-ÖÙ-Ýà-åç-ïñ-öù-ýÿĂăĄąĆćĘęŁłŃńŚśŞşȘșŢţȚțŹźŻż0-9_-
+
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+
+# ---------------------- FUNZIONI ----------------------
+
+# ============================================================
+# NOME MOSTRATO (usate da tutti gli script)
+# ============================================================
+
+# Soprannome, oppure il nome vero. Accetta anche giocatori offline, console e mob (restituisce il loro nome)
+function nick(p: object) :: string:
+    if {nick::%{_p}%} is set:
+        return {nick::%{_p}%}
+    return "%{_p}%"
+
+# "Soprannome (NomeVero)", per lo staff e la console che devono sapere di chi si tratta
+function nickFull(p: object) :: string:
+    if {nick::%{_p}%} is set:
+        return "%{nick::%{_p}%}% (%{_p}%)"
+    return "%{_p}%"
+
+# Nomi mostrati di più giocatori, separati da una virgola
+function nickAll(ps: objects) :: string:
+    loop {_ps::*}:
+        add nick(loop-value) to {_n::*}
+    return join {_n::*} with ", "
+
+# Mette i soprannomi nei messaggi creati da Minecraft (morti e progressi).
+# Lì il nome è un componente a parte: "^" e "$" evitano di toccare parole che lo contengono
+function nickReplace(c: object) :: object:
+    loop all players:
+        if {nick::%loop-player%} is set:
+            set {_r} to TextReplacementConfig.builder().match("^%loop-player%$").replacement({nick::%loop-player%}).build()
+            set {_c} to {_c}.replaceText({_r})
+    return {_c}
+
+# ============================================================
+# SOPRANNOMI NEI COMANDI
+# ============================================================
+
+# Nome senza accenti, per i confronti: "Nicolò" e "Nicolo" contano come lo stesso nome.
+# Così nessuno può imitare un altro giocatore, e nei comandi il soprannome si può scrivere anche senza accenti
+function nickPlain(n: string) :: string:
+    return StringUtils.stripAccents({_n})
+
+# Nome vero di chi ha questo soprannome (non impostato se non è di nessuno)
+function nickReal(n: string) :: string:
+    set {_n} to nickPlain({_n})
+    loop {nick::*}:
+        if nickPlain(loop-value) is {_n}:
+            if {players::%loop-index%} is set:
+                return "%{players::%loop-index%}%"
+            return "%loop-index parsed as offlineplayer%"
+
+# Comando (senza "/") con il nome vero al posto del soprannome. Tocca solo la parola che indica il giocatore:
+# i messaggi restano come sono stati scritti.
+# Dalla console le virgolette vanno messe a mano: nick set "Nicolò" <giocatore>
+function nickCommand(c: string) :: string:
+    set {_w::*} to {_c} split at " "
+    set {_k} to last element of ({_w::1} split at ":") in lower case
+    set {_i} to 2
+    # /nick set <soprannome>: Minecraft accetta le lettere accentate solo tra virgolette
+    if {_k} is "nick" or "nickname":
+        if {_w::2} is "set":
+            if {_w::3} does not match "^[A-Za-z0-9_.+-]*$":
+                if {_w::3} does not contain """" or "\":
+                    set {_w::3} to """%{_w::3}%"""
+                    return join {_w::*} with " "
+        return {_c}
+    # /fame pay <giocatore>
+    if {_k} is "fame" or "f":
+        if {_w::2} is not "pay":
+            return {_c}
+        set {_i} to 3
+    else if {-nick.commands::*} does not contain {_k}:
+        return {_c}
+    set {_real} to nickReal({_w::%{_i}%})
+    if {_real} is set:
+        set {_w::%{_i}%} to {_real}
+    return join {_w::*} with " "
+
+# ============================================================
+# GESTIONE
+# ============================================================
+
+# Salva il soprannome ("" = lo toglie). TAB, nametag e scoreboard si aggiornano da soli
+function nickSave(p: offlineplayer, n: string = ""):
+    if {_n} is "":
+        delete {nick::%{_p}%}
+    else:
+        set {nick::%{_p}%} to {_n}
+    # Nome usato dagli altri plugin
+    set {_o} to {_p}.getPlayer()
+    if {_o} is set:
+        set display name of {_o} to nick({_p})
+    # La GUI dei warp mostra il proprietario
+    add 1 to {-warpgui.version}
+
+# true se è il soprannome o il nome vero di qualcuno (maiuscole, minuscole e accenti non contano).
+# "t" può usare il proprio nome con gli accenti: chi si chiama "Nicolo" può diventare "Nicolò"
+function nickTaken(n: string, t: offlineplayer) :: boolean:
+    set {_plain} to nickPlain({_n})
+    loop {nick::*}:
+        if nickPlain(loop-value) is {_plain}:
+            return true
+    loop {players::*}:
+        if "%loop-value%" is {_plain}:
+            if loop-index is not "%uuid of {_t}%":
+                return true
+            if "%loop-value%" is {_n}:
+                return true
+    return false
+
+function nickError(s: commandsender, k: string, names: strings = "", vals: objects = ""):
+    tr_sendv({_s}, "{@prefix}", "nickname", "error.%{_k}%", "&c", {_names::*}, {_vals::*})
+    if {_s} is a player:
+        {@error_sound} at {_s} for {_s}
+
+# Sintassi di un sottocomando. Il giocatore è obbligatorio dalla console, facoltativo per chi ha il permesso
+function nickSyntax(s: commandsender, sub: string) :: string:
+    set {_c} to "/nick <&e%{_sub}%&6>"
+    if {_sub} is "set":
+        set {_c} to "%{_c}% %tc_arg({_s}, "nickname", "argument.nickname")%"
+    if {_sub} is not "list":
+        if {_s} is not a player:
+            set {_c} to "%{_c}% %tc_arg({_s}, "global", "argument.player")%"
+        else if {_s} has permission "nick.%{_sub}%.other":
+            set {_c} to "%{_c}% %tc_arg({_s}, "global", "argument.player", false)%"
+    return colored {_c}
+
+# Errore + sintassi. sub = "" mostra tutti i sottocomandi disponibili
+function nickUsage(s: commandsender, error: string, sub: string = ""):
+    if {_sub} is not "":
+        tc_usage({_s}, "{@prefix}", {_error}, nickSyntax({_s}, {_sub}))
+        stop
+    tr_send({_s}, "{@prefix}", "global", {_error}, "&c")
+    tc_usage_line({_s}, "{@prefix}", nickSyntax({_s}, "set"))
+    tc_usage_line({_s}, "{@prefix}", nickSyntax({_s}, "clear"))
+    if {_s} has permission "nick.list":
+        tc_usage_line({_s}, "{@prefix}", nickSyntax({_s}, "list"))
+
+# true se "s" può gestire il soprannome di "t" (altrimenti avvisa)
+function nickCanEdit(s: commandsender, t: offlineplayer, sub: string) :: boolean:
+    if {_t} is {_s}:
+        return true
+    if {_s} is a player:
+        if {_s} does not have permission "nick.%{_sub}%.other":
+            nickUsage({_s}, "error.unknown_parameter", {_sub})
+            return false
+    if {_t} is not online:
+        if {_t} has not played before:
+            tr_sendv({_s}, "{@prefix}", "global", "error.player_never_played", "&c", "player", "&6%{_t}%")
+            return false
+    return true
+
+function nickSet(s: commandsender, t: offlineplayer, n: string):
+    if nickCanEdit({_s}, {_t}, "set") is false:
+        stop
+    if {nick::%{_t}%} is set:
+        if {_t} is {_s}:
+            nickError({_s}, "already_set")
+        else:
+            nickError({_s}, "target_already_set", "player", "&6%{_t}%")
+        stop
+    # Niente simboli: il soprannome finisce anche nei messaggi con pulsanti cliccabili
+    if {_n} does not match "^[{@characters}]+$":
+        nickError({_s}, "characters")
+        stop
+    if length of {_n} is not between {@min_length} and {@max_length}:
+        nickError({_s}, "length", ("min", "max"), ("&6{@min_length}", "&6{@max_length}"))
+        stop
+    if nickTaken({_n}, {_t}) is true:
+        nickError({_s}, "taken", "nickname", "&6%{_n}%")
+        stop
+    nickSave({_t}, {_n})
+    if {_s} is a player:
+        {@confirm_sound} at {_s} for {_s}
+    if {_t} is {_s}:
+        tr_sendv({_s}, "{@prefix}", "nickname", "set.own", "&a", "nickname", "&b%{_n}%")
+        stop
+    tr_sendv({_s}, "{@prefix}", "nickname", "set.other", "&a", ("nickname", "player"), ("&b%{_n}%", "&3%{_t}%"))
+    set {_o} to {_t}.getPlayer()
+    if {_o} is set:
+        if {_s} is a player:
+            tr_sendv({_o}, "{@prefix}", "nickname", "set.by_player", "&a", ("player", "nickname"), ("&b%nick({_s})%", "&3%{_n}%"))
+        else:
+            tr_sendv({_o}, "{@prefix}", "nickname", "set.by_console", "&a", ("console", "nickname"), (tc({_o}, "label.console", "&b"), "&3%{_n}%"))
+
+function nickClear(s: commandsender, t: offlineplayer):
+    if nickCanEdit({_s}, {_t}, "clear") is false:
+        stop
+    if {nick::%{_t}%} is not set:
+        if {_t} is {_s}:
+            nickError({_s}, "none")
+        else:
+            nickError({_s}, "target_none", "player", "&6%{_t}%")
+        stop
+    nickSave({_t})
+    if {_s} is a player:
+        {@confirm_sound} at {_s} for {_s}
+    if {_t} is {_s}:
+        tr_send({_s}, "{@prefix}", "nickname", "removed.own", "&a")
+        stop
+    tr_sendv({_s}, "{@prefix}", "nickname", "removed.other", "&a", "player", "&b%{_t}%")
+    set {_o} to {_t}.getPlayer()
+    if {_o} is set:
+        send "{@prefix} %tc_by({_o}, {_s}, "nickname", "removed", "&a", "&b")%" to {_o}
+
+# ---------------------- COMANDI ----------------------
+
+command /nick:
+    aliases: /nickname
+    description: Gestisci i soprannomi dei giocatori.
+    executable by: player and console
+    trigger:
+        nickUsage(sender, "error.incomplete_command")
+
+    subcommand set:
+        executable by: player and console
+        trigger:
+            nickUsage(sender, "error.incomplete_command", "set")
+
+    # Il soprannome è obbligatorio: se fosse facoltativo, dopo di esso il giocatore non verrebbe suggerito.
+    # Il giocatore è un testo: con <offline player> "/nick set Nome" verrebbe letto come il nome di un giocatore
+    subcommand set <nickname: text> [<target: text>]:
+        executable by: player and console
+        suggestions:
+            # Il soprannome (primo argomento) non ha suggerimenti
+            if arg-1 is set:
+                if sender has permission "nick.set.other":
+                    set arg-2's suggestions to suggestKnown(sender)
+        trigger:
+            if {_target} is set:
+                set {_t} to {_target} parsed as offlineplayer
+                if {_t} is not set:
+                    tr_send(sender, "{@prefix}", "global", "error.player_unknown", "&c")
+                    stop
+            else if sender is a player:
+                set {_t} to player
+            else:
+                nickUsage(sender, "error.incomplete_command", "set")
+                stop
+            nickSet(sender, {_t}, {_nickname})
+
+    subcommand clear [<target: offline player>]:
+        executable by: player and console
+        suggestions:
+            if sender has permission "nick.clear.other":
+                set the suggestions for the offline player argument to suggestKnown(sender)
+            else:
+                set the suggestions for the offline player argument to ""
+        trigger:
+            if {_target} is not set:
+                if sender is not a player:
+                    nickUsage(sender, "error.incomplete_command", "clear")
+                    stop
+                set {_target} to player
+            nickClear(sender, {_target})
+
+    subcommand list:
+        permission: nick.list
+        executable by: player and console
+        trigger:
+            if {nick::*} is not set:
+                tr_send(sender, "{@prefix}", "nickname", "list.empty", "&7")
+                stop
+            tr_send(sender, "{@prefix}", "nickname", "list.title", "&6")
+            loop {nick::*}:
+                send " &f- &e%loop-value% &7(%nomeDaUUID(loop-index, sender)%)" to sender
+
+    subcommand <unknown: text>:
+        trigger:
+            nickUsage(sender, "error.unknown_parameter")
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Comandi dei giocatori che accettano il soprannome: /comando <giocatore>
+    set {-nick.commands::*} to "msg", "tell" and "r"
+    add "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "tpignore", "tpblock" and "tpunblock" to {-nick.commands::*}
+    add "duel", "duelaccept", "dueldeny", "duelcancel", "duelblock" and "duelunblock" to {-nick.commands::*}
+    add "trade", "tradeaccept", "tradedeny" and "tradecancel" to {-nick.commands::*}
+    loop all players:
+        set display name of loop-player to nick(loop-player)
+
+on join:
+    # Chi entra ha la precedenza sul proprio nome: se è il soprannome di un altro, quello viene tolto
+    set {_uuid} to "%uuid of player%"
+    loop {nick::*}:
+        if loop-index is {_uuid}:
+            continue
+        if nickPlain(loop-value) is "%player%":
+            set {_t} to loop-index parsed as offlineplayer
+            nickSave({_t})
+            set {_o} to {_t}.getPlayer()
+            if {_o} is set:
+                tr_sendv({_o}, "{@prefix}", "nickname", "removed.name_joined", "&c", "player", "&6%player%")
+    set display name of player to nick(player)
+
+# Dopo gli altri script, che possono togliere il messaggio
+on death of player with priority highest:
+    if {nick::*} is set:
+        set {_m} to event.deathMessage()
+        if {_m} is set:
+            event.deathMessage(nickReplace({_m}))
+
+on PlayerAdvancementDoneEvent:
+    if {nick::*} is set:
+        set {_m} to event.message()
+        if {_m} is set:
+            event.message(nickReplace({_m}))
+
+# Prima degli altri script, così tutti vedono già il nome vero
+on PlayerCommandPreprocessEvent with priority lowest:
+    set {_c} to event.getMessage().substring(1)
+    event.setMessage("/%nickCommand({_c})%")

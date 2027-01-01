@@ -1,12 +1,10 @@
-on load:
-    # Eliminazione vecchia variabile: da togliere al primo avvio dopo l'Update
-    delete {pvp}
-    if {pvp.status} is not set:
-        set {pvp.status} to true
+# {pvp.disabled} = true se il PvP è disattivato, non impostata se è attivo
+
+# ---------------------- FUNZIONI ----------------------
 
 # Stato del PvP formattato, nella lingua di p
 function pvp_status(p: object) :: string:
-    if {pvp.status} is true:
+    if {pvp.disabled} is not true:
         set {_t} to tc({_p}, "pvp.status.enabled", "&a&l")
         return "&a● %{_t}% &a●"
     set {_t} to tc({_p}, "pvp.status.disabled", "&c&l")
@@ -16,13 +14,15 @@ function pvp_disabled_message(p: player) :: string:
     set {_t} to tc({_p}, "pvp.error.pvp_disabled", "&c&l")
     return "&8[&4🗡&8] %{_t}%"
 
+# ---------------------- COMANDI ----------------------
+
 command /pvp:
     permission: ultrasmp.command.pvp
     executable by: player and console
     description: Gestisci il PvP nel server.
     trigger:
-        if {pvp.status} is not true:
-            set {pvp.status} to true
+        if {pvp.disabled} is true:
+            delete {pvp.disabled}
             tr_send(console, "&8[&2🗡&8]", "global", "pvp.announcement.global_enabled", "&a")
             loop all players:
                 tr_send(loop-player, "&8[&2🗡&8]", "global", "pvp.announcement.global_enabled", "&a")
@@ -30,7 +30,7 @@ command /pvp:
                 set {_b} to tc(loop-player, "pvp.action_bar.time_to_fight", "&c")
                 send action bar "%{_a}% %{_b}%" to loop-player
         else:
-            delete {pvp.status}
+            set {pvp.disabled} to true
             tr_send(console, "&8[&4🗡&8]", "global", "pvp.announcement.global_disabled", "&c")
             loop all players:
                 tr_send(loop-player, "&8[&4🗡&8]", "global", "pvp.announcement.global_disabled", "&c")
@@ -38,11 +38,23 @@ command /pvp:
                 set {_b} to tc(loop-player, "pvp.action_bar.no_more_fighting", "&a")
                 send action bar "%{_a}% %{_b}%" to loop-player
 
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Eliminazione vecchie variabili: da togliere dopo il primo avvio della v0.5
+    delete {pvp}
+    if {pvp.status} is false:
+        set {pvp.disabled} to true
+    delete {pvp.status}
+
 # Annullamento del danno e dei contatori dei danni inflitti e subiti a PvP, Arena o duelli non attivi
 on damage:
     if attacker is a player:
         if victim is a player:
-            if {pvp.status} is not true:
+            # I danni inflitti a se stessi (es. la propria TNT) restano validi
+            if attacker is victim:
+                stop
+            if {pvp.disabled} is true:
                 if isDuelOpponents(attacker, victim) is not true:
                     if arenaFight(attacker, victim) is not true:
                         if damage cause is not fall:
@@ -55,7 +67,7 @@ on projectile collide:
     shooter of event-projectile is a player
     event-entity is a player
     event-entity is not shooter of event-projectile
-    if {pvp.status} is not true:
+    if {pvp.disabled} is true:
         if isDuelOpponents(shooter of event-projectile, event-entity) is not true:
             if arenaFight(shooter of event-projectile, event-entity) is not true:
                 set {_shooter} to shooter of event-projectile
@@ -63,10 +75,10 @@ on projectile collide:
                 cancel event
                 stop
     if projectile is snowball:
-        damage player by 0.00001
+        damage event-entity by 0.00001
     if projectile is egg:
-        damage player by 0.00001
+        damage event-entity by 0.00001
     #if projectile is iceball:
-        #damage player by 0.00001
+        #damage event-entity by 0.00001
 
 # RENDERE LE NOTIFICHE DEL PVP PERSONALIZZABILI DAL MENU DELLE NOTIFICHE TRAMITE LE IMPOSTAZIONI DEL GIOCATORE

@@ -4,7 +4,7 @@ season:
   spring: "Spring"
   summer: "Summer"
 weekday:
-  # Short day name (3 letters) shown in the scoreboard date line
+  # Short day name shown in the scoreboard date line
   monday: "Mon"
   tuesday: "Tue"
   wednesday: "Wed"
@@ -37,41 +37,29 @@ inventory:
     singular: "{free} free slot"
     plural: "{free} free slots"
 arena:
-  statistics_title: "Stats"
-  kills: "Kills: {kills}"
-  deaths: "Deaths: {deaths}"
-  assists: "Assists: {assists}"
-  damage_title: "Damages"
-  damage_dealt: "Dealt: {damage}"
-  damage_taken: "Taken: {damage}"
   # {command} is a command like /example
   exit_hint: "Leave: {command}"
 duel:
   opponent_title: "Opponent:"
-  history_title: "Duel history:"
+  history_title: "Duel History:"
   wins: "Wins: {wins}"
   losses: "Losses: {losses}"
-  cancel_hint: "Cancel: {command}"
+  cancel_hint: "Forfeit: {command}"
 reminder:
   title: "SCOREBOARD REMINDER"
-  still_hidden: "Your Scoreboard is hidden yet."
-  make_visible: "Show it with {command} for all useful information."
+  still_hidden: "Your Scoreboard is still hidden."
+  make_visible: "Make it visible with {command} to have all the information you need at a glance."
   # Hover text. Do not use straight quotes (' or ")
-  make_visible_hover: "Click to show your Scoreboard"
-  # {settings} is a clickable word, {profile} is the name of the profile menu
-  disable_notification: "You can disable this alert from {settings}, in your {profile}."
-  # Hover text. Do not use straight quotes (' or ")
-  settings_hover: "Click to open Settings"
+  make_visible_hover: "Click here to make the Scoreboard visible"
 command:
-  console_cannot_manage_own: "Solo i giocatori possono gestire la propria scoreboard!"
-  shown_own: "Your Scoreboard is now visible."
-  hidden_own: "Your Scoreboard is no longer visible."
-  no_extra_arguments: "This command doesn't require additional arguments."
+  console_cannot_manage_own: "Only players can manage their own Scoreboard!"
+  shown_own: "You have shown your Scoreboard."
+  hidden_own: "You have hidden your Scoreboard."
   enabled_by:
-    player: "{player} has just showed your Scoreboard."
-    console: "{console} has just showed your Scoreboard."
+    player: "Your Scoreboard was enabled by {player}."
+    console: "Your Scoreboard was enabled by the {console}."
   disabled_by:
-    player: "{player} has just hidden your Scoreboard."
-    console: "{console} has just hidden your Scoreboard."
-  enabled_for_target: "Scoreboard attivata per {player}."
-  disabled_for_target: "Scoreboard disattivata per {player}."
+    player: "Your Scoreboard was disabled by {player}."
+    console: "Your Scoreboard was disabled by the {console}."
+  enabled_for_target: "Scoreboard enabled for {player}."
+  disabled_for_target: "Scoreboard disabled for {player}."

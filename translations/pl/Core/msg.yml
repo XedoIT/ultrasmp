@@ -1,14 +1,9 @@
 # Argument name shown in command syntax, e.g. "/msg <player> <message>". Translate the word only.
-syntax:
-  argument:
-    player: "gracz"
-    message: "wiadomość"
+
 error:
-  incomplete_command: "Niekompletne użycie."
-  usage: "Użyj {syntax}."
-  message_empty: "Wpisz wiadomość, którą chcesz wysłać do gracza {player}."
+  message_empty: "Co chcesz napisać do gracza {player}?"
   target_in_duel: "Nie można wysłać prywatnej wiadomości do gracza {player}, ponieważ jest w pojedynku."
-  no_recent_message_from_player: "Brak ostatnich wiadomości od {player}."
+  no_recent_message_from_player: "Brak ostatnich wiadomości od gracza {player}."
   # Shown when a player tries to message themselves
   cannot_message_yourself:
     male: "Czy na pewno chcesz napisać do samego siebie?"
@@ -17,16 +12,21 @@ error:
   cannot_reply_to_yourself:
     male: "Jaki jest sens pisania do samego siebie?"
     female: "Jaki jest sens pisania do samej siebie?"
+
 # Chat format: [You to Player] and [Player to You]
 chat_format:
-  you: "Ty"
   to: "do"
   to_you: "Ciebie"
   console: "Konsola"
   # Hover text. Do not use straight quotes (' or ")
   hover_click_to_reply: "Kliknij, aby szybko odpowiedzieć graczowi {player}"
+
 reply_timeout:
-  expired: "Czas na odpowiedź do {player} minął."
+  expired: "Czas na odpowiedź do gracza {player} minął."
   click_to_reopen_conversation: "Kliknij {link}, aby ponownie otworzyć rozmowę."
+
 reply_no_conversation:
   click_to_open_conversation: "Kliknij {link}, aby otworzyć rozmowę."
+
+argument:
+  message: "wiadomość"

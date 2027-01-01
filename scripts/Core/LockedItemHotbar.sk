@@ -1,21 +1,93 @@
 import:
     io.papermc.paper.event.player.PlayerPickItemEvent
 
-options:
-    profile_item_name: &eProfilo &lSMP
+# ---------------------- STELLA DEL PROFILO ----------------------
+# Il nome della stella dipende dalla lingua del giocatore, quindi va riconosciuta in tutte le lingue.
+# È salvata dentro {-tr::cache::*} così /trreload la rigenera se il nome viene ritradotto.
+
+# La stella con il nome nella lingua di p (accetta anche una lingua, es. "it")
+function profileStar(p: object) :: itemtype:
+    set {_loc} to tr_lang({_p})
+    if {-tr::cache::profile_star::%{_loc}%} is set:
+        return {-tr::cache::profile_star::%{_loc}%}
+    set {_name} to tr_raw({_loc}, "global", "common.smp_profile")
+    # Il codice di ripristino dopo "SMP" serve solo se c'è altro testo
+    if {_name} ends with "SMP":
+        replace all "SMP" with "&lSMP" in {_name}
+    else:
+        replace all "SMP" with "&lSMP&r&e" in {_name}
+    set {_name} to colored "&e%{_name}%"
+    set {_star} to nether star named {_name}
+    set {-tr::cache::profile_star::%{_loc}%} to {_star}
+    return {_star}
+
+# true se l'oggetto è la stella del profilo, in qualsiasi lingua
+function isProfileStar(i: item) :: boolean:
+    if {_i} is not a nether star:
+        return false
+    loop {-tr::locales::*}:
+        if {_i} is profileStar(loop-value):
+            return true
+    return false
+
+# Mette la stella (nella lingua loc) nello slot 8 solo se manca o se è in un'altra lingua.
+# Se lo slot è occupato da un altro oggetto, lo sposta in uno slot libero o lo lascia a terra
+function refreshProfileStar(p: player, loc: string):
+    set {_star} to profileStar({_loc})
+    if slot 8 of {_p} is {_star}:
+        stop
+    set {_old} to slot 8 of {_p}
+    set slot 8 of {_p} to {_star}
+    if {_old} is not set:
+        stop
+    if {_old} is air:
+        stop
+    # Le vecchie stelle vanno solo sostituite, altrimenti si otterrebbero stelle del Nether gratis.
+    # Dopo un /trreload il nome può essere cambiato: per questo basta che contenga "SMP"
+    if {_old} is a nether star:
+        if isProfileStar({_old}) is true:
+            stop
+        if "%name of {_old}%" contains "SMP":
+            stop
+    if {_p} can hold {_old}:
+        give {_old} to {_p}
+    else:
+        drop {_old} at location of {_p}
+
+# Toglie le stelle del profilo finite fuori dallo slot 8 (es. spostate mentre lo script era disattivato).
+# Controlla inventario, armatura (36-39) e mano secondaria (40). Le stelle del Nether normali non vengono toccate
+function removeExtraStars(p: player):
+    loop integers from 0 to 40:
+        loop-value is not 8
+        if slot (loop-value) of {_p}'s inventory is a nether star:
+            if isProfileStar(slot (loop-value) of {_p}'s inventory) is true:
+                set slot (loop-value) of {_p}'s inventory to air
+
+# Durante l'Arena e i duelli la stella non apre il profilo
+function profileStarBlocked(p: player) :: boolean:
+    if arenaIn({_p}) is true:
+        return true
+    return isInDuel({_p})
+
+# ---------------------- EVENTI ----------------------
 
 on join:
-    set slot 8 of player to nether star named "{@profile_item_name}"
+    # Al join il client potrebbe non aver ancora inviato la lingua: uso quella salvata
+    refreshProfileStar(player, tr_pcode(player))
 
 on right click:
-    if player is holding a nether star named "{@profile_item_name}":
+    if isProfileStar(player's tool) is true:
+        set {_b} to "%type of event-block%"
         if player's offhand is not air:
             cancel event
-        if arenaIn(player) is true:
+        # La stella non deve poter essere consegnata a entità (cornici, supporti, allay...) o inserita nei blocchi:
+        # ne arriverebbe subito un'altra, creando stelle del Nether infinite
+        else if event-entity is set:
+            cancel event
+        else if {_b} contains "decorated pot" or "shelf":
+            cancel event
+        if profileStarBlocked(player) is true:
             stop
-        if isInDuel(player) is true:
-            stop
-        set {_b} to "%type of event-block%"
         # --- BLOCCHI INTERAGIBILI (la GUI non si apre) ---
         if {_b} contains "door" or "gate" or "button" or "lever" or "repeater" or "comparator" or "daylight detector":
             stop
@@ -30,6 +102,10 @@ on right click:
         #play sound "ui.button.click" with volume 0.2 at player for player # SOSTITUIRE "ui.button.click" CON "%{settings.click_sound.profile.%player%}%"
 
 on inventory click:
+    # La stella non deve mai restare sul cursore
+    if isProfileStar(cursor slot of player) is true:
+        cancel event
+        set cursor slot of player to air
     # Impedisce lo scambio con lo slot 9 tramite il tasto numerico 9
     if event.getHotbarButton() is 8:
         cancel event
@@ -41,38 +117,28 @@ on inventory click:
                 stop
             if {-trade::%player%::gui} is set:
                 stop
-            if arenaIn(player) is true:
+            if profileStarBlocked(player) is true:
                 stop
-            if isInDuel(player) is true:
+            # Aprendo la GUI nello stesso tick del clic, il client crede di avere ancora la stella sul cursore
+            # e chiudendo l'inventario la mette in uno slot libero (stella fantasma, solo visiva)
+            wait 1 tick
+            if player is not online:
                 stop
             openProfileGui(player) # disattivare se richiesto dai giocatori
-        else if event-item is nether star named "{@profile_item_name}":
+        else if isProfileStar(event-item) is true:
             clear event-slot
-    if click type is number key:
-        if event-slot is 8:
-            if event-slot is air:
-                set {-noswap.%player%} to air
-            else:
-                set {-noswap.%player%} to event-item
-            wait 1 tick
-            if event-item is nether star named "{@profile_item_name}":
-                set event-slot to {-noswap.%player%}
-                set slot 8 of player's inventory to nether star named "{@profile_item_name}"
-        if event-slot is 8:
-            cancel event
-        if cursor slot of player is nether star named "{@profile_item_name}":
-            set cursor slot of player to {-noswap.%player%}
-            set slot 8 of player's inventory to nether star named "{@profile_item_name}"
 
 on drop:
-    if event-item is nether star named "{@profile_item_name}":
+    if isProfileStar(event-item) is true:
         cancel event
 
 on death of player:
-    remove all nether stars named "{@profile_item_name}" from drops
+    loop drops:
+        if isProfileStar(loop-item) is true:
+            remove loop-item from drops
 
 on swap hand items:
-    if event-player's tool is nether star named "{@profile_item_name}":
+    if isProfileStar(event-player's tool) is true:
         cancel event
 
 # Con la stella in mano, la rotella (pick block) mette l'oggetto nello slot 7
@@ -80,7 +146,19 @@ on PlayerPickItemEvent:
     if event.getTargetSlot() is 8:
         event.setTargetSlot(7)
 
-every tick:
+on respawn:
+    wait 1 tick
+    if player is online:
+        refreshProfileStar(player, tr_lang(player))
+
+# Rimette la stella se manca e la aggiorna quando il giocatore cambia lingua
+every 5 ticks:
+    {-tr::locales::*} is set
     loop all players:
-        if slot 8 of loop-player is not nether star named "{@profile_item_name}":
-            set slot 8 of loop-player to nether star named "{@profile_item_name}"
+        refreshProfileStar(loop-player, tr_lang(loop-player))
+
+# Le stelle in più sono rare: basta un controllo al secondo
+every second:
+    {-tr::locales::*} is set
+    loop all players:
+        removeExtraStars(loop-player)

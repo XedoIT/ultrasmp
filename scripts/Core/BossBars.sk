@@ -1,0 +1,65 @@
+# ==========================================================
+#  BossBars.sk
+#  Bossbar di tutto il server, in ordine di apparizione (la meno recente in alto)
+#  Richiede: skRayFall
+#
+#  Usare sempre barShow e barHide, mai "create bossbar" e "remove bossbar":
+#  ricreare una bossbar a ogni aggiornamento la sposta in fondo e cambia l'ordine delle altre.
+# ==========================================================
+
+# ---------------------- FUNZIONI ----------------------
+
+# Mostra una bossbar a p o, se c'è già, ne aggiorna testo e avanzamento senza spostarla
+# id = diverso per ogni giocatore. pct = da 0 a 100. color = "white", "yellow", "red" o "blue" (vale solo alla creazione)
+function barShow(p: player, id: text, title: text, pct: number, color: text = "white"):
+    if {_p} is not online:
+        stop
+    set {_v} to max(0, min(100, {_pct}))
+    if {-bossbars::%{_p}%::%{_id}%} is set:
+        set bossbar {_id} title to colored {_title}
+        set bossbar {_id} value to {_v}
+        stop
+    if {_color} is "red":
+        create bossbar titled colored {_title} and id {_id} for {_p} with progress {_v} with colors red
+    else if {_color} is "blue":
+        create bossbar titled colored {_title} and id {_id} for {_p} with progress {_v} with colors blue
+    else if {_color} is "yellow":
+        create bossbar titled colored {_title} and id {_id} for {_p} with progress {_v} with colors yellow
+    else:
+        create bossbar titled colored {_title} and id {_id} for {_p} with progress {_v} with colors white
+    set {-bossbars::%{_p}%::%{_id}%} to {_id}
+
+function barHide(p: player, id: text):
+    # Il valore salvato conserva le maiuscole: skRayFall le distingue, gli indici delle variabili no
+    set {_saved} to {-bossbars::%{_p}%::%{_id}%}
+    if {_saved} is set:
+        remove bossbar {_saved}
+        delete {-bossbars::%{_p}%::%{_id}%}
+
+# Colore del tempo rimasto (richieste, votazione per l'Arena, chiusura e riavvio programmati), in base a quanto è piena la barra (pct, da 0 a 100):
+# verde sopra il 50%, giallo dal 50% in giù, rosso dal 17% in giù (su 30 secondi: giallo da 15, rosso da 5)
+function barTimeColor(pct: number) :: text:
+    if {_pct} <= 17:
+        return "&c"
+    if {_pct} <= 50:
+        return "&e"
+    return "&a"
+
+# Toglie tutte le bossbar di un giocatore
+function barHideAll(p: player):
+    loop {-bossbars::%{_p}%::*}:
+        remove bossbar loop-value
+    delete {-bossbars::%{_p}%::*}
+
+# ---------------------- EVENTI ----------------------
+
+# Al rientro il giocatore non vedrebbe più le vecchie bossbar: vanno ricreate
+on quit with priority highest:
+    barHideAll(player)
+
+# Gli altri script le ricreano da soli al primo aggiornamento
+on unload:
+    loop all players:
+        loop {-bossbars::%loop-player%::*}:
+            remove bossbar loop-value-2
+        delete {-bossbars::%loop-player%::*}

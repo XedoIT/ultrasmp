@@ -1,0 +1,147 @@
+argument:
+  warp: "warp"
+  password: "parolă"
+
+name:
+  no_spaces: "Numele warpului nu poate conține spații! Încearcă din nou."
+  invalid_characters: "Numele warpului introdus conține caractere nepermise. Încearcă din nou."
+  too_long: "Numele warpului nu poate avea mai mult de {max} de caractere! Încearcă din nou."
+  already_used: "Există deja un warp cu acel nume!"
+
+error:
+  password_spaces: "Parola nu poate conține spații! Introdu alta și încearcă din nou."
+  wrong_password: "Parolă incorectă! Încearcă din nou."
+  not_found: "Nu există niciun warp cu acel nume!"
+  world_not_loaded: "Lumea acestui warp nu este încărcată!"
+  warp_name_required: "Specifică numele unui warp!"
+  no_warps: "Momentan nu au fost create warpuri."
+  same_position: "Poziția ta coincide cu cea a warpului pe care încerci să îl muți!"
+  same_name: "Introdu un nume diferit de cel al warpului pe care vrei să îl redenumești!"
+  already_locked: "Warpul {warp} este deja protejat!"
+  not_locked: "Warpul {warp} nu este protejat!"
+  already_yours: "Acest warp îți aparține deja!"
+  already_owned: "Acest warp îi aparține deja lui {player}!"
+
+owner_only:
+  info: "Doar jucătorul căruia îi aparține acest warp îi poate vedea informațiile!"
+  delete: "Doar cel care a creat acest warp îl poate șterge!"
+  move: "Doar cel care a creat acest warp îl poate muta!"
+  lock: "Doar jucătorul căruia îi aparține acest warp îl poate bloca!"
+  unlock: "Doar jucătorul căruia îi aparține acest warp îl poate debloca!"
+  rename: "Doar cel care a creat acest warp îi poate schimba numele!"
+  transfer: "Doar jucătorul căruia îi aparține acest warp îl poate transfera!"
+
+password_required:
+  delete: "Pentru a șterge warpul protejat {warp} este necesară parola!"
+  move: "Pentru a muta warpul protejat {warp} este necesară parola!"
+  rename: "Pentru a redenumi warpul protejat {warp} este necesară parola!"
+  transfer: "Pentru a transfera warpul protejat {warp} este necesară parola!"
+  use: "Pentru a folosi warpul {warp} este necesară o parolă!"
+
+message:
+  created: "Ai creat warpul {warp}."
+  created_locked: "Ai creat warpul {warp} cu parola {password}."
+  deleted: "Ai șters warpul {warp}."
+  deleted_locked: "Ai șters warpul protejat {warp}."
+  moved: "Warpul {warp} a fost mutat la poziția ta."
+  locked: "Ai protejat warpul {warp} cu parola {password}."
+  unlocked: "Ai deblocat warpul {warp}. De acum nu mai este necesară nicio parolă pentru a-l folosi."
+  renamed: "Ai redenumit warpul {old_name} în {new_name}."
+
+transfer:
+  # {console} = global label.console
+  console_sender: "Operatorul din {console}"
+  done: "I-ai transferat warpul {warp} lui {player}."
+  received: "{sender} ți-a transferat warpul {warp}."
+  lost: "{sender} i-a transferat warpul tău {warp} lui {player}."
+  log_title: "TRANSFER WARP"
+  log: "{sender} i-a transferat warpul {warp} lui {player}"
+
+teleport:
+  other: "L-ai dus pe {player} la warpul {warp}."
+  by_other:
+    male: "Ai fost dus la warpul {warp}."
+    female: "Ai fost dusă la warpul {warp}."
+  not_locked:
+    male: "Acest warp nu este protejat: te-am dus la warpul {warp}."
+    female: "Acest warp nu este protejat: te-am dus la warpul {warp}."
+  normal:
+    male: "Te-am dus la warpul {warp}."
+    female: "Te-am dus la warpul {warp}."
+  locked:
+    male: "Te-am dus la warpul protejat {warp}."
+    female: "Te-am dus la warpul protejat {warp}."
+
+list:
+  available:
+    one: "{count} warp disponibil: {warps}."
+    many: "Warpuri disponibile ({count}): {warps}."
+
+info:
+  title: "INFO WARP"
+  created_by: "Creat de"
+  locked: "Protejat"
+  password: "Parolă"
+  total: "Total warpuri"
+  total_unlocked: "Warpuri neprotejate"
+  total_locked: "Warpuri protejate"
+
+help:
+  title: "LISTA COMENZILOR PENTRU WARPURI"
+  setwarp: "Creează un warp (protejat, dacă indici parola)."
+  delwarp: "Șterge un warp."
+  movewarp: "Mută un warp la poziția ta."
+  lockwarp: "Blochează un warp neprotejat cu o parolă."
+  unlockwarp: "Elimină parola unui warp protejat."
+  renwarp: "Redenumește un warp."
+  transferwarp: "Transferă un warp al tău altui jucător."
+  warp: "Te duce la un warp."
+  warps: "Afișează toate warpurile serverului."
+  warpinfo: "Afișează informațiile unui anumit warp."
+  console_transferwarp: "Transferă un warp altui jucător."
+  console_warp: "Duce un jucător la un warp."
+
+debug:
+  reloaded: "Cache-ul warpurilor a fost reîncărcat: {count}."
+  all_deleted: "Toate warpurile au fost șterse."
+
+gui:
+  title: "Warpurile {server}"
+  homes_button:
+    line_1: "Aruncă o privire la casele tale"
+    line_2: "și teleportează-te."
+    hint: "Click pentru a deschide casele."
+  empty:
+    name: "Niciun warp disponibil"
+    line_1: "Momentan nu a fost creat"
+    line_2: "niciun warp."
+  info:
+    name: "Warpuri: {count}"
+    line_1: "Dă click pe warpurile disponibile"
+    note_line_1: "Pentru a folosi warpurile protejate"
+    note_line_2: "va trebui să introduci parola"
+    note_line_3: "corespunzătoare în chat."
+  clear_favorites:
+    name: "Elimină favoritele"
+    count:
+      one: "Ai {count} warp favorit."
+      many: "Warpuri favorite: {count}."
+    hint: "Click pentru a le elimina pe toate."
+  sort_title: "Sortează warpurile după:"
+  item:
+    created: "Creat"
+    # {click} = left / right
+    password_click: "Click {click}: {action}"
+    password_action: "introdu parola."
+    favorite_add: "Click {click}: adaugă la favorite."
+    favorite_remove: "Click {click}: elimină din favorite."
+  message:
+    all_favorites_removed: "Ți-ai eliminat {all} warpurile favorite."
+    all_word: "toate"
+    favorites_removed: "Warpuri eliminate din favorite: {count}."
+    not_existing: "Acest warp nu mai există!"
+    favorite_limit: "Ai prea multe warpuri favorite! Fă loc pentru a adăuga altele."
+    favorite_added: "Ai adăugat warpul {warp} la favorite."
+    favorite_removed: "Ai eliminat warpul {warp} din favorite."
+    type_password: "Warpul {warp} este protejat! Scrie parola în chat."
+    timeout: "Timpul a expirat: operațiune anulată."

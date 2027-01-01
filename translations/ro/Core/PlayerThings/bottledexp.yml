@@ -1,0 +1,35 @@
+bottle:
+  name: "Experiență la Sticlă"
+  # Do not add other numbers here. {amount} = stored EXP
+  collected: "Colectată: {amount}"
+
+argument:
+  level: "nivel"
+  levels: "niveluri"
+
+message:
+  # {exp} = e.g. "150 EXP"
+  redeemed: "Ai obținut {exp} dintr-o sticluță de experiență."
+  stored: "Ai păstrat {exp} într-o sticluță de experiență."
+  # {level} = "level_number" below
+  exp_needed:
+    one: "Ai nevoie de {exp} pentru a ajunge la {level}."
+    many: "Mai ai nevoie de {exp} pentru a ajunge la {level}."
+  level_number: "nivelul {number}"
+
+error:
+  empty_bottle_required: "Trebuie să ții în mână o sticluță goală."
+  not_a_number: "Valoarea trebuie să fie un număr."
+  zero_levels: "Nu poți păstra 0 niveluri EXP."
+  zero_exp: "Nu poți păstra 0 EXP."
+  not_enough_levels: "Nu ai destule niveluri pentru asta."
+  not_enough_exp: "Nu ai destul EXP."
+  not_enough_space: "Nu ai destul spațiu în inventar."
+  invalid_parameter: "Parametru nevalid."
+  level_already_reached: "Ai ajuns deja la {level}."
+
+help:
+  # {command} = command syntax
+  line: "Folosește {command}: {description}"
+  until: "Calculează experiența necesară pentru a avansa în nivel."
+  store: "Păstrează-ți experiența în sticluțe de experiență. Util pentru a o pune deoparte sau pentru a o schimba cu cineva."

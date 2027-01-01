@@ -1,0 +1,100 @@
+hidden_commands:
+  already_hidden: "Comanda {command} este deja ascunsă."
+  now_hidden: "Comanda {command} este acum ascunsă."
+  not_in_list: "Comanda {command} nu este în listă."
+  now_visible: "Comanda {command} este din nou vizibilă."
+  list_empty: "Nu există comenzi ascunse."
+  list: "Comenzi ascunse: {commands}"
+
+# Shown when a player runs /plugins
+plugins_command:
+  title: "INFORMAȚII"
+  no_plugins_to_show: "Multe dintre funcționalitățile acestui server au fost concepute și dezvoltate de Xedo, așa că nu există pluginuri de afișat."
+  # {here} = clickable word "here"
+  plugin_list: "Având în vedere numărul de funcționalități de pe {server}, a fost creată, pentru comoditate, o listă cu toate pluginurile și scripturile dezvoltate și folosite. Dă click {here} pentru a o consulta."
+  have_fun: "Distracție plăcută pe {server}!"
+
+join_message:
+  first_time: "{server} îți urează bun venit, {player}!"
+  joined:
+    male: "{player} a intrat pe {server}!"
+    female: "{player} a intrat pe {server}!"
+
+quit_message: "{player} a părăsit {server}!"
+
+broadcast:
+  label: "Anunț"
+  ask: "Ce vrei să anunți?"
+
+# {link} = clickable word "here"
+link:
+  texture: "Descarcă {server} Pack {link}."
+  texture_console: "Linkul texturii: {url}"
+  modpack: "Descarcă modpackul {server} {link}."
+  modpack_console: "Linkul modpackului: {url}"
+  map: "Poți vedea harta {server} dând click {link}."
+
+ping:
+  player_ping: "Pingul lui {player} este {ping}."
+
+ip:
+  server: "IP-ul serverului este {ip}."
+  player: "IP-ul lui {player} este {ip}."
+  own: "IP-ul tău este {ip}."
+
+# Chat message shown to everyone when /kill is used
+kill:
+  self:
+    male: "{player} s-a sinucis"
+    female: "{player} s-a sinucis"
+  by_player:
+    male: "{player} a fost ucis de {killer}"
+    female: "{player} a fost ucisă de {killer}"
+  by_console:
+    male: "{player} a fost ucis de consolă"
+    female: "{player} a fost ucisă de consolă"
+
+rename_item:
+  renamed: "Obiect redenumit în {name}."
+  name_removed: "Ai șters numele acestui obiect."
+  error:
+    same_name: "Acest obiect are deja acel nume!"
+    no_custom_name: "Acest obiect nu are un nume personalizat."
+    hold_item: "Pentru a schimba numele unui obiect trebuie mai întâi să-l ții în mână!"
+
+repair_item:
+  repaired: "Obiect reparat!"
+  you_repaired: "Ai reparat obiectul lui {player}."
+  repaired_by: "Obiectul tău a fost reparat de {player}."
+  error:
+    no_permission_others: "Nu ai permisiunea de a repara obiectele altor jucători."
+    hold_item: "Pentru a repara un obiect trebuie mai întâi să-l ții în mână!"
+    target_empty_hand: "{player} nu are niciun obiect în mână."
+    not_repairable: "Acest obiect nu poate fi reparat."
+    already_repaired: "Acest obiect are deja durabilitatea maximă."
+
+player_head:
+  received: "Ai obținut capul lui {player}."
+  no_space: "Ai nevoie de cel puțin un slot liber în inventar pentru a cere un cap!"
+
+# Console only
+world_time:
+  running: "Cel puțin un jucător online: timpul trece."
+  paused: "Nu sunt jucători online: timpul este acum oprit."
+
+online_players:
+  # {players} = "players_count" below, {max} = maximum number of players
+  many: "Sunt {players} din {max} online."
+  one: "Momentan este {players} din {max} pe server."
+  none: "Momentan nu sunt jucători online."
+  players_count:
+    one: "{count} jucător"
+    many: "{count} jucători"
+  list:
+    one: "Jucător: {names}"
+    many: "Jucători: {names}"
+
+speed:
+  fly_set: "Viteza de zbor a fost setată la {speed} pentru {player}."
+  walk_set: "Viteza de mers a fost setată la {speed} pentru {player}."
+  walk_too_low: "Viteza de mers trebuie să fie mai mare decât 0."

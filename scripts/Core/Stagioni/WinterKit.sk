@@ -6,54 +6,74 @@ options:
 
     no_flags: "{unbreakable:{},tooltip_display:{hide_tooltip:false,hidden_components:[""unbreakable"",""attribute_modifiers""]},enchantment_glint_override:true}"
 
-    lore1: &7Un ottimo modo per non
-    lore2: &7morire di freddo!
+    # ZONA DEBUG
+    debug_prefix: &8[&4&lDEBUG&8]
+
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+
+# ---------------------- FUNZIONI ----------------------
+
+# Nome di un pezzo del set, nella lingua di p
+function winterkitName(p: player, k: string) :: string:
+    return tr({_p}, "winterkit", "item.%{_k}%", "&b&l")
+
+# ---------------------- COMANDI ----------------------
 
 command /winterkit:
     executable by: player
     trigger:
         set {_rs_season} to placeholder "rs_season_%{-server.world.overworld}%" from player
         if {_rs_season} is not "{@winter}":
-            send "%{-server.prefix::main}% &cQuesto comando è attivo soltanto d'inverno!"
-            play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+            tr_send(player, "%{-server.prefix::main}%", "winterkit", "error.winter_only", "&c")
+            {@error_sound} at player for player
             stop
         else:
             if player's inventory has not enough space for 4 diamond sword:
-                send "%{-server.prefix::main}% &cPer questo kit sono richiesti almeno &64 slot liberi &cnel tuo inventario!" and "%{-server.prefix::main}% &cFai spazio e riprova."
-                play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+                set {_slots} to trv(player, "winterkit", "error.free_slots", "&6", "count", 4)
+                tr_sendv(player, "%{-server.prefix::main}%", "winterkit", "error.not_enough_space", "&c", "free_slots", {_slots})
+                tr_send(player, "%{-server.prefix::main}%", "winterkit", "error.make_space", "&c")
+                {@error_sound} at player for player
                 stop
             else:
                 if {season.winterkit.%player%} is not set:
-                    give 1 leather helmet with nbt from {@no_flags} named "&b&lCappello del Gelo" with lore "{@lore1}" and "{@lore2}" to player
-                    give 1 leather chestplate with nbt from {@no_flags} named "&b&lGiacca delle Tormente" with lore "{@lore1}" and "{@lore2}" to player
-                    give 1 leather leggings with nbt from {@no_flags} named "&b&lPantaloni Antigelo" with lore "{@lore1}" and "{@lore2}" to player
-                    give 1 leather boots with nbt from {@no_flags} named "&b&lStivali Fendineve" with lore "{@lore1}" and "{@lore2}" to player
-                    send "%{-server.prefix::main}% &aCon questo set di armatura sarai al sicuro dal freddo dell'inverno!" and "%{-server.prefix::main}% &6Fai attenzione a dove lo metti: non puoi richiederne un altro."
-                    play sound "block.note_block.pling" with volume 1 and pitch 2 at player for player
+                    set {_lore::1} to tr(player, "winterkit", "item.lore.line_1", "&7")
+                    set {_lore::2} to tr(player, "winterkit", "item.lore.line_2", "&7")
+                    set {_helmet} to winterkitName(player, "helmet")
+                    set {_chestplate} to winterkitName(player, "chestplate")
+                    set {_leggings} to winterkitName(player, "leggings")
+                    set {_boots} to winterkitName(player, "boots")
+                    give 1 leather helmet with nbt from {@no_flags} named {_helmet} with lore {_lore::*} to player
+                    give 1 leather chestplate with nbt from {@no_flags} named {_chestplate} with lore {_lore::*} to player
+                    give 1 leather leggings with nbt from {@no_flags} named {_leggings} with lore {_lore::*} to player
+                    give 1 leather boots with nbt from {@no_flags} named {_boots} with lore {_lore::*} to player
+                    tr_send(player, "%{-server.prefix::main}%", "winterkit", "message.received", "&a")
+                    tr_send(player, "%{-server.prefix::main}%", "winterkit", "message.only_one", "&6")
+                    {@confirm_sound} at player for player
                     set {season.winterkit.%player%} to true
                     stop
                 else:
-                    send "%{-server.prefix::main}% &cHai già ottenuto questo set di armatura!"
-                    play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+                    tr_send(player, "%{-server.prefix::main}%", "winterkit", "error.already_received", "&c")
+                    {@error_sound} at player for player
                     stop
-
-
-# ZONA DEBUG
-options:
-    debug_prefix: &8[&4&lDEBUG&8]
 
 command /resetwinterkit [<target: offline player>]:
     permission: debug.commands
+    suggestions:
+        set the suggestions for the offline player argument to suggestKnown(sender)
     trigger:
         if {_target} is not set:
+            if sender is not a player:
+                tr_send(sender, "{@debug_prefix}", "global", "error.player_name_required", "&c")
+                stop
             delete {season.winterkit.%player%}
-            send "{@debug_prefix} &aDa adesso è come se non avessi mai avuto l'armatura per l'inverno."
+            tr_send(sender, "{@debug_prefix}", "winterkit", "debug.reset_own", "&a")
             stop
         else:
             if {_target} is not player:
                 delete {season.winterkit.%{_target}%}
-                send "{@debug_prefix} &aDa adesso è come se &e%{_target}% &anon avesse mai avuto l'armatura per l'inverno."
+                tr_sendv(sender, "{@debug_prefix}", "winterkit", "debug.reset_other", "&a", "player", "&e%nick({_target})%")
                 stop
             else:
-                send "{@debug_prefix} &cPer indicare il tuo personaggio è sufficiente eseguire il comando senza parametri."
+                tr_send(sender, "{@debug_prefix}", "winterkit", "debug.no_need_to_specify_yourself", "&c")
                 stop

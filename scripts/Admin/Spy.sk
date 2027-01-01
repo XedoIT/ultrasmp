@@ -1,0 +1,649 @@
+# ==========================================================
+#  Spy.sk
+#  Mostra allo staff, in tempo reale, quello che gli altri giocatori fanno senza che si veda in chat pubblica
+#
+#  Categorie:
+#    commands = comandi scritti, anche se poi vengono bloccati o non esistono
+#    messages = messaggi privati (/msg, /tell, /r e /w)
+#    signs    = testo dei cartelli
+#    books    = libri scritti o firmati
+#    anvils   = oggetti rinominati nell'incudine
+#
+#  Le password dei warp non vengono mai mostrate: vedi spyMask().
+#  Un nuovo comando con una password va aggiunto a {-spy.secret::*}, in "on load".
+#
+#  La console ha il proprio interruttore e i propri filtri (stessi comandi). Comandi e messaggi privati lì sono spenti
+#  all'inizio, perché il server li scrive già da solo.
+#
+#  Variabili (restano dopo un riavvio). <staff> può essere anche la console:
+#    {spy.console_ready}                  = valori iniziali della console già impostati
+#    {spy.on::<staff>}                    = Spy attivo
+#    {spy.off::<staff>::<categoria>}      = categoria spenta (non impostata = accesa)
+#    {spy.follow::<staff>::<giocatore>}   = nome del giocatore seguito (nessuno = si vedono tutti)
+#
+#  Testi in spy.yml
+#  Permessi:
+#    spy.use    = usare /spy
+#    spy.exempt = le proprie azioni si vedono solo se chi spia è op (gli op ce l'hanno in automatico)
+# ==========================================================
+
+import:
+    net.kyori.adventure.text.Component
+    net.kyori.adventure.text.minimessage.MiniMessage
+    net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+    org.bukkit.Bukkit
+    org.bukkit.event.player.PlayerCommandPreprocessEvent
+    org.bukkit.event.player.PlayerEditBookEvent
+
+options:
+    prefix: &8[&b&lSPY&8]
+
+    # Caratteri di un libro mostrati in chat e passandoci sopra il mouse
+    book_chat: 100
+    book_hover: 800
+
+    # Spy e categorie
+    on_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    off_sound: play sound "block.note_block.pling" with volume 1 and pitch 0.5
+    # Iniziare o smettere di seguire un giocatore
+    follow_sound: play sound "ui.button.click" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+
+    glinted: "{enchantment_glint_override:true}"
+
+# ---------------------- FUNZIONI ----------------------
+
+# ============================================================
+# CHI VEDE COSA
+# ============================================================
+
+# true se "v" deve vedere un'azione di "p". t = altro giocatore coinvolto (chi riceve il messaggio), se c'è
+function spySees(v: commandsender, p: player, t: object, cat: string) :: boolean:
+    if {spy.on::%{_v}%} is not true:
+        return false
+    if {_v} is a player:
+        if {_v} does not have permission "spy.use":
+            return false
+    # Le proprie azioni e i propri messaggi si vedono già
+    if {_v} is {_p} or {_t}:
+        return false
+    if {spy.off::%{_v}%::%{_cat}%} is true:
+        return false
+    if {spy.follow::%{_v}%::*} is set:
+        if {spy.follow::%{_v}%::%{_p}%} is not set:
+            if {_t} is not set:
+                return false
+            if {spy.follow::%{_v}%::%{_t}%} is not set:
+                return false
+    # La console vede tutto, come gli op
+    if {_v} is not a player:
+        return true
+    if {_v} is not op:
+        if {_p} has permission "spy.exempt":
+            return false
+        if {_t} is set:
+            if {_t} has permission "spy.exempt":
+                return false
+    return true
+
+# ============================================================
+# INVIO
+# ============================================================
+
+# Nome (Soprannome) cliccabile, vedi wiName in WhoIs.sk: posizione passandoci sopra, /tp suggerito al click
+function spyName(v: commandsender, p: player) :: string:
+    set {_l} to location of {_p}
+    set {_pos} to "%floor(x-coord of {_l})%, %floor(y-coord of {_l})%, %floor(z-coord of {_l})%"
+    set {_h} to uncolored tc_field({_v}, "field.position", {_pos})
+    set {_w} to wGuiWorldName("%world of {_l}%")
+    set {_d} to uncolored tc_field({_v}, "field.dimension", {_w})
+    set {_h} to "%{_h}%<newline>%{_d}%"
+    replace all "'" with "’" in {_h}
+    # Qui i colori restano con i tag: MiniMessage non legge la "&"
+    return "<hover:show_text:'%{_h}%'><click:suggest_command:'/tp %{_p}% '><yellow>%wiName({_p})%</yellow></click></hover>"
+
+# Posizione da scrivere per esteso in console, dove non si può passare con il mouse sul nome
+function spyWhere(p: player) :: string:
+    set {_l} to location of {_p}
+    set {_w} to uncolored wGuiWorldName("%world of {_l}%")
+    return "%{_w}% %floor(x-coord of {_l})% %floor(y-coord of {_l})% %floor(z-coord of {_l})%"
+
+# Avvisa chi sta spiando. Il testo scritto dal giocatore è un componente a parte: così i tag che contiene
+# non diventano pulsanti cliccabili. text = testo o componente. more = testo completo da mostrare passandoci sopra ("" se non serve)
+function spyNotify(p: player, cat: string, text: object, t: object, more: string = ""):
+    loop all players:
+        spySend(loop-player, {_p}, {_cat}, {_text}, {_t}, {_more})
+    spySend(console, {_p}, {_cat}, {_text}, {_t}, {_more})
+
+function spySend(v: commandsender, p: player, cat: string, text: object, t: object, more: string):
+    if spySees({_v}, {_p}, {_t}, {_cat}) is false:
+        stop
+    set {_m} to "<dark_gray>[<aqua><bold>SPY</bold></aqua>]</dark_gray> %spyName({_v}, {_p})%"
+    if {_t} is set:
+        set {_to} to tr_raw(tr_lang({_v}), "msg", "chat_format.to")
+        set {_m} to "%{_m}% <gray>%{_to}%</gray> %spyName({_v}, {_t})%"
+    else if {_cat} is not "commands":
+        set {_a} to tr_raw(tr_lang({_v}), "spy", "action.%{_cat}%")
+        if {_v} is not a player:
+            set {_a} to "%{_a}%, %spyWhere({_p})%"
+        set {_m} to "%{_m}% <gray>(%{_a}%)</gray>"
+    set {_c} to {_text}
+    if {_more} is not "":
+        if {_v} is a player:
+            set {_c} to Component.text({_text}).hoverEvent(Component.text({_more}))
+        else:
+            # Testo completo su una riga: gli a capo potrebbero imitare altre righe del log
+            set {_c} to Component.text({_more}.replaceAll("\s+", " "))
+    else if {_text} is a text:
+        set {_c} to Component.text({_text})
+    {_v}.sendMessage(MiniMessage.miniMessage().deserialize("%{_m}% <dark_gray>»</dark_gray> <white>").append({_c}))
+
+# ============================================================
+# COMANDI
+# ============================================================
+
+# Comando (senza "/") con la password coperta
+function spyMask(p: player, c: string) :: string:
+    set {_w::*} to {_c} split at " "
+    set {_k} to last element of ({_w::1} split at ":") in lower case
+    set {_from} to {-spy.secret::%{_k}%}
+    if {_from} is not set:
+        return {_c}
+    if size of {_w::*} < {_from}:
+        return {_c}
+    # "/warp <warp> <giocatore>" dello staff: non è una password
+    if {_k} is "warp":
+        if size of {_w::*} is 3:
+            if {_p} has permission "et.admin.warp.others":
+                if Bukkit.getPlayerExact({_w::3}) is set:
+                    return {_c}
+    loop {_from} - 1 times:
+        add {_w::%loop-value%} to {_o::*}
+    return "%join {_o::*} with " "% ****"
+
+# c = comando come è stato scritto, senza "/"
+function spyCommand(p: player, c: string):
+    set {_w::*} to {_c} split at " "
+    set {_b} to {_w::1} in lower case
+    # Passano da /msg, che avvisa quando il messaggio viene consegnato (vedi MSG.sk)
+    if {_b} is "msg", "tell", "r", "skript:msg", "skript:tell" or "skript:r":
+        stop
+    # Messaggi privati di Minecraft, che non passano da MSG.sk
+    if {_b} is "w", "minecraft:w", "minecraft:msg" or "minecraft:tell":
+        if size of {_w::*} >= 3:
+            set {_t} to Bukkit.getPlayerExact({_w::2})
+            if {_t} is set:
+                delete {_w::1}
+                delete {_w::2}
+                spyNotify({_p}, "messages", join {_w::*} with " ", {_t})
+                stop
+    spyNotify({_p}, "commands", "/%spyMask({_p}, {_c})%", {_none})
+
+# ============================================================
+# GESTIONE
+# ============================================================
+
+function spyCategories() :: strings:
+    return "commands", "messages", "signs", "books" and "anvils"
+
+# "attivo" o "non attivo"
+function spyStatus(p: commandsender) :: string:
+    if {spy.on::%{_p}%} is true:
+        return tr({_p}, "spy", "status.active", "&a")
+    return tr({_p}, "spy", "status.inactive", "&c")
+
+# Stato attuale, con le categorie cliccabili
+function spyInfo(p: commandsender):
+    tr_sendv({_p}, "{@prefix}", "spy", "status.title", "&7", "status", spyStatus({_p}))
+    set {_lang} to tr_lang({_p})
+    loop spyCategories():
+        set {_cat} to loop-value
+        set {_name} to tr_raw({_lang}, "spy", "category.%{_cat}%")
+        if {spy.off::%{_p}%::%{_cat}%} is true:
+            set {_icon} to "&c✘"
+            set {_hint} to tr_raw({_lang}, "global", "common.to_enable")
+        else:
+            set {_icon} to "&a✔"
+            set {_hint} to tr_raw({_lang}, "global", "common.to_disable")
+        # Dalla console non si può cliccare: accanto al nome c'è la parola da scrivere
+        if {_p} is not a player:
+            send colored " %{_icon}% &7%{_name}% &8(/spy %{_cat}%)" to {_p}
+            continue
+        set {_button} to tr_button("%{_icon}% &7%{_name}%", "/spy %{_cat}%", "&e%{_hint}%")
+        send formatted " %{_button}%" to {_p}
+    send " %trv({_p}, "spy", "status.players", "&7", "players", spyFollowed({_p}))%" to {_p}
+
+function spySyntax(p: commandsender) :: string:
+    set {_cats} to join spyCategories() with "&6|&e"
+    return colored "/spy [&einfo&6|&eplayer&6|&e%{_cats}%&6]"
+
+# Accende o spegne lo Spy di "p" (/spy e GUI)
+function spyToggle(p: commandsender):
+    if {spy.on::%{_p}%} is true:
+        delete {spy.on::%{_p}%}
+        tr_send({_p}, "{@prefix}", "spy", "message.disabled", "&c")
+        if {_p} is a player:
+            {@off_sound} at {_p} for {_p}
+    else:
+        set {spy.on::%{_p}%} to true
+        tr_send({_p}, "{@prefix}", "spy", "message.enabled", "&a")
+        if {_p} is a player:
+            {@on_sound} at {_p} for {_p}
+
+# Accende o spegne una categoria
+function spySwitchCategory(p: commandsender, cat: string):
+    if {spy.off::%{_p}%::%{_cat}%} is true:
+        delete {spy.off::%{_p}%::%{_cat}%}
+        if {_p} is a player:
+            {@on_sound} at {_p} for {_p}
+    else:
+        set {spy.off::%{_p}%::%{_cat}%} to true
+        if {_p} is a player:
+            {@off_sound} at {_p} for {_p}
+
+# ============================================================
+# GUI
+# ============================================================
+# Si apre da Utilità Server (SMPProfile.sk). {-spy.gui::<giocatore>} = pagina aperta: "main" o "players"
+
+# Pulsante in Utilità Server: click sinistro = opzioni, destro = accende o spegne
+function spyButton(p: player) :: itemtype:
+    add tr({_p}, "spy", "button.description_line_1", "&7") to {_l::*}
+    add tr({_p}, "spy", "button.description_line_2", "&7") to {_l::*}
+    add "" to {_l::*}
+    add trv({_p}, "spy", "status.title", "&7", "status", spyStatus({_p})) to {_l::*}
+    add "" to {_l::*}
+    add tc_hint({_p}, "spy", "button.customize", "left") to {_l::*}
+    if {spy.on::%{_p}%} is true:
+        add tc_hint({_p}, "spy", "button.turn_off", "right") to {_l::*}
+    else:
+        add tc_hint({_p}, "spy", "button.turn_on", "right") to {_l::*}
+    return spyglass named colored "&bSpy" with lore {_l::*}
+
+# Nomi dei giocatori seguiti, oppure "tutti". Nella GUI ne bastano 3, poi "+N"
+function spyFollowed(p: commandsender, limit: number = 0) :: string:
+    if {spy.follow::%{_p}%::*} is not set:
+        return colored "&e%tr({_p}, "spy", "status.everyone")%"
+    loop {spy.follow::%{_p}%::*}:
+        add 1 to {_n}
+        set {_show} to true
+        if {_limit} > 0:
+            if {_n} > {_limit}:
+                set {_show} to false
+        if {_show} is true:
+            add loop-value to {_names::*}
+    set {_who} to join {_names::*} with "&7, &e"
+    if {_n} > size of {_names::*}:
+        set {_who} to "%{_who}% &7+%{_n} - {_limit}%"
+    return colored "&e%{_who}%"
+
+# Sfondo, Indietro e Chiudi di entrambe le pagine
+function spyPage(p: player, page: string, title: string, previous: string) :: inventory:
+    set {_gui} to a new chest inventory with 6 rows named {_title}
+    if sGet({_p}, "customization.gui_background") is true:
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        loop integers from 0 to 53:
+            set slot loop-value of {_gui} to {_black}
+        loop 10, 19, 28 and 37:
+            loop integers from loop-value to loop-value + 6:
+                set slot loop-value-2 of {_gui} to {_gray}
+    set slot 48 of {_gui} to pf_back_button({_p}, {_previous})
+    set slot 49 of {_gui} to pf_close_button({_p})
+    set metadata tag "SpyGUI" of {_p} to {_gui}
+    set {-spy.gui::%{_p}%} to {_page}
+    return {_gui}
+
+# OPZIONI: interruttore, cosa spiare (con la tintura sotto, come nelle Impostazioni) e chi seguire
+function openSpyGui(p: player):
+    set {_gui} to spyPage({_p}, "main", tr({_p}, "spy", "gui.title"), tc({_p}, "common.server_utility", "&3"))
+    updateSpyGui({_p})
+    open {_gui} to {_p}
+
+function updateSpyGui(p: player):
+    set {_gui} to metadata tag "SpyGUI" of {_p}
+
+    # Interruttore generale
+    set {_l::1} to trv({_p}, "spy", "status.title", "&7", "status", spyStatus({_p}))
+    set {_l::2} to ""
+    if {spy.on::%{_p}%} is true:
+        set {_l::3} to tc_hint({_p}, "global", "common.to_disable")
+        set {_item} to spyglass with nbt from {@glinted}
+    else:
+        set {_l::3} to tc_hint({_p}, "global", "common.to_enable")
+        set {_item} to spyglass
+    set {_item} to {_item} named colored "&bSpy" with lore {_l::*}
+    setGuiSlot({_gui}, 13, {_item})
+
+    # Categorie: slot 20-24, tinture 29-33
+    set {_slot} to 20
+    loop spyCategories():
+        set {_cat} to loop-value
+        set {_name} to tr({_p}, "spy", "category.%{_cat}%", "&e")
+        set {_lore} to tr({_p}, "spy", "category_info.%{_cat}%", "&7")
+        if {_cat} is "commands":
+            set {_item} to command block
+        else if {_cat} is "messages":
+            set {_item} to paper
+        else if {_cat} is "signs":
+            set {_item} to oak sign
+        else if {_cat} is "books":
+            set {_item} to writable book
+        else:
+            set {_item} to anvil
+        set {_item} to {_item} named {_name} with lore {_lore}
+        setGuiSlot({_gui}, {_slot}, {_item})
+        if {spy.off::%{_p}%::%{_cat}%} is true:
+            set {_name} to tr({_p}, "spy", "category.%{_cat}%", "&c")
+            set {_item} to gray dye named {_name} with lore tc_hint({_p}, "global", "common.to_enable")
+        else:
+            set {_name} to tr({_p}, "spy", "category.%{_cat}%", "&a")
+            set {_item} to lime dye named {_name} with lore tc_hint({_p}, "global", "common.to_disable")
+        setGuiSlot({_gui}, {_slot} + 9, {_item})
+        add 1 to {_slot}
+
+    # Giocatori seguiti
+    delete {_l::*}
+    set {_l::1} to tr({_p}, "spy", "players_gui.description_line_1", "&7")
+    set {_l::2} to tr({_p}, "spy", "players_gui.description_line_2", "&7")
+    set {_l::3} to ""
+    set {_l::4} to trv({_p}, "spy", "status.players", "&7", "players", spyFollowed({_p}, 3))
+    set {_name} to tr({_p}, "spy", "players_gui.title", "&6")
+    set {_item} to player head named {_name} with lore {_l::*}
+    setGuiSlot({_gui}, 40, {_item})
+
+# GIOCATORI SEGUITI: prima quelli online, poi i seguiti che sono offline (massimo 28)
+function openSpyPlayers(p: player):
+    set {_gui} to spyPage({_p}, "players", tr({_p}, "spy", "players_gui.title"), tr({_p}, "spy", "gui.title", "&b"))
+    spyPlayersBuild({_p})
+    updateSpyPlayers({_p})
+    open {_gui} to {_p}
+
+# Rifà l'elenco, all'apertura e quando qualcuno entra o esce: {-spy.shown::<giocatore>::<slot>} = UUID
+# Con i click non cambia: chi è offline e non si segue più resta lì, così si può rimettere subito
+function spyPlayersBuild(p: player):
+    delete {-spy.shown::%{_p}%::*}
+    loop all players:
+        if loop-player is not {_p}:
+            set {_u} to "%uuid of loop-player%"
+            set {_is::%{_u}%} to true
+            add {_u} to {_uuids::*}
+    loop {spy.follow::%{_p}%::*}:
+        if {_is::%loop-index%} is not set:
+            add loop-index to {_uuids::*}
+    loop {_uuids::*}:
+        set {_n} to size of {-spy.shown::%{_p}%::*}
+        if {_n} < 28:
+            set {_slot} to 10 + floor({_n} / 7) * 9 + mod({_n}, 7)
+            set {-spy.shown::%{_p}%::%{_slot}%} to loop-value
+
+# Aggiorna la pagina a chi ce l'ha aperta
+function spyPlayersRefresh():
+    loop all players:
+        if {-spy.gui::%loop-player%} is "players":
+            spyPlayersBuild(loop-player)
+            updateSpyPlayers(loop-player)
+
+function updateSpyPlayers(p: player):
+    set {_gui} to metadata tag "SpyGUI" of {_p}
+
+    # Segui tutti
+    set {_l::1} to tr({_p}, "spy", "players_gui.description_line_1", "&7")
+    set {_l::2} to tr({_p}, "spy", "players_gui.description_line_2", "&7")
+    set {_l::3} to ""
+    set {_l::4} to trv({_p}, "spy", "status.players", "&7", "players", spyFollowed({_p}, 3))
+    if {spy.follow::%{_p}%::*} is set:
+        set {_l::5} to ""
+        set {_l::6} to tc_hint({_p}, "spy", "players_gui.see_everyone")
+    set {_name} to tr({_p}, "spy", "players_gui.title", "&6")
+    set {_item} to spyglass named {_name} with lore {_l::*}
+    setGuiSlot({_gui}, 4, {_item})
+
+    loop {-spy.shown::%{_p}%::*}:
+        set {_t} to loop-value parsed as offlineplayer
+        if {spy.follow::%{_p}%::%loop-value%} is set:
+            set {_item} to skull of {_t} with nbt from {@glinted}
+            set {_color} to "&a"
+            set {_hint} to tc_hint({_p}, "spy", "players_gui.unfollow")
+        else:
+            set {_item} to skull of {_t}
+            set {_color} to "&7"
+            set {_hint} to tc_hint({_p}, "spy", "players_gui.follow")
+        set {_name} to nomeDaUUID(loop-value, {_p})
+        if {nick::%loop-value%} is set:
+            set {_name} to "%{_name}% (%{nick::%loop-value%}%)"
+        set {_item} to {_item} named colored "%{_color}%%{_name}%" with lore {_hint}
+        setGuiSlot({_gui}, loop-index parsed as integer, {_item})
+
+    # Posti rimasti liberi
+    set {_empty} to air
+    if sGet({_p}, "customization.gui_background") is true:
+        set {_empty} to hideTip(gray stained glass pane)
+    loop 10, 19, 28 and 37:
+        loop integers from loop-value to loop-value + 6:
+            if {-spy.shown::%{_p}%::%loop-value-2%} is not set:
+                setGuiSlot({_gui}, loop-value-2, {_empty})
+
+# Torna a vedere tutti i giocatori
+function spyFollowEveryone(p: commandsender):
+    # Una alla volta: "delete {lista::*}" non le toglie da variables.db e tornerebbero al riavvio
+    loop {spy.follow::%{_p}%::*}:
+        delete {spy.follow::%{_p}%::%loop-index%}
+
+# ---------------------- COMANDI ----------------------
+
+command /spy:
+    description: Vedi comandi, messaggi privati e testi scritti dagli altri giocatori.
+    permission: spy.use
+    executable by: players and console
+    trigger:
+        spyToggle(sender)
+        if {spy.on::%sender%} is true:
+            spyInfo(sender)
+
+    subcommand info:
+        executable by: players and console
+        trigger:
+            spyInfo(sender)
+
+    # Segue solo i giocatori scelti. Ripetere il nome lo toglie; senza nome si torna a vedere tutti
+    subcommand player [<target: offline player>]:
+        executable by: players and console
+        suggestions:
+            set the suggestions for the offline player argument to suggestKnown(sender)
+        trigger:
+            if {_target} is not set:
+                spyFollowEveryone(sender)
+                if sender is a player:
+                    {@follow_sound} at player for player
+                tr_send(sender, "{@prefix}", "spy", "message.follow_everyone", "&a")
+                stop
+            set {_name} to "&6%{_target}%"
+            if {spy.follow::%sender%::%{_target}%} is set:
+                delete {spy.follow::%sender%::%{_target}%}
+                if sender is a player:
+                    {@follow_sound} at player for player
+                tr_sendv(sender, "{@prefix}", "spy", "message.follow_removed", "&c", "player", {_name})
+                if {spy.follow::%sender%::*} is not set:
+                    tr_send(sender, "{@prefix}", "spy", "message.follow_everyone", "&a")
+                stop
+            if {_target} is sender:
+                tr_send(sender, "{@prefix}", "spy", "error.yourself", "&c")
+                if sender is a player:
+                    {@error_sound} at player for player
+                stop
+            if {_target} is not online:
+                if {_target} has not played before:
+                    tr_sendv(sender, "{@prefix}", "global", "error.player_never_played", "&c", "player", {_name})
+                    if sender is a player:
+                        {@error_sound} at player for player
+                    stop
+            set {spy.follow::%sender%::%{_target}%} to "%{_target}%"
+            if sender is a player:
+                {@follow_sound} at player for player
+            tr_sendv(sender, "{@prefix}", "spy", "message.follow_added", "&a", "player", {_name})
+
+    subcommand <category: text>:
+        executable by: players and console
+        suggestions:
+            set arg-1's suggestions to spyCategories()
+        trigger:
+            set {_cat} to {_category} in lower case
+            if spyCategories() contains {_cat}:
+                spySwitchCategory(sender, {_cat})
+                spyInfo(sender)
+                stop
+            tc_usage(sender, "{@prefix}", "error.unknown_parameter", spySyntax(sender))
+            if sender is a player:
+                {@error_sound} at player for player
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Comandi che contengono una password: posizione della prima parola da coprire (il comando è la 1)
+    delete {-spy.secret::*}
+    loop "warp", "setwarp", "delwarp", "movewarp", "lockwarp" and "unlockwarp":
+        set {-spy.secret::%loop-value%} to 3
+    loop "renwarp" and "transferwarp":
+        set {-spy.secret::%loop-value%} to 4
+
+    # Console: acceso solo per ciò che il server non scrive già da solo
+    if {spy.console_ready} is not set:
+        set {spy.console_ready} to true
+        set {spy.on::%console%} to true
+        set {spy.off::%console%::commands} to true
+        set {spy.off::%console%::messages} to true
+
+# Dopo gli altri script, così i soprannomi sono già diventati nomi veri. "any" = anche i comandi bloccati
+on any PlayerCommandPreprocessEvent with priority monitor:
+    spyCommand(event.getPlayer(), event.getMessage().substring(1))
+
+on sign change with priority monitor:
+    loop ...event.lines():
+        set {_l} to PlainTextComponentSerializer.plainText().serialize(loop-value)
+        if {_l}.isBlank() is false:
+            add {_l} to {_t::*}
+    if {_t::*} is set:
+        spyNotify(player, "signs", join {_t::*} with " | ", {_none})
+
+on PlayerEditBookEvent with priority monitor:
+    set {_meta} to event.getNewBookMeta()
+    loop ...{_meta}.pages():
+        set {_l} to PlainTextComponentSerializer.plainText().serialize(loop-value)
+        if {_l}.isBlank() is false:
+            add {_l} to {_t::*}
+    set {_text} to join {_t::*} with " "
+    set {_short} to {_text}.replaceAll("\s+", " ")
+    set {_more} to ""
+    if length of {_short} > {@book_chat}:
+        set {_more} to {_text}
+        if length of {_more} > {@book_hover}:
+            set {_more} to "%first {@book_hover} characters of {_more}%..."
+        set {_short} to "%first {@book_chat} characters of {_short}%..."
+    if event.isSigning() is true:
+        set {_short} to """%{_meta}.getTitle()%"": %{_short}%"
+        if {_more} is not "":
+            set {_more} to """%{_meta}.getTitle()%"": %{_more}%"
+    else if {_t::*} is not set:
+        stop
+    spyNotify(event.getPlayer(), "books", {_short}, {_none}, {_more})
+
+# Oggetto rinominato: click sul risultato dell'incudine, se il giocatore può pagarlo
+on inventory click with priority monitor:
+    if type of event-inventory is not anvil inventory:
+        stop
+    if event.getRawSlot() is not 2:
+        stop
+    set {_i} to event.getCurrentItem()
+    if {_i} is not set:
+        stop
+    set {_view} to event.getView()
+    set {_new} to {_view}.getRenameText()
+    if {_new} is not set:
+        stop
+    if {_new}.isBlank() is true:
+        stop
+    if gamemode of player is not creative:
+        if player.getLevel() < {_view}.getRepairCost():
+            stop
+    # Solo una riparazione o un incantesimo: il nome era già quello
+    set {_old} to {_view}.getItem(0).effectiveName()
+    if PlainTextComponentSerializer.plainText().serialize({_old}) is {_new}:
+        stop
+    # Il nome dell'oggetto lo traduce il client di chi legge
+    set {_item} to Component.translatable({_i}.translationKey()).append(Component.text(" → %{_new}%"))
+    spyNotify(player, "anvils", {_item}, {_none})
+
+# Promemoria: lo Spy resta attivo anche dopo essere usciti
+on join:
+    if {spy.on::%player%} is not true:
+        stop
+    wait 3 seconds
+    if player is online:
+        if player has permission "spy.use":
+            tr_send(player, "{@prefix}", "spy", "message.still_active", "&e")
+
+# GUI
+# L'elenco dei giocatori si aggiorna quando qualcuno entra o esce
+on join:
+    wait 1 tick
+    spyPlayersRefresh()
+
+on quit:
+    wait 1 tick
+    spyPlayersRefresh()
+
+on inventory click:
+    if event-inventory is (metadata tag "SpyGUI" of player):
+        cancel event
+        # Il permesso potrebbe essere stato tolto mentre la GUI era aperta
+        if player does not have permission "spy.use":
+            close player's inventory
+            stop
+        if click type is not left mouse button:
+            stop
+        set {_s} to index of event-slot
+        if {_s} is 49:
+            close player's inventory
+
+        else if {-spy.gui::%player%} is "main":
+            if {_s} is 48:
+                openServerUtility(player)
+            else if {_s} is 13:
+                spyToggle(player)
+                updateSpyGui(player)
+            else if {_s} is 40:
+                openSpyPlayers(player)
+            else:
+                # La categoria si cambia sia dall'oggetto sia dalla tintura sotto
+                if {_s} is between 29 and 33:
+                    remove 9 from {_s}
+                if {_s} is between 20 and 24:
+                    set {_cats::*} to spyCategories()
+                    spySwitchCategory(player, {_cats::%{_s} - 19%})
+                    updateSpyGui(player)
+
+        else:
+            if {_s} is 48:
+                openSpyGui(player)
+            else if {_s} is 4:
+                if {spy.follow::%player%::*} is set:
+                    spyFollowEveryone(player)
+                    {@follow_sound} at player for player
+                    updateSpyPlayers(player)
+            else:
+                set {_u} to {-spy.shown::%player%::%{_s}%}
+                if {_u} is set:
+                    if {spy.follow::%player%::%{_u}%} is set:
+                        delete {spy.follow::%player%::%{_u}%}
+                        {@follow_sound} at player for player
+                    else:
+                        set {spy.follow::%player%::%{_u}%} to nomeDaUUID({_u}, player)
+                        {@follow_sound} at player for player
+                    updateSpyPlayers(player)
+
+on inventory close:
+    if event-inventory is (metadata tag "SpyGUI" of player):
+        delete metadata tag "SpyGUI" of player
+        delete {-spy.gui::%player%}
+        delete {-spy.shown::%player%::*}

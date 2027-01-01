@@ -16,51 +16,61 @@ options:
     sneak_distance: 32                # come max_distance, ma quando il proprietario è accovacciato (vanilla = 32; metti 64 per disattivare)
     max_below: 64                     # se lo spettatore è almeno questi blocchi più in basso del proprietario, il nametag sparisce
     see_through: true                 # true = visibili attraverso i blocchi quando non accovacciato
-    text_color: &x&D&9&D&8&D&F        # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
-    text_color_duel: &c               # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
-    text_color_arena: &6              # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
+    pose_lay: -0.9                    # GSit, sdraiato (/lay): di quanto si spostano le righe rispetto alla posizione in piedi (negativo = più in basso)
+    pose_legs_up: -0.9                # GSit, gambe in su
+    pose_bellyflop: -0.79             # GSit, a pancia in giù
+    pose_spin: 0.58                   # GSit, trottola (il corpo resta in piedi)
+    text_color: &x&d&9&d&8&d&f        # colore del testo di nome e vita (E6E6E6 = grigio chiarissimo; più basso = più scuro, FFFFFF = bianco puro)
+    text_color_duel: &c               # colore del nome di chi è in duello
+    text_color_arena: &6              # colore del nome di chi è nell'Arena
     team: nt_hide                     # team (solo interno) usato per nascondere il nome vanilla
 
-on load:
-    # pulisce eventuali display rimasti da un riavvio/crash o dalle versioni precedenti
-    loop all entities:
-        if scoreboard tags of loop-entity contains "nametag":
-            set {_e} to loop-entity
-            {_e}.remove()
-    delete {-nametag::*}
-    delete {-nametag.carrier::*}
-    delete {-nametag.text::*}
-    delete {-nametag.opacity::*}
-    loop all players:
-        NametagHide(loop-player)
-        NametagUpdate(loop-player)
+# ---------------------- FUNZIONI ----------------------
 
-on unload:
+# Scoreboard principale + quella di ogni giocatore online: il client conosce solo i team della propria
+function NametagBoards() :: objects:
+    set {_boards::*} to Bukkit.getScoreboardManager().getMainScoreboard()
     loop all players:
-        NametagRemove(loop-player)
-    # ridà ai giocatori il nome vanilla quando lo script viene scaricato
-    set {_team} to NametagTeam()
-    {_team}.unregister()
+        add loop-player.getScoreboard() to {_boards::*}
+    return {_boards::*}
 
-# Ottiene (o crea) il team che nasconde il nome vanilla, senza usare comandi
-function NametagTeam() :: object:
-    set {_sb} to Bukkit.getScoreboardManager().getMainScoreboard()
+# Ottiene (o crea) il team che nasconde il nome vanilla in una scoreboard, senza usare comandi
+function NametagTeam(sb: object) :: object:
     set {_team} to {_sb}.getTeam("{@team}")
     if {_team} is not set:
         set {_team} to {_sb}.registerNewTeam("{@team}")
-    {_team}.setOption(TeamOption.NAME_TAG_VISIBILITY, TeamStatus.NEVER)
+        # Solo alla creazione: ogni modifica rimanda il team a tutti i giocatori
+        NametagTeamOptions({_team})
     return {_team}
 
-# Mette il giocatore nel team: il suo nome vanilla non viene più mostrato
-function NametagHide(p: player):
-    set {_team} to NametagTeam()
-    {_team}.addEntry({_p}.getName())
+# Nome nascosto. I compagni di team invisibili non devono vedersi in trasparenza: qui dentro ci sono tutti
+function NametagTeamOptions(team: object):
+    {_team}.setOption(TeamOption.NAME_TAG_VISIBILITY, TeamStatus.NEVER)
+    {_team}.setCanSeeFriendlyInvisibles(false)
 
-# Rimette il giocatore nel team che nasconde il nome vanilla, solo se non c'è già
-function NametagEnsureHidden(p: player):
-    set {_team} to NametagTeam()
-    if {_team}.hasEntry({_p}.getName()) is false:
-        {_team}.addEntry({_p}.getName())
+# Mette il giocatore nel team in ogni scoreboard, solo se non c'è già: il suo nome vanilla non viene più mostrato.
+# Vale anche per il corpo finto creato da GSit durante le pose, che porta lo stesso nome
+function NametagHide(p: player):
+    loop NametagBoards():
+        set {_team} to NametagTeam(loop-value)
+        if {_team}.hasEntry({_p}.getName()) is false:
+            {_team}.addEntry({_p}.getName())
+
+# Spostamento verticale delle righe durante una posa di GSit (0 = nessuna posa)
+function NametagPoseOffset(p: player) :: number:
+    if placeholder "gsit_posing" from {_p} is not "true":
+        return 0
+    set {_pose} to Bukkit.getPluginManager().getPlugin("GSit").getPoseService().getPoseByPlayer({_p})
+    if {_pose} is not set:
+        return 0
+    set {_type} to {_pose}.getPoseType().name()
+    if {_type} is "SPIN":
+        return {@pose_spin}
+    if {_type} is "BELLYFLOP":
+        return {@pose_bellyflop}
+    if {_type} is "LEGS_UP":
+        return {@pose_legs_up}
+    return {@pose_lay}
 
 # Righe mostrate: 1 = reputazione, 2 = nome, 3 = vita
 function NametagLines(p: player) :: strings:
@@ -70,10 +80,10 @@ function NametagLines(p: player) :: strings:
         #set {_rank} to ""
     #return "%{_rank}%", "{@text_color}%{_p}%", "{@text_color}%{_health}% &c❤" (vecchia disposizione, con Reputazione sopra il nome)
     if {-duel.opponent::%{_p}%} is set:
-        return "{@text_color_duel}%{_p}%", "{@text_color}%{_health}% &c❤"
+        return "{@text_color_duel}%nick({_p})%", "{@text_color}%{_health}% &c❤"
     if {-arena.players::*} contains {_p}:
-        return "{@text_color_arena}%{_p}%", "{@text_color}%{_health}% &c❤"
-    return "{@text_color}%{_p}%", "{@text_color}%{_health}% &c❤" # (nuova disposizione, senza Reputazione sopra il nome)
+        return "{@text_color_arena}%nick({_p})%", "{@text_color}%{_health}% &c❤"
+    return "{@text_color}%nick({_p})%", "{@text_color}%{_health}% &c❤" # (nuova disposizione, senza Reputazione sopra il nome)
 
 # Rimuove trasportatori e display del giocatore dal mondo e cancella i valori salvati
 function NametagRemove(p: player):
@@ -90,6 +100,7 @@ function NametagRemove(p: player):
     delete {-nametag.carrier::%{_p}%::*}
     delete {-nametag.text::%{_p}%::*}
     delete {-nametag.opacity::%{_p}%::*}
+    delete {-nametag.pose::%{_p}%}
 
 # Crea trasportatori e display se mancano (o se sono stati staccati) e aggiorna testi, opacità e visibilità
 function NametagUpdate(p: player):
@@ -125,6 +136,8 @@ function NametagUpdate(p: player):
                 set {_c} to {_loc}.getWorld().spawn({_loc}, Interaction)
                 {_c}.setInteractionWidth(0.01)
                 {_c}.setInteractionHeight({_h})
+                # Mai salvata nel mondo: dopo un crash non restano entità orfane
+                {_c}.setPersistent(false)
                 add "nametag" to scoreboard tags of {_c}
                 add {_c} to passengers of {_p}
                 hide {_c} from {_p}
@@ -132,6 +145,7 @@ function NametagUpdate(p: player):
             set {-nametag.carrier::%{_p}%::%loop-value%} to {_c}
             spawn 1 text display at {_loc}
             set {_d} to last spawned entity
+            {_d}.setPersistent(false)
             set billboard of {_d} to {@billboard}
             set display translation of {_d} to vector(0, {_y}, 0)
             set view range of {_d} to ({@view_distance} / 64)
@@ -139,6 +153,19 @@ function NametagUpdate(p: player):
             add {_d} to passengers of {_c}
             hide {_d} from {_p}
             set {-nametag::%{_p}%::%loop-value%} to {_d}
+    # in posa il corpo è più in basso (o più in alto) di quello in piedi: le righe lo seguono
+    set {_off} to NametagPoseOffset({_p})
+    if {-nametag.pose::%{_p}%} is not set:
+        set {-nametag.pose::%{_p}%} to 0
+    if {-nametag.pose::%{_p}%} is not {_off}:
+        set {-nametag.pose::%{_p}%} to {_off}
+        set {_use} to {@carrier}
+        loop 3 times:
+            set {_y} to {_off}
+            if {_use} is false:
+                set {_y} to {_off} + {@height} + ((3 - loop-value) * {@line_gap})
+            set {_d} to {-nametag::%{_p}%::%loop-value%}
+            set display translation of {_d} to vector(0, {_y}, 0)
     # se il giocatore ha sopra di sé un'altra entità (mob o giocatore montato) le righe vengono nascoste
     set {_other} to false
     loop passengers of {_p}:
@@ -147,14 +174,12 @@ function NametagUpdate(p: player):
             set {_mine} to true
         if {_mine} is false:
             set {_other} to true
-    # spettatore, invisibile (pozione), con un'altra entità sopra o non in piedi (sdraiato, nuoto, elitre...): righe nascoste
+    # spettatore, invisibile (pozione) o con un'altra entità sopra: righe nascoste
     if gamemode of {_p} is spectator:
         set {_t::*} to "", "", ""
     else if {_p} has a potion effect of invisibility:
         set {_t::*} to "", "", ""
     else if {_other} is true:
-        set {_t::*} to "", "", ""
-    else if placeholder "gsit_posing" from {_p} is "true":
         set {_t::*} to "", "", ""
     else:
         set {_t::*} to NametagLines({_p})
@@ -179,7 +204,7 @@ function NametagUpdate(p: player):
                 prevent {_d} from being visible through walls
     NametagHideSelf({_p})
     NametagVisibility({_p})
-    NametagEnsureHidden({_p})
+    NametagHide({_p})
 
 # Nasconde (di nuovo) trasportatori e display al loro proprietario
 function NametagHideSelf(p: player):
@@ -218,6 +243,70 @@ function NametagVisibility(p: player):
                         else:
                             reveal {_d} from {_v}
 
+function nametagDebugLine(s: commandsender, k: string, value: string):
+    send trv({_s}, "nametagmanager", "debug.%{_k}%", "&e", "value", {_value}) to {_s}
+
+# ---------------------- COMANDI ----------------------
+
+# ZONA DEBUG
+command /nametagcheck [<target: player>]:
+    permission: debug.commands
+    executable by: player and console
+    suggestions:
+        set the suggestions for the player argument to suggestOnline(sender)
+    trigger:
+        if {_target} is not set:
+            if sender is not a player:
+                send tc(sender, "error.player_name_required", "&c") to sender
+                stop
+            set {_target} to player
+        set {_team} to Bukkit.getScoreboardManager().getMainScoreboard().getEntryTeam({_target}.getName())
+        set {_gsit} to placeholder "gsit_posing" from {_target}
+        set {_invis} to tc(sender, "common.answer_no")
+        if {_target} has a potion effect of invisibility:
+            set {_invis} to tc(sender, "common.answer_yes")
+        set {_pass} to size of passengers of {_target}
+        set {_lines} to size of {-nametag::%{_target}%::*}
+        set {_title} to trv(sender, "nametagmanager", "debug.title", "&e", "player", "&f%nickFull({_target})%")
+        send "&e--- %{_title}% &e---" to sender
+        nametagDebugLine(sender, "gsit_pose", "&f%{_gsit}%")
+        nametagDebugLine(sender, "invisible", "&f%{_invis}%")
+        nametagDebugLine(sender, "gamemode", "&f%gamemode of {_target}%")
+        nametagDebugLine(sender, "passengers", "&f%{_pass}%")
+        if {_team} is set:
+            nametagDebugLine(sender, "team", "&f%{_team}.getName()%")
+        else:
+            nametagDebugLine(sender, "team", tr(sender, "nametagmanager", "debug.no_team", "&c"))
+        nametagDebugLine(sender, "lines_created", "&f%{_lines}%/3")
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # pulisce eventuali display rimasti da un riavvio/crash o dalle versioni precedenti
+    loop all entities:
+        if scoreboard tags of loop-entity contains "nametag":
+            set {_e} to loop-entity
+            {_e}.remove()
+    delete {-nametag::*}
+    delete {-nametag.carrier::*}
+    delete {-nametag.text::*}
+    delete {-nametag.opacity::*}
+    # Un team rimasto da un crash potrebbe non avere le opzioni
+    loop NametagBoards():
+        NametagTeamOptions(NametagTeam(loop-value))
+    loop all players:
+        NametagHide(loop-player)
+        NametagUpdate(loop-player)
+
+on unload:
+    loop all players:
+        NametagRemove(loop-player)
+    # ridà ai giocatori il nome vanilla quando lo script viene scaricato
+    loop NametagBoards():
+        set {_team} to loop-value.getTeam("{@team}")
+        if {_team} is set:
+            {_team}.unregister()
+
 on join:
     wait 1 tick
     NametagHide(player)
@@ -248,6 +337,19 @@ on teleport:
     wait 10 ticks
     NametagUpdate(player)
 
+# Inizio e fine di una posa: aggiorna subito l'altezza delle righe
+on mount:
+    if event-entity is a player:
+        set {_p} to event-entity
+        wait 1 tick
+        NametagUpdate({_p})
+
+on dismount:
+    if event-entity is a player:
+        set {_p} to event-entity
+        wait 1 tick
+        NametagUpdate({_p})
+
 on sneak toggle:
     wait 1 tick
     NametagUpdate(player)
@@ -256,31 +358,3 @@ on sneak toggle:
 every 10 ticks:
     loop all players:
         NametagUpdate(loop-player)
-
-# ZONA DEBUG
-command /nametagcheck [<target: player>]:
-    permission: debug.commands
-    executable by: player and console
-    trigger:
-        if {_target} is not set:
-            if sender is not a player:
-                send "&cSpecifica il nome di un giocatore."
-                stop
-            set {_target} to player
-        set {_team} to Bukkit.getScoreboardManager().getMainScoreboard().getEntryTeam({_target}.getName())
-        set {_gsit} to placeholder "gsit_posing" from {_target}
-        set {_invis} to "No"
-        if {_target} has a potion effect of invisibility:
-            set {_invis} to "Sì"
-        set {_pass} to size of passengers of {_target}
-        set {_lines} to size of {-nametag::%{_target}%::*}
-        send "&e--- Nametag di &f%{_target}% &e---" to sender
-        send "&eGSit in posa: &f%{_gsit}%" to sender
-        send "&eInvisibile (effetto): &f%{_invis}%" to sender
-        send "&eModalità: &f%gamemode of {_target}%" to sender
-        send "&ePasseggeri sopra: &f%{_pass}%" to sender
-        if {_team} is set:
-            send "&eTeam: &f%{_team}.getName()%" to sender
-        else:
-            send "&eTeam: &cnessuno" to sender
-        send "&eRighe create: &f%{_lines}%/3" to sender

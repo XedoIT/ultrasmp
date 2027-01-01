@@ -1,0 +1,774 @@
+# ==========================================================
+#  WhoIs.sk
+#  Tutte le informazioni di un giocatore, online oppure offline
+#  Da giocatore: GUI. Da console: lista in chat.
+#  Permesso: whois.use (vale anche per la GUI "Giocatori del server", in Utilità Server o nel Profilo SMP)
+#
+#  Testi in whois.yml. Le etichette delle statistiche sono quelle del Profilo SMP (funzioni pf_*).
+#  Per aprirle da un'altra GUI: openWhoIs(player, giocatore) e openWhoIsList(player)
+# ==========================================================
+
+import:
+    org.bukkit.Bukkit
+
+options:
+    check_sound: play sound "entity.player.levelup" with volume 1 and pitch 2
+
+    no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
+    healing_potion: "{potion_contents:{potion:""minecraft:strong_healing""},tooltip_display:{hidden_components:[""potion_contents""]}}"
+
+    gui_background: sGet({_v}, "customization.gui_background")
+
+    # Giocatori per pagina di ogni sezione (due righe da 7)
+    per_page: 14
+
+# ---------------------- FUNZIONI ----------------------
+# v = chi guarda (giocatore o console), t = giocatore osservato
+
+function wi_tr(v: object, k: string, base: string = "") :: string:
+    return tr({_v}, "whois", {_k}, {_base})
+
+# "Nome (Soprannome)". Al contrario di nickFull, prima il nome vero: è quello dei comandi dello staff e dell'ordine alfabetico
+function wiName(t: offlineplayer) :: string:
+    if {nick::%{_t}%} is set:
+        return "%{_t}% (%{nick::%{_t}%}%)"
+    return "%{_t}%"
+
+# Riga " <etichetta>&7: &f<valore>" (come pf_stat, ma senza icona)
+function wiLine(color: string, label: string, value: string) :: string:
+    return colored " %{_color}%%{_label}%&7: &f%{_value}%"
+
+# Durata come dd:HH:mm:ss (es. 03:07:45:09)
+function wiClock(secs: number) :: string:
+    set {_n::*} to floor({_secs} / 86400), floor(mod({_secs}, 86400) / 3600), floor(mod({_secs}, 3600) / 60) and mod({_secs}, 60)
+    loop {_n::*}:
+        set {_x} to "%loop-value%"
+        if loop-value < 10:
+            set {_x} to "0%{_x}%"
+        add {_x} to {_l::*}
+    return join {_l::*} with ":"
+
+function wiYesNo(v: object, b: boolean) :: string:
+    if {_b} is true:
+        return tc({_v}, "common.answer_yes", "&a")
+    return tc({_v}, "common.answer_no", "&c")
+
+# ============================================================
+# DATI
+# ============================================================
+
+# Giocatore online (non impostato se è offline). Si cerca sempre dall'UUID: dopo un'uscita,
+# {_t} può essere ancora il vecchio giocatore, con dati non più validi
+function wiOnline(t: offlineplayer) :: player:
+    return Bukkit.getPlayer({_t}.getUniqueId())
+
+# Valori leggibili solo da un giocatore online: all'uscita vengono salvati in {whois.data::<giocatore>::*}
+function wiKeys() :: strings:
+    return "hp", "hp_max", "food", "xp", "level", "biome", "gamemode", "free_slots", "health", "wisdom", "speed", "strength", "regeneration", "toughness", "crit_chance", "crit_damage" and "luck"
+
+function wiLive(p: player, k: string) :: string:
+    if {_k} is "food":
+        set {_n} to {_p}'s food level * 2
+        return "%{_n}%"
+    if {_k} is "xp":
+        return placeholder "player_current_exp" from {_p}
+    if {_k} is "level":
+        return placeholder "player_level" from {_p}
+    if {_k} is "biome":
+        return biomeName({_p})
+    if {_k} is "gamemode":
+        return gmId({_p})
+    if {_k} is "free_slots":
+        set {_n} to 0
+        # Lo slot 8 è occupato dalla stella del Profilo SMP
+        loop integers from 0 to 35:
+            if loop-integer is not 8:
+                if slot loop-integer of {_p}'s inventory is air:
+                    add 1 to {_n}
+        return "%{_n}%"
+    return placeholder "auraskills_%{_k}%" from {_p}
+
+# Valore attuale, oppure quello dell'ultima uscita ("?" se il giocatore non è più entrato da quando esiste questo script)
+function wiValue(t: offlineplayer, k: string) :: string:
+    set {_o} to wiOnline({_t})
+    if {_o} is set:
+        return wiLive({_o}, {_k})
+    return {whois.data::%{_t}%::%{_k}%} ? "?"
+
+function wiSnapshot(p: player):
+    loop wiKeys():
+        set {whois.data::%{_p}%::%loop-value%} to wiLive({_p}, loop-value)
+
+function wiLocation(t: offlineplayer) :: location:
+    set {_o} to wiOnline({_t})
+    if {_o} is set:
+        return location of {_o}
+    # Salvata all'uscita da TP.sk
+    return {et.last_online_loc.%{_t}%}
+
+# Colori della dimensione: nome della sezione (come nella TAB), coordinate e bioma (come nella Scoreboard)
+function wiWorldColors(t: offlineplayer) :: strings:
+    set {_w} to "%world of wiLocation({_t})%"
+    if {_w} is "%{-server.world.overworld}%":
+        return "&2", "&a" and "&b"
+    if {_w} is "%{-server.world.nether}%":
+        return "&4", "&6" and "&c"
+    if {_w} is "%{-server.world.end}%":
+        return "&5", "&d" and "&5"
+    return "&6", "&f" and "&f"
+
+function wiGenreTag(t: offlineplayer) :: string:
+    if {genre.%{_t}%} is "%{-server.genre.male}%":
+        return "&9[&b♂&9] "
+    if {genre.%{_t}%} is "%{-server.genre.female}%":
+        return "&5[&d♀&5] "
+    return ""
+
+# ============================================================
+# TESTI (in comune tra GUI e console)
+# ============================================================
+
+function wiTitle(v: object, s: string) :: string:
+    if {_s} is "player":
+        return tc({_v}, "field.player", "&6")
+    if {_s} is "position":
+        return tc({_v}, "field.position", "&6")
+    if {_s} is "conditions":
+        return wi_tr({_v}, "section.conditions", "&3")
+    if {_s} is "game_info":
+        return wi_tr({_v}, "section.game_info", "&e")
+    if {_s} is "connection":
+        return wi_tr({_v}, "section.connection", "&c")
+    if {_s} is "general":
+        return wi_tr({_v}, "section.general", "&b")
+    if {_s} is "fame_and_reputation":
+        return pf_tr({_v}, "equipment_gui.fame_and_reputation.name", "&b")
+    if {_s} is "bloody_stats" or "gathering_stats":
+        return pf_tr({_v}, "equipment_gui.%{_s}%.name", "&a")
+    # energy, playtime
+    return wi_tr({_v}, "section.%{_s}%", "&6")
+
+# Righe di una sezione
+function wiLines(v: object, t: offlineplayer, s: string) :: strings:
+    set {_o} to wiOnline({_t})
+
+    if {_s} is "player":
+        add wiLine("&e", tc({_v}, "field.name"), wiName({_t})) to {_l::*}
+        add wiLine("&c", "UUID", "%uuid of {_t}%") to {_l::*}
+
+    else if {_s} is "energy":
+        add pf_stat({_v}, "&c❤", "&c", "health", "%regex(wiValue({_t}, "hp"))%/%regex(wiValue({_t}, "hp_max"))%") to {_l::*}
+        add pf_stat({_v}, "&6🍖", "&6", "satiety", "%regex(wiValue({_t}, "food"))%/20") to {_l::*}
+
+    else if {_s} is "conditions":
+        set {_op} to false
+        if {_t} is op:
+            set {_op} to true
+        set {_fly} to {playerinfo.fly::%{_t}%} ? false
+        set {_god} to {playerinfo.god::%{_t}%} ? false
+        add wiLine("&6", "OP", wiYesNo({_v}, {_op})) to {_l::*}
+        add wiLine("&6", wi_tr({_v}, "label.flight"), wiYesNo({_v}, {_fly})) to {_l::*}
+        add wiLine("&6", wi_tr({_v}, "label.immortal"), wiYesNo({_v}, {_god})) to {_l::*}
+        if {_o} is set:
+            set {_duel} to wiYesNo({_v}, isInDuel({_o}))
+            if isInDuel({_o}) is true:
+                set {_duel} to "%{_duel}% &7(&6%nick({-duel.opponent::%{_o}%})%&7)"
+            add wiLine("&6", wi_tr({_v}, "label.in_arena"), wiYesNo({_v}, arenaIn({_o}))) to {_l::*}
+            add wiLine("&6", wi_tr({_v}, "label.in_duel"), {_duel}) to {_l::*}
+            set {_walk} to trv({_v}, "fly", "action_bar.walk_speed", "&e", "speed", "&f%walkspeed of {_o}%")
+            set {_flight} to trv({_v}, "fly", "action_bar.fly_speed", "&e", "speed", "&f%flyspeed of {_o}%")
+            add " %{_walk}%" and " %{_flight}%" to {_l::*}
+
+    else if {_s} is "position":
+        set {_loc} to wiLocation({_t})
+        set {_world} to tc({_v}, "common.unknown_dimension")
+        set {_coords} to "?"
+        # Colori della dimensione, gli stessi della Scoreboard
+        set {_c::*} to wiWorldColors({_t})
+        if {_loc} is set:
+            set {_world} to wGuiWorldName("%world of {_loc}%")
+            set {_coords} to "%{_c::2}%%floor(x-coord of {_loc})% %floor(y-coord of {_loc})% %floor(z-coord of {_loc})%"
+        add wiLine("&f", tc({_v}, "field.dimension"), {_world}) to {_l::*}
+        add wiLine("&f", tr({_v}, "scoreboard", "main.coordinates_title"), {_coords}) to {_l::*}
+        add wiLine("&f", tc({_v}, "stat.biome"), "%{_c::3}%%wiValue({_t}, "biome")%") to {_l::*}
+
+    else if {_s} is "playtime":
+        set {_kind} to "last_session"
+        set {_joins} to {playtime.sessions.%{_t}%} ? 0
+        if {_o} is set:
+            set {_kind} to "actual_session"
+            # Le sessioni si contano all'uscita: quella in corso manca ancora
+            add 1 to {_joins}
+        add wiLine("&c", wi_tr({_v}, "label.total_playtime"), wiClock(PlaytimeSeconds("total", {_t}))) to {_l::*}
+        add wiLine("&a", wi_tr({_v}, "label.%{_kind}%"), wiClock(PlaytimeSeconds({_kind}, {_t}))) to {_l::*}
+        add "" to {_l::*}
+        add wiLine("&e", wi_tr({_v}, "label.joins"), "%{_joins}%") to {_l::*}
+        if {_o} is not set:
+            add wiLine("&e", wi_tr({_v}, "label.last_seen"), "%{playtime.last_seen.%{_t}%} ? "?"%") to {_l::*}
+        add wiFirstLogin({_v}, {_t}) to {_l::*}
+
+    else if {_s} is "game_info":
+        set {_id} to wiValue({_t}, "gamemode")
+        if {_id} is "?":
+            # Nome salvato da Gamemode.sk, nella lingua del giocatore osservato
+            set {_gm} to {playerinfo.gamemode.%{_t}%} ? "?"
+        else:
+            set {_gm} to tr({_v}, "serverutility", "gamemode.name.%{_id}%")
+        add wiLine("&a", tr({_v}, "serverutility", "gamemode.item_name"), {_gm}) to {_l::*}
+
+    else if {_s} is "connection":
+        if {_o} is set:
+            add wiLine("&e", wi_tr({_v}, "label.ip_address"), "%ip of {_o}%") to {_l::*}
+            add wiLine("&6", "Ping", "%pingColored({_o})% ms") to {_l::*}
+
+    else if {_s} is "general":
+        set {_exp} to pf_trv({_v}, "stats.value.exp", "&2", ("levels", "points"), (regex(wiValue({_t}, "level")), "&a%regex(wiValue({_t}, "xp"))%"))
+        set {_free} to pf_trv({_v}, "stats.value.inventory_free", "&f", ("free", "total"), (wiValue({_t}, "free_slots"), 35))
+        add pf_stat({_v}, "&e➹", "&e", "bugs_reported", regex({stats.reported_bugs::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&6★", "&6", "feedback_sent", regex({stats.feedback_sent::%{_t}%})) to {_l::*}
+        add "" to {_l::*}
+        add pf_stat({_v}, "&a❉", "&a", "exp", {_exp}) to {_l::*}
+        add pf_stat({_v}, "&e₪", "&e", "inventory", {_free}) to {_l::*}
+        add "" to {_l::*}
+        add pf_stat({_v}, "&c❣", "&c", "extra_health", "+%regex(wiValue({_t}, "health"))%") to {_l::*}
+        add pf_stat({_v}, "&9✿", "&9", "wisdom", "+%regex(wiValue({_t}, "wisdom"))%") to {_l::*}
+        add pf_stat({_v}, "&f➤", "&f", "speed", "+%regex(wiValue({_t}, "speed"))%") to {_l::*}
+
+    else if {_s} is "fame_and_reputation":
+        add pf_stat({_v}, "&d✦", "&d", "fame", regex({fama::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&a✪", "&a", "reputation", rk_rank_of({_v}, {_t})) to {_l::*}
+
+    else if {_s} is "bloody_stats":
+        set {_inflicted} to {stats.damage.inflicted::%{_t}%}
+        add {-stats.pending_infl::%{_t}%} to {_inflicted}
+        set {_suffered} to {stats.damage.suffered::%{_t}%}
+        add {-stats.pending_suff::%{_t}%} to {_suffered}
+        add pf_stat({_v}, "&c🗡", "&c", "kills", regex({stats.kills::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&c☠", "&c", "deaths", regex({stats.deaths::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&c🔥", "&c", "kill_death_ratio", wiRatio({stats.kills::%{_t}%}, {stats.deaths::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&6🗡", "&6", "damage_dealt", regex({_inflicted})) to {_l::*}
+        add pf_stat({_v}, "&6🛡", "&6", "damage_taken", regex({_suffered})) to {_l::*}
+        add pf_stat({_v}, "&e&l⚡", "&e", "killstreak", "%regex({stats.killstreak::%{_t}%})%/%regex({stats.killstreak_max::%{_t}%})%") to {_l::*}
+        add "" to {_l::*}
+        add pf_stat({_v}, "&6&l🏆", "&6", "arena_wins", regex({stats.arena_wins::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&e🗡", "&e", "arena_assists", regex({stats.arena_assists::%{_t}%})) to {_l::*}
+        add "" to {_l::*}
+        add pf_stat({_v}, "&a⚔", "&a", "duels_won", regex({stats.duels_wins::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&c⚔", "&c", "duels_lost", regex({stats.duels_losses::%{_t}%})) to {_l::*}
+        add pf_stat({_v}, "&6🔥", "&6", "win_loss_ratio", wiRatio({stats.duels_wins::%{_t}%}, {stats.duels_losses::%{_t}%})) to {_l::*}
+        add "" to {_l::*}
+        add pf_stat({_v}, "&4➽", "&4", "strength", "+%regex(wiValue({_t}, "strength"))%") to {_l::*}
+        add pf_stat({_v}, "&6❥", "&6", "regeneration", "+%regex(wiValue({_t}, "regeneration"))%") to {_l::*}
+        add pf_stat({_v}, "&5✦", "&5", "toughness", "+%regex(wiValue({_t}, "toughness"))%") to {_l::*}
+        add pf_stat({_v}, "&a⌘", "&a", "crit_chance", "+%regex(wiValue({_t}, "crit_chance"))%%%") to {_l::*}
+        add pf_stat({_v}, "&3&l💧", "&3", "crit_damage", "+%regex(wiValue({_t}, "crit_damage"))%%%") to {_l::*}
+
+    else if {_s} is "gathering_stats":
+        set {_broken} to {stats.blocks.destroyed::%{_t}%}
+        add {-stats.pending_broken::%{_t}%} to {_broken}
+        set {_placed} to {stats.blocks.placed::%{_t}%}
+        add {-stats.pending_placed::%{_t}%} to {_placed}
+        add pf_stat({_v}, "&c⛏", "&c", "blocks_broken", regex({_broken})) to {_l::*}
+        add pf_stat({_v}, "&b🧱", "&b", "blocks_placed", regex({_placed})) to {_l::*}
+        add "" to {_l::*}
+        add pf_stat({_v}, "&9🎣", "&9", "fished_loot", regex({stats.fished_loot::%{_t}%})) to {_l::*}
+        add "" to {_l::*}
+        add pf_stat({_v}, "&2☘", "&2", "luck", "+%regex(wiValue({_t}, "luck"))%") to {_l::*}
+
+    return {_l::*}
+
+function wiRatio(a: number, b: number) :: string:
+    if ({_b} ? 0) is 0:
+        return "0"
+    return regex(({_a} ? 0) / {_b})
+
+function wiFirstLogin(v: object, t: offlineplayer) :: string:
+    set {_label} to pf_tr({_v}, "stats.first_login", "&7")
+    return colored " %{_label}% &f%{playtime.first_login.%{_t}%} ? "?"%"
+
+# Lista per la console
+function wiConsole(s: commandsender, t: offlineplayer):
+    set {_title} to trv({_s}, "whois", "console.title", "&6", "player", "&c%wiName({_t})%")
+    set {_sections::*} to "player", "energy", "conditions", "position", "playtime", "game_info", "connection", "general", "fame_and_reputation", "bloody_stats" and "gathering_stats"
+    if {_t} is not online:
+        set {_title} to "%{_title}% &4(%wi_tr({_s}, "player_list.offline")%)"
+    send colored "&6====== %{_title}% &6======" to {_s}
+    loop {_sections::*}:
+        set {_lines::*} to wiLines({_s}, {_t}, loop-value)
+        if {_lines::*} is set:
+            send wiTitle({_s}, loop-value) to {_s}
+            loop {_lines::*}:
+                if loop-value-2 is not "":
+                    send loop-value-2 to {_s}
+
+# ============================================================
+# GUI
+# ============================================================
+# {-whois::<chi guarda>::view} = "main" o "list" (GUI aperta, nel metadata tag "WhoIsGUI")
+# {-whois::<chi guarda>::target} = giocatore osservato
+# {-whois::<chi guarda>::live} = true se la GUI mostrata è quella per i giocatori online
+
+# Va chiamata prima di "open": così la chiusura della GUI precedente non cancella la sessione
+function wiSession(v: player, view: string, gui: inventory):
+    set metadata tag "WhoIsGUI" of {_v} to {_gui}
+    set {-whois::%{_v}%::view} to {_view}
+
+function wiSetSection(v: player, t: offlineplayer, n: integer, i: itemtype, s: string):
+    set {_name} to wiTitle({_v}, {_s})
+    set {_l::*} to wiLines({_v}, {_t}, {_s})
+    if {_s} is "player":
+        set {_name} to "%wiGenreTag({_t})%%{_name}%"
+        add "" to {_l::*}
+        add wiLines({_v}, {_t}, "fame_and_reputation") to {_l::*}
+        add "" to {_l::*}
+        add wiLines({_v}, {_t}, "general") to {_l::*}
+        add "" to {_l::*}
+        add tc_hint({_v}, "whois", "hint.open_namemc.%tc_gender({_t})%", "left") to {_l::*}
+    else if {_s} is "position":
+        set {_c::*} to wiWorldColors({_t})
+        set {_name} to tc({_v}, "field.position", {_c::1})
+        if wiCanTeleport({_v}, {_t}) is true:
+            add "" to {_l::*}
+            add tc_hint({_v}, "global", "hint.teleport", "left") to {_l::*}
+    else if {_s} is "game_info":
+        if wiCanGamemode({_v}, {_t}) is true:
+            set {_next} to tr({_v}, "serverutility", "gamemode.name.%wiNextGamemode({_t})%", "&f")
+            set {_hint} to trv({_v}, "whois", "hint.next_gamemode", "&e", ("click", "gamemode"), (tc({_v}, "gui.left", "&6"), {_next}))
+            add "" to {_l::*}
+            add "%colored "&e&l↪ "%%{_hint}%" to {_l::*}
+    else if {_s} is "connection":
+        # IP e ping esistono solo finché è collegato
+        if {_l::*} is not set:
+            add " %wi_tr({_v}, "player_list.offline", "&c")%" to {_l::*}
+    set {_item} to {_i} named colored {_name} with lore {_l::*}
+    setGuiSlot(metadata tag "WhoIsGUI" of {_v}, {_n}, {_item})
+
+# Modalità di gioco: a ogni click si passa alla successiva
+function wiNextGamemode(t: offlineplayer) :: string:
+    set {_id} to wiValue({_t}, "gamemode")
+    if {_id} is "survival":
+        return "creative"
+    if {_id} is "creative":
+        return "adventure"
+    if {_id} is "adventure":
+        return "spectator"
+    return "survival"
+
+function wiCanGamemode(v: player, t: offlineplayer) :: boolean:
+    if {_t} is online:
+        if {_v} has permission "minecraft.command.gamemode":
+            return true
+    return false
+
+# Inventario ed Enderchest (InvEnderSee.sk). Offline si apre l'ultima copia salvata, se esiste
+function wiCanInventory(v: player, t: offlineplayer) :: boolean:
+    if {_v} does not have permission "invsee.use":
+        return false
+    if {_t} is online:
+        return true
+    return oiHas("%uuid of {_t}%", "dat")
+
+function wiSetInventoryButton(v: player, t: offlineplayer):
+    if {_v} does not have permission "invsee.use":
+        stop
+    if wiCanInventory({_v}, {_t}) is true:
+        set {_l::1} to tc_hint({_v}, "whois", "hint.open_inventory.%tc_gender({_t})%", "left")
+        set {_l::2} to tc_hint({_v}, "whois", "hint.open_enderchest.%tc_gender({_t})%", "right")
+    else:
+        set {_l::1} to tcv({_v}, "error.no_data", "&7", "player", "&6%nick({_t})%")
+    set {_name} to tc({_v}, "stat.inventory", "&6")
+    set {_item} to chest named {_name} with lore {_l::*}
+    setGuiSlot(metadata tag "WhoIsGUI" of {_v}, 50, {_item})
+
+# Online si usa il comando di Minecraft, offline /tpoffline (TP.sk)
+function wiCanTeleport(v: player, t: offlineplayer) :: boolean:
+    if {_t} is online:
+        if {_v} has permission "minecraft.command.teleport":
+            return true
+        return false
+    if {et.last_online_loc.%{_t}%} is not set:
+        return false
+    if {_v} has permission "et.admin.tpoffline":
+        return true
+    return false
+
+function wiTeleport(v: player, t: offlineplayer):
+    if wiCanTeleport({_v}, {_t}) is false:
+        stop
+    close {_v}'s inventory
+    # Niente teletrasporti durante un duello o l'Arena
+    if tpBusy({_v}, {_v}) is true:
+        stop
+    if {_t} is online:
+        etWake({_v})
+        make {_v} execute command "minecraft:teleport %{_t}%"
+    else:
+        make {_v} execute command "tpoffline %{_t}%"
+
+# Riga 1 = sezioni, righe 2-5 = equipaggiamento e statistiche, riga 6 = pulsanti
+function openWhoIs(v: player, t: offlineplayer):
+    set {_live} to false
+    set {_c} to "&4"
+    if {_t} is online:
+        set {_live} to true
+        set {_c} to "&2"
+    # Solo la barra è colorata
+    set {_title} to "%{_c}%| &r%trv({_v}, "whois", "gui.title", "", "player", wiName({_t}))%"
+    set {_gui} to a new chest inventory with 6 rows named {_title}
+    wiSession({_v}, "main", {_gui})
+    set {-whois::%{_v}%::target} to {_t}
+    set {-whois::%{_v}%::live} to {_live}
+    if {@gui_background} is true:
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        set slot 0, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to {_black}
+        set slot 10, 12, 13, 14, 15, 16, 22, 23, 25, 28, 30, 31, 32, 34, 37, 39, 40, 41, 42 and 43 of {_gui} to {_gray}
+    updateWhoIsSlots({_v})
+    set slot 48 of {_gui} to wiBackButton({_v}, wi_tr({_v}, "player_list.title"))
+    set slot 49 of {_gui} to pf_close_button({_v})
+    wiSetInventoryButton({_v}, {_t})
+    open {_gui} to {_v}
+
+function updateWhoIsSlots(v: player):
+    set {_t} to {-whois::%{_v}%::target}
+    set {_o} to wiOnline({_t})
+    # Icona della modalità di gioco (le stesse di Utilità Server)
+    set {_mode} to iron sword with nbt from {@no_flags}
+    set {_id} to wiValue({_t}, "gamemode")
+    if {_id} is "creative":
+        set {_mode} to grass block
+    else if {_id} is "adventure":
+        set {_mode} to map
+    else if {_id} is "spectator":
+        set {_mode} to ender eye
+    wiSetSection({_v}, {_t}, 1, skull of {_t}, "player")
+    wiSetSection({_v}, {_t}, 2, potion with nbt from {@healing_potion}, "energy")
+    wiSetSection({_v}, {_t}, 3, iron chain, "connection")
+    wiSetSection({_v}, {_t}, 4, {_mode}, "game_info")
+    wiSetSection({_v}, {_t}, 5, redstone torch, "conditions")
+    wiSetSection({_v}, {_t}, 6, compass, "position")
+    wiSetSection({_v}, {_t}, 7, clock, "playtime")
+    wiSetSection({_v}, {_t}, 24, diamond sword with nbt from {@no_flags}, "bloody_stats")
+    wiSetSection({_v}, {_t}, 33, iron pickaxe with nbt from {@no_flags}, "gathering_stats")
+
+    # Equipaggiamento. Offline: ultima copia salvata da InvEnderSee.sk (indici 0-40 = inventario, 68 = slot in mano + 1)
+    if {_o} is set:
+        set {_inv} to {_o}.getInventory()
+        set {_held} to {_inv}.getHeldItemSlot()
+    else if oiHas("%uuid of {_t}%", "dat") is true:
+        set {_data} to oiLoad("%uuid of {_t}%")
+        set {_held} to {_data}.get(68).getAmount() - 1
+    wiSetEquipment({_v}, {_t}, 11, {_inv}, {_data}, 39, "helmet")
+    wiSetEquipment({_v}, {_t}, 20, {_inv}, {_data}, 38, "chestplate")
+    wiSetEquipment({_v}, {_t}, 29, {_inv}, {_data}, 37, "leggings")
+    wiSetEquipment({_v}, {_t}, 38, {_inv}, {_data}, 36, "boots")
+    wiSetEquipment({_v}, {_t}, 19, {_inv}, {_data}, 40, "off_hand")
+    wiSetEquipment({_v}, {_t}, 21, {_inv}, {_data}, {_held}, "main_hand")
+
+# n = slot della GUI, s = slot dell'inventario. inv = inventario vero (online), data = copia salvata (offline)
+function wiSetEquipment(v: player, t: offlineplayer, n: integer, inv: object, data: object, s: number, k: string):
+    if {_inv} is set:
+        set {_i} to {_inv}.getItem({_s})
+    else if {_data} is set:
+        set {_i} to {_data}.get({_s})
+    if {_i} is set:
+        if {_i}.getType().isAir() is false:
+            setGuiSlot(metadata tag "WhoIsGUI" of {_v}, {_n}, {_i})
+            stop
+    set {_glass} to red stained glass pane
+    set {_color} to "&c"
+    set {_verb} to "not_wearing"
+    if {_k} is "off_hand":
+        set {_glass} to magenta stained glass pane
+        set {_color} to "&d"
+        set {_verb} to "not_holding"
+    else if {_k} is "main_hand":
+        set {_glass} to lime stained glass pane
+        set {_color} to "&a"
+        set {_verb} to "not_holding"
+    # La frase sulle mani cambia in base al genere del giocatore osservato
+    set {_slot} to {_k}
+    if {_verb} is "not_holding":
+        set {_slot} to "%{_k}%.%tc_gender({_t})%"
+    if {_inv} or {_data} is set:
+        set {_l::1} to pi_name({_v}, "empty_slot.%{_verb}%", "&7", "&6%nick({_t})%")
+        set {_l::2} to pi_tr({_v}, "empty_slot.%{_slot}%", "&7")
+    else:
+        set {_l::1} to tcv({_v}, "error.no_data", "&7", "player", "&6%nick({_t})%")
+    set {_name} to pf_tr({_v}, "equipment_gui.%{_k}%.name", {_color})
+    set {_item} to {_glass} named {_name} with lore {_l::*}
+    setGuiSlot(metadata tag "WhoIsGUI" of {_v}, {_n}, {_item})
+
+# "Indietro -> Torna a <previous>."
+function wiBackButton(v: player, previous: string) :: itemtype:
+    set {_name} to tc({_v}, "gui.back_button.name", "&a")
+    set {_lore} to tcv({_v}, "gui.back_button.line_1", "&7", "previous", {_previous})
+    return arrow named {_name} with lore {_lore}
+
+# GIOCATORI DEL SERVER
+# Righe 2-3 = online, righe 4-5 = offline. A sinistra il nome della sezione, a destra le frecce delle sue pagine
+
+# Pulsante in Utilità Server (nel Profilo SMP per chi non può aprirla)
+function wiListButton(v: player) :: itemtype:
+    set {_name} to wi_tr({_v}, "player_list.title", "&6")
+    set {_l::1} to wi_tr({_v}, "player_list.button.line_1", "&7")
+    set {_l::2} to wi_tr({_v}, "player_list.button.line_2", "&7")
+    return player head named {_name} with lore {_l::*}
+
+function wiListSlots(s: string) :: numbers:
+    if {_s} is "online":
+        return 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24 and 25
+    return 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42 and 43
+
+# Riempie {-whois::<v>::list::online::*} e {-whois::<v>::list::offline::*} con gli UUID, in ordine alfabetico
+function wiListBuild(v: player):
+    loop all players:
+        set {_u} to "%uuid of loop-player%"
+        set {_is::%{_u}%} to true
+        add "%loop-player% %{_u}%" in lowercase to {_online::*}
+    # {players::*} ha come indice l'uuid di chi è entrato almeno una volta
+    loop {players::*}:
+        if {_is::%loop-index%} is not set:
+            add "%loop-value% %loop-index%" in lowercase to {_offline::*}
+    delete {-whois::%{_v}%::list::*}
+    loop sorted {_online::*}:
+        set {_x::*} to loop-value split at " "
+        add {_x::2} to {-whois::%{_v}%::list::online::*}
+    loop sorted {_offline::*}:
+        set {_x::*} to loop-value split at " "
+        add {_x::2} to {-whois::%{_v}%::list::offline::*}
+
+function openWhoIsList(v: player):
+    if {_v} does not have permission "whois.use":
+        stop
+    set {_title} to "&6| &r%wi_tr({_v}, "player_list.title")%"
+    set {_gui} to a new chest inventory with 6 rows named {_title}
+    wiSession({_v}, "list", {_gui})
+    if {@gui_background} is true:
+        set {_black} to hideTip(black stained glass pane)
+        set slot 0, 1, 2, 3, 4, 5, 6, 7, 8, 45, 46, 47, 50, 51, 52 and 53 of {_gui} to {_black}
+    updateWhoIsList({_v})
+    if {_v} has permission "admin.manage.server":
+        set slot 48 of {_gui} to wiBackButton({_v}, tc({_v}, "common.server_utility", "&3"))
+    else:
+        set slot 48 of {_gui} to pf_back_button({_v})
+    set slot 49 of {_gui} to pf_close_button({_v})
+    open {_gui} to {_v}
+
+function updateWhoIsList(v: player):
+    wiListBuild({_v})
+    wiListSection({_v}, "online")
+    wiListSection({_v}, "offline")
+
+function wiListSection(v: player, s: string):
+    set {_gui} to metadata tag "WhoIsGUI" of {_v}
+    set {_gray} to air
+    if {@gui_background} is true:
+        set {_gray} to hideTip(gray stained glass pane)
+    set {_total} to size of {-whois::%{_v}%::list::%{_s}%::*}
+    set {_pages} to max(1, ceil({_total} / {@per_page}))
+    set {_page} to {-whois::%{_v}%::page::%{_s}%} ? 1
+    set {_page} to max(1, min({_page}, {_pages}))
+    set {-whois::%{_v}%::page::%{_s}%} to {_page}
+
+    # Nome della sezione
+    if {_s} is "online":
+        set {_glass} to lime stained glass pane
+        set {_name} to wi_tr({_v}, "player_list.online", "&a")
+        set {_first} to 9
+    else:
+        set {_glass} to red stained glass pane
+        set {_name} to wi_tr({_v}, "player_list.offline", "&c")
+        set {_first} to 27
+    set {_lore} to tcv({_v}, "gui.page_indicator", "&7", ("page", "pages"), ("&f%{_page}%", "&f%{_pages}%"))
+    set {_item} to {_glass} named colored "%{_name}%&7: &f%{_total}%" with lore {_lore}
+    setGuiSlot({_gui}, {_first}, {_item})
+    setGuiSlot({_gui}, {_first} + 9, {_item})
+    # A destra lo stesso vetro, finché non serve una freccia
+    set {_side} to {_item}
+
+    # Giocatori
+    set {_start} to ({_page} - 1) * {@per_page}
+    loop wiListSlots({_s}):
+        add 1 to {_n}
+        set {_u} to {-whois::%{_v}%::list::%{_s}%::%{_start} + {_n}%}
+        if {_u} is set:
+            setGuiSlot({_gui}, loop-value, wiListHead({_v}, {_u}, {_s}))
+        else:
+            setGuiSlot({_gui}, loop-value, {_gray})
+
+    # Frecce
+    set {_item} to {_side}
+    if {_page} > 1:
+        set {_item} to wiPageArrow({_v}, "previous_page", {_page} - 1)
+    setGuiSlot({_gui}, {_first} + 8, {_item})
+    set {_item} to {_side}
+    if {_page} < {_pages}:
+        set {_item} to wiPageArrow({_v}, "next_page", {_page} + 1)
+    setGuiSlot({_gui}, {_first} + 17, {_item})
+
+function wiPageArrow(v: player, k: string, page: number) :: itemtype:
+    set {_name} to tc({_v}, "gui.%{_k}%", "&a")
+    set {_lore} to tcv({_v}, "gui.to_page", "&7", "page", "&f%{_page}%")
+    return spectral arrow named {_name} with lore {_lore}
+
+function wiListHead(v: player, u: string, s: string) :: itemtype:
+    set {_t} to {_u} parsed as offlineplayer
+    set {_color} to "&a"
+    if {_s} is "offline":
+        set {_color} to "&c"
+    set {_l::*} to wiLines({_v}, {_t}, "fame_and_reputation")
+    if {_s} is "offline":
+        add wiLine("&e", wi_tr({_v}, "label.last_seen"), "%{playtime.last_seen.%{_t}%} ? "?"%") to {_l::*}
+    add "" to {_l::*}
+    add tc_hint({_v}, "whois", "hint.open_info.%tc_gender({_t})%") to {_l::*}
+    set {_name} to nomeDaUUID({_u}, {_v})
+    if {nick::%{_u}%} is set:
+        set {_name} to "%{_name}% (%{nick::%{_u}%}%)"
+    return skull of {_t} named colored "%{_color}%%{_name}%" with lore {_l::*}
+
+# UUID del giocatore mostrato in uno slot (non impostato se lo slot è vuoto)
+function wiListAt(v: player, slot: number) :: string:
+    loop "online" and "offline":
+        set {_s} to loop-value
+        set {_n} to 0
+        loop wiListSlots({_s}):
+            add 1 to {_n}
+            if loop-value-2 is {_slot}:
+                set {_i} to ({-whois::%{_v}%::page::%{_s}%} - 1) * {@per_page} + {_n}
+                return {-whois::%{_v}%::list::%{_s}%::%{_i}%}
+
+# ---------------------- COMANDI ----------------------
+
+command /whois [<target: offline player>]:
+    aliases: /playerinfo
+    permission: whois.use
+    description: Visualizza tutte le informazioni di un giocatore.
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to {players::*}
+    trigger:
+        if {_target} is not set:
+            tc_usage_line(sender, "%{-server.prefix::main}%", "/whois %tc_arg(sender, "global", "argument.player")%")
+            stop
+        if {_target} is not online:
+            if {_target} has not played before:
+                tr_sendv(sender, "%{-server.prefix::main}%", "global", "error.no_data", "&c", "player", "&6%nick({_target})%")
+                stop
+        if sender is a player:
+            openWhoIs(player, {_target})
+        else:
+            wiConsole(sender, {_target})
+
+# ---------------------- EVENTI ----------------------
+
+# Prima degli altri plugin: AuraSkills toglie dalla memoria i dati di chi esce
+on quit with priority lowest:
+    wiSnapshot(player)
+
+on unload:
+    loop all players:
+        wiSnapshot(loop-player)
+
+on quit:
+    delete {-whois::%player%::*}
+    wait 1 tick
+    wiListRefresh()
+
+on join:
+    wait 1 tick
+    wiListRefresh()
+
+function wiListRefresh():
+    loop all players:
+        if {-whois::%loop-player%::view} is "list":
+            updateWhoIsList(loop-player)
+
+# Aggiornamento in tempo reale
+every second:
+    loop all players:
+        set {_view} to {-whois::%loop-player%::view}
+        if {_view} is "main":
+            set {_t} to {-whois::%loop-player%::target}
+            set {_live} to false
+            if {_t} is online:
+                set {_live} to true
+            if {-whois::%loop-player%::live} is not {_live}:
+                # È entrato o uscito mentre la GUI era aperta
+                openWhoIs(loop-player, {_t})
+            else if {_live} is true:
+                updateWhoIsSlots(loop-player)
+
+on inventory click:
+    if event-inventory is (metadata tag "WhoIsGUI" of player):
+        cancel event
+        # Il permesso potrebbe essere stato tolto mentre la GUI era aperta
+        if player does not have permission "whois.use":
+            close player's inventory
+            stop
+        set {_s} to index of event-slot
+        set {_view} to {-whois::%player%::view}
+        set {_t} to {-whois::%player%::target}
+
+        # Click sinistro = inventario, destro = Enderchest
+        if {_view} is "main":
+            if {_s} is 50:
+                if click type is left mouse button or right mouse button:
+                    if wiCanInventory(player, {_t}) is true:
+                        set {_ender} to false
+                        if click type is right mouse button:
+                            set {_ender} to true
+                        wait 1 tick
+                        oiOpen(player, {_t}, {_ender}, true)
+                stop
+
+        if click type is not left mouse button:
+            stop
+
+        if {_view} is "main":
+            if {_s} is 1:
+                close player's inventory
+                set {_u} to "%uuid of {_t}%"
+                set {_word} to tc(player, "common.here")
+                set {_link} to "<hover:show_text:'%{_u}%'><click:open_url:'https://namemc.com/profile/%{_u}%'>&b&n%{_word}%</click></hover>"
+                set {_m} to trv(player, "whois", "message.namemc", "&a", "link", {_link})
+                send formatted "%{-server.prefix::main}% %{_m}%" to player
+                {@check_sound} at player for player
+            else if {_s} is 4:
+                if wiCanGamemode(player, {_t}) is true:
+                    gmCommand(player, {_t}, wiNextGamemode({_t}))
+                    updateWhoIsSlots(player)
+            else if {_s} is 6:
+                wiTeleport(player, {_t})
+            else if {_s} is 48:
+                openWhoIsList(player)
+            else if {_s} is 49:
+                close player's inventory
+
+        else if {_view} is "list":
+            if {_s} is 48:
+                if player has permission "admin.manage.server":
+                    openServerUtility(player)
+                else:
+                    openProfileGui(player)
+            else if {_s} is 49:
+                close player's inventory
+            else if {_s} is 17, 26, 35 or 44:
+                set {_section} to "online"
+                if {_s} > 26:
+                    set {_section} to "offline"
+                if {_s} is 17 or 35:
+                    remove 1 from {-whois::%player%::page::%{_section}%}
+                else:
+                    add 1 to {-whois::%player%::page::%{_section}%}
+                # Le pagine fuori dai limiti vengono corrette qui
+                wiListSection(player, {_section})
+            else:
+                set {_u} to wiListAt(player, {_s})
+                if {_u} is set:
+                    openWhoIs(player, {_u} parsed as offlineplayer)
+
+on inventory close:
+    if event-inventory is (metadata tag "WhoIsGUI" of player):
+        delete metadata tag "WhoIsGUI" of player
+        delete {-whois::%player%::*}

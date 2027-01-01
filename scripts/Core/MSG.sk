@@ -1,17 +1,14 @@
 options:
     prefix: &6[&a&lMSG&6]
     msg_cooldown: 3 minutes
-    genre: {genre.%player%}
+
+    msg_sound: play sound "entity.experience_orb.pickup" with volume 1
 
 # Errore di sintassi (comando incompleto + uso corretto)
 function msgUsage(s: commandsender, cmd: string):
-    set {_arg_player} to tr({_s}, "msg", "syntax.argument.player")
-    set {_arg_message} to tr({_s}, "msg", "syntax.argument.message")
-    set {_syntax} to "&6/%{_cmd}% <&e%{_arg_player}%&6> <&e%{_arg_message}%&6>"
-    set {_incomplete} to tr({_s}, "msg", "error.incomplete_command", "&c")
-    set {_usage} to trv({_s}, "msg", "error.usage", "&c", "syntax", {_syntax})
-    send "{@prefix} %{_incomplete}%" to {_s}
-    send "{@prefix} %{_usage}%" to {_s}
+    set {_player} to tc_arg({_s}, "global", "argument.player")
+    set {_message} to tc_arg({_s}, "msg", "argument.message")
+    tc_usage({_s}, "{@prefix}", "error.incomplete_command", "/%{_cmd}% %{_player}% %{_message}%")
 
 # MESSAGGI PRIVATI (/msg)
 command /msg [<target: offline player>] [<message: text>]:
@@ -19,23 +16,19 @@ command /msg [<target: offline player>] [<message: text>]:
     aliases: /tell
     executable by: player and console
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             msgUsage(sender, "msg")
             stop
-        set {_tname} to "&6%{_target}%"
+        set {_tname} to "&6%nick({_target})%"
         if {_target} is not online:
             set {_m} to tcv(sender, "error.player_offline", "&c", "player", {_tname})
             send "{@prefix} %{_m}%"
             stop
         if sender is a player:
             if {_target} is player:
-                if {@genre} is "%{-server.genre.male}%":
-                    set {_g} to "male"
-                else:
-                    set {_g} to "female"
-                set {_m} to tr(sender, "msg", "error.cannot_message_yourself.%{_g}%", "&c")
+                set {_m} to tg(player, player, "msg", "error.cannot_message_yourself", "&c")
                 send "{@prefix} %{_m}%"
                 stop
         if {_message} is not set:
@@ -53,38 +46,50 @@ command /msg [<target: offline player>] [<message: text>]:
             set {-msg.expire::%{_target}%::%player%} to {_exp}
             delete {-msg.reply::%player%::%{_target}%}
             delete {-msg.expire::%player%::%{_target}%}
+            # I giocatori non possono colorare il testo (la console sì)
+            set {_shown} to plainText({_message})
             # Mittente
-            set {_you} to tr(sender, "msg", "chat_format.you", "&b")
+            set {_you} to tc(sender, "common.you", "&b")
             set {_to} to tr(sender, "msg", "chat_format.to", "&7")
-            send "&6[%{_you}% %{_to}% &f%{_target}%&6] &7» &f%{_message}%"
+            send "&6[%{_you}% %{_to}% &f%nick({_target})%&6] &7» &f%{_shown}%"
             # Destinatario (nella sua lingua)
-            set {_hover} to trv({_target}, "msg", "chat_format.hover_click_to_reply", "", "player", "%player%")
-            set {_to} to tr({_target}, "msg", "chat_format.to", "&7")
-            set {_toyou} to tr({_target}, "msg", "chat_format.to_you", "&a")
-            send formatted "<hover:show_text:'%{_hover}%'><click:suggest_command:/r %player% >&6[&b%player% %{_to}% %{_toyou}%&6]</click><reset> &7» &f%{_message}%" to {_target}
+            set {_hover} to trv({_target}, "msg", "chat_format.hover_click_to_reply", "", "player", nick(player))
+            replace all "'" with "’" in {_hover}
+            set {_tl} to tr_lang({_target})
+            set {_to} to tr_raw({_tl}, "msg", "chat_format.to")
+            set {_toyou} to tr_raw({_tl}, "msg", "chat_format.to_you")
+            # Il testo scritto dal giocatore è un componente a parte: con "send formatted" potrebbe inserire
+            # tag cliccabili (es. un finto pulsante che fa eseguire un comando al destinatario)
+            # Qui i colori restano con i tag: MiniMessage non legge la "&"
+            set {_head} to mini message from "<hover:show_text:'%{_hover}%'><click:suggest_command:'/r %player% '><gold>[<aqua>%nick(player)% <gray>%{_to}% <green>%{_toyou}%<gold>]</click></hover> <gray>» <white>"
+            set {_body} to text component from {_shown}
+            set {_full} to merge components {_head} and {_body}
+            send component {_full} to {_target}
             # Console (lingua di default)
             set {_to} to tr(console, "msg", "chat_format.to", "&7")
-            send "&6[&f%player% %{_to}% %{_target}%&6] &f» &7%{_message}%" to console
+            send "&6[&f%nickFull(player)% %{_to}% %nickFull({_target})%&6] &f» &7%{_shown}%" to console
+            # Staff con /spy attivo
+            spyNotify(player, "messages", {_message}, {_target})
         else:
-            set {_you} to tr(sender, "msg", "chat_format.you", "&e")
+            set {_you} to tc(sender, "common.you", "&e")
             set {_to} to tr(sender, "msg", "chat_format.to", "&7")
-            send "&6[%{_you}% %{_to}% &e%{_target}%&6] &c» &f%{_message}%"
+            send "&6[%{_you}% %{_to}% &e%nick({_target})%&6] &c» &f%{_message}%"
             set {_console} to tr({_target}, "msg", "chat_format.console", "&e")
             set {_to} to tr({_target}, "msg", "chat_format.to", "&7")
             set {_toyou} to tr({_target}, "msg", "chat_format.to_you", "&e")
             send "&6[%{_console}% %{_to}% %{_toyou}%&6] &c» &f%{_message}%" to {_target}
-        play sound "entity.experience_orb.pickup" with volume 1 at {_target} for {_target}
+        {@msg_sound} at {_target} for {_target}
         if sender is a player:
             set {_name} to player's name
             wait {_cd}
             if {-msg.expire::%{_target}%::%player%} is {_exp}:
                 delete {-msg.reply::%{_target}%::%player%}
                 delete {-msg.expire::%{_target}%::%player%}
-                set {_pname} to "&6%{_name}%"
+                set {_pname} to "&6%nick(player)%"
                 set {_m} to trv({_target}, "msg", "reply_timeout.expired", "&c", "player", {_pname})
                 send "{@prefix} %{_m}%" to {_target}
                 set {_text} to tc({_target}, "common.here")
-                set {_link} to "<click:suggest_command:/msg %{_name}% >&6&n%{_text}%</click><reset>"
+                set {_link} to "<click:suggest_command:'/msg %{_name}% '>&6&n%{_text}%</click>"
                 set {_m} to trv({_target}, "msg", "reply_timeout.click_to_reopen_conversation", "&c", "link", {_link})
                 send formatted "{@prefix} %{_m}%" to {_target}
 
@@ -98,22 +103,18 @@ command /r [<target: offline player>] [<message: text>]:
         if {_target} is not set:
             msgUsage(sender, "r")
             stop
-        set {_tname} to "&6%{_target}%"
+        set {_tname} to "&6%nick({_target})%"
         if {_target} is not player:
             if {-msg.reply::%player%::%{_target}%} is not set:
                 set {_m} to trv(sender, "msg", "error.no_recent_message_from_player", "&c", "player", {_tname})
                 send "{@prefix} %{_m}%"
                 set {_text} to tc(sender, "common.here")
-                set {_link} to "<click:suggest_command:/msg %{_target}% >&6&n%{_text}%</click><reset>"
+                set {_link} to "<click:suggest_command:'/msg %{_target}% '>&6&n%{_text}%</click>"
                 set {_m} to trv(sender, "msg", "reply_no_conversation.click_to_open_conversation", "&c", "link", {_link})
                 send formatted "{@prefix} %{_m}%"
                 stop
         else:
-            if {@genre} is "%{-server.genre.male}%":
-                set {_g} to "male"
-            else:
-                set {_g} to "female"
-            set {_m} to tr(sender, "msg", "error.cannot_reply_to_yourself.%{_g}%", "&c")
+            set {_m} to tg(player, player, "msg", "error.cannot_reply_to_yourself", "&c")
             send "{@prefix} %{_m}%"
             stop
         set {_c} to "msg %{_target}%"

@@ -1,0 +1,105 @@
+error:
+  self:
+    male: "Nu te poți provoca singur!"
+    female: "Nu te poți provoca singură!"
+  cannot_receive: "{player} nu poate primi provocări la duel."
+  blocked_you: "{player} ți-a blocat provocările la duel."
+  already_challenged: "L-ai provocat deja pe {player}! Așteaptă un răspuns."
+  # {button} = clickable accept button
+  already_challenged_you: "{player} te-a provocat deja! Dă click pe {button} pentru a începe duelul."
+  not_challenged_you: "{player} nu te-a provocat recent."
+  you_did_not_challenge: "Nu l-ai provocat recent pe {player}."
+  not_in_duel: "Nu ești într-un duel!"
+
+# Reasons why a duel cannot start
+problem:
+  self:
+    in_duel: "Ești deja într-un duel!"
+    in_arena: "Ești în Arenă!"
+    gamemode: "Ești într-un mod de joc care nu permite duelurile!"
+    god: "Ești în modul Dumnezeu!"
+  other:
+    in_duel: "{player} este deja într-un duel!"
+    in_arena: "{player} este în Arenă!"
+    gamemode: "{player} este într-un mod de joc care nu permite duelurile!"
+    ghost: "{player} este o fantomă!"
+    god: "{player} este în modul Dumnezeu!"
+
+request:
+  sent: "L-ai provocat la duel pe {player}."
+  received: "{player} te-a provocat la duel!"
+  safety: "În timpul duelului nimeni nu va pierde durabilitatea obiectelor, inventarul, experiența sau Faima."
+  accept_hover: "Click pentru a accepta provocarea lui {player}"
+  deny_hover: "Click pentru a refuza provocarea lui {player}"
+  expired_sender: "{player} nu ți-a acceptat provocarea în timpul limită."
+  expired_receiver: "Provocarea la duel de la {player} a expirat."
+  you_denied: "Ai refuzat provocarea lui {player}."
+  player_denied: "{player} ți-a refuzat provocarea la duel."
+  you_cancelled: "Ai anulat provocarea către {player}."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} a anulat provocarea pe care ți-o trimisese."
+    female: "{player} a anulat provocarea pe care ți-o trimisese."
+
+toggle:
+  enabled: "Ai activat primirea provocărilor la duel pentru {player}."
+  enabled_target: "De acum, ceilalți jucători te vor putea provoca la duel."
+  disabled: "Ai dezactivat primirea provocărilor la duel pentru {player}."
+  disabled_target: "De acum, ceilalți jucători nu te vor mai putea provoca la duel."
+
+block:
+  already: "Ai blocat deja provocările lui {player}!"
+  done: "De acum, {player} nu te va mai putea provoca la duel."
+  not_blocked: "Nu ai blocat provocările lui {player}!"
+  removed: "De acum, {player} te va putea provoca la duel."
+
+help:
+  title: "LISTA COMENZILOR PENTRU DUELURI"
+  duel: "Provoacă un jucător."
+  accept: "Acceptă provocarea la duel a unui jucător."
+  deny: "Refuză provocarea la duel a unui jucător."
+  cancel: "Anulează provocarea la duel trimisă unui jucător."
+  block: "Împiedică un jucător să te provoace la duel."
+  unblock: "Permite din nou unui jucător să te provoace la duel."
+  toggle: "Activează sau dezactivează primirea provocărilor la duel pentru un jucător."
+
+start:
+  preparing: "Duelul împotriva lui {player} urmează să înceapă: pregătește-te!"
+  countdown_subtitle: "Pregătește-te de duel!"
+  go_title: "START!"
+  go_subtitle: "Să câștige cel mai bun!"
+  # Shown when the challenge is accepted outside Survival or in God mode. {gamemode} = Survival
+  gamemode_reset: "Pentru duel ești din nou în modul {gamemode}."
+  god_disabled: "Pentru duel, modul Dumnezeu a fost dezactivat."
+
+protection:
+  # {time} = e.g. "8 secondi"
+  started: "Ai imunitate la daune și luminezi timp de {time}."
+  ended: "Imunitatea și luminescența s-au încheiat."
+
+result:
+  ko:
+    winner: "Ai câștigat duelul împotriva lui {player}!"
+    loser: "Ai pierdut duelul împotriva lui {player}."
+  forfeit:
+    winner: "{player} a abandonat duelul: ai câștigat!"
+    loser: "Ai abandonat duelul împotriva lui {player}."
+  quit:
+    winner: "{player} a părăsit {server}: ai câștigat duelul!"
+    loser: "Ai părăsit {server} în timpul duelului împotriva lui {player}."
+  duration: "Durata duelului: {duration}."
+  victory_title: "VICTORIE!"
+  defeat_title: "ÎNFRÂNGERE"
+  broadcast: "{winner} a câștigat duelul împotriva lui {loser}!"
+
+combat:
+  blocked_interaction: "Nu poți interacționa cu acel bloc în timpul unui duel."
+  only_opponent: "Îți poți ataca doar adversarul."
+  # male/female = gender of {player}
+  target_in_duel:
+    male: "Nu îl poți ataca pe {player}: este într-un duel."
+    female: "Nu o poți ataca pe {player}: este într-un duel."
+  no_commands: "Nu poți folosi comenzi în timpul unui duel!"
+
+bossbar:
+  in_duel: "În duel cu {player}"

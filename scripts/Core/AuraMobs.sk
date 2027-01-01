@@ -1,0 +1,142 @@
+# Nomi dei mob di AuraMobs nella lingua di ogni giocatore.
+#
+# AuraMobs scrive lo stesso nome per tutti, nella lingua del suo config. Qui il nome del mob e il livello diventano
+# testi traducibili: è il server a inviarli a ciascun giocatore nella lingua scelta (vedi Core/Impostazioni/LanguageSync.sk).
+#
+# - Nomi dei mob: plugins/AuraMobs/messages/messages_<lingua>.yml. Quelli che mancano (es. golem di ferro): "auramobs.yml"
+#   Li usa anche Core/DeathMessages.sk
+# - Livello: "auramobs.yml". Il testo italiano deve essere uguale a quello usato in "custom_name.format" nel config di AuraMobs
+#
+# I file di AuraMobs non vengono modificati.
+
+import:
+    dev.aurelium.auramobs.polyglot.lang.MessageKey
+    java.util.Locale
+    net.kyori.adventure.key.Key
+    net.kyori.adventure.text.Component
+    net.kyori.adventure.text.TextReplacementConfig
+    net.kyori.adventure.translation.GlobalTranslator
+    net.kyori.adventure.translation.TranslationStore
+    org.bukkit.Bukkit
+    org.bukkit.entity.EntityType
+    org.bukkit.entity.LivingEntity
+    org.bukkit.event.entity.CreatureSpawnEvent
+    org.bukkit.event.entity.EntityDamageEvent
+    org.bukkit.event.world.EntitiesLoadEvent
+
+options:
+    # Raggio (in blocchi) in cui aggiornare i nomi quando un giocatore cambia lingua
+    refresh_radius: 96
+
+# ---------------------- FUNZIONI ----------------------
+
+function amPlugin() :: object:
+    set {_pl} to Bukkit.getPluginManager().getPlugin("AuraMobs")
+    if {_pl} is set:
+        if {_pl}.isEnabled() is true:
+            return {_pl}
+    return {_none}
+
+# Sostituzione "testo di AuraMobs" -> testo traducibile (se manca la traduzione resta il testo di AuraMobs)
+function amReplacement(text: string, k: string) :: object:
+    set {_c} to Component.translatable({_k}, {_text})
+    return TextReplacementConfig.builder().matchLiteral({_text}).replacement({_c}).once().build()
+
+function amUnload():
+    if {-am.store} is set:
+        GlobalTranslator.translator().removeSource({-am.store})
+    delete {-am.store}
+    delete {-am.mob::*}
+    delete {-am.level}
+
+function amLoad():
+    amUnload()
+    set {_pl} to amPlugin()
+    if {_pl} is not set:
+        stop
+    set {_store} to TranslationStore.component(Key.key("ultrasmp", "auramobs"))
+    {_store}.defaultLocale(Locale.forLanguageTag("en"))
+    set {_messages} to {_pl}.getPolyglot().getMessageManager()
+    loop {-tr::locales::*}:
+        set {_loc} to Locale.forLanguageTag(loop-value)
+        {_store}.register("ultrasmp.mob_level", {_loc}, Component.text(tr_raw(loop-value, "auramobs", "level")))
+        loop ...EntityType.values():
+            set {_type} to loop-value-2.name()
+            set {_key} to "mobs.%{_type} in lowercase%"
+            set {_name} to {_messages}.get({_loc}, MessageKey.of({_key}))
+            # Senza traduzione, AuraMobs restituisce la chiave
+            if {_name} is {_key}:
+                set {_name} to tr_find(loop-value-1, "auramobs", {_key})
+            if {_name} is not "":
+                {_store}.register("ultrasmp.%{_key}%", {_loc}, Component.text({_name}))
+                if {-am.mob::%{_type}%} is not set:
+                    set {-am.mob::%{_type}%} to amReplacement({_pl}.getMobName(loop-value-2), "ultrasmp.%{_key}%")
+    set {-am.level} to amReplacement(tr_raw("it", "auramobs", "level"), "ultrasmp.mob_level")
+    GlobalTranslator.translator().addSource({_store})
+    set {-am.store} to {_store}
+
+function amName(e: object):
+    set {_config} to {-am.mob::%{_e}.getType().name()%}
+    if {_config} is not set:
+        stop
+    set {_name} to {_e}.customName()
+    if {_name} is not set:
+        stop
+    if amPlugin().isAuraMob({_e}) is not true:
+        stop
+    {_e}.customName({_name}.replaceText({-am.level}).replaceText({_config}))
+
+function amNameAll():
+    loop ...Bukkit.getWorlds():
+        loop ...loop-value.getLivingEntities():
+            amName(loop-value-2)
+
+# Rimanda al giocatore i nomi dei mob che ha intorno (chiamata da LanguageSync.sk quando cambia la lingua)
+function amRefresh(p: player):
+    if {-am.store} is not set:
+        stop
+    set {_h} to {_p}.getHandle()
+    loop ...{_p}.getNearbyEntities({@refresh_radius}, {@refresh_radius}, {@refresh_radius}):
+        if {-am.mob::%loop-value.getType().name()%} is set:
+            if loop-value.getTrackedBy().contains({_p}) is true:
+                loop-value.getHandle().refreshEntityData({_h})
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Attende che Translations.sk abbia caricato le lingue
+    wait 1 second
+    amLoad()
+    amNameAll()
+
+on unload:
+    amUnload()
+
+# AuraMobs assegna il nome al tick successivo
+on CreatureSpawnEvent with priority monitor:
+    set {_e} to event.getEntity()
+    wait 1 tick
+    if {_e}.isValid() is true:
+        amName({_e})
+
+# AuraMobs riscrive il nome (con la vita aggiornata) a ogni danno
+on EntityDamageEvent with priority monitor:
+    if event.getEntity() is an instance of LivingEntity:
+        amName(event.getEntity())
+
+# Mob salvati prima che questo script esistesse
+on EntitiesLoadEvent:
+    loop ...event.getEntities():
+        if loop-value is an instance of LivingEntity:
+            amName(loop-value)
+
+on command:
+    # Solo console e staff: altrimenti chiunque potrebbe appesantire il server scrivendo un comando con "reload"
+    if sender is a player:
+        if sender is not op:
+            if sender doesn't have permission "debug.commands":
+                stop
+    if command contains "reload":
+        wait 2 seconds
+        amLoad()
+        amNameAll()

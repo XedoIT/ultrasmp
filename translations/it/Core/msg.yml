@@ -1,12 +1,6 @@
 # Argument name shown in command syntax, e.g. "/msg <player> <message>". Translate the word only.
-syntax:
-  argument:
-    player: "giocatore"
-    message: "messaggio"
 
 error:
-  incomplete_command: "Comando incompleto."
-  usage: "Utilizza {syntax}."
   message_empty: "Cosa vuoi dire a {player}?"
   target_in_duel: "{player} è in un duello e non può ricevere messaggi privati."
   no_recent_message_from_player: "Non hai ricevuto messaggi da {player} di recente."
@@ -21,7 +15,6 @@ error:
 
 # Chat format: [You to Player] and [Player to You]
 chat_format:
-  you: "Tu"
   to: "a"
   to_you: "Te"
   console: "Console"
@@ -34,3 +27,6 @@ reply_timeout:
 
 reply_no_conversation:
   click_to_open_conversation: "Clicca {link} per aprire una conversazione."
+
+argument:
+  message: "messaggio"

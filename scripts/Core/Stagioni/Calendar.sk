@@ -1,0 +1,49 @@
+# ---------------------- FUNZIONI ----------------------
+
+# Riga " Etichetta: valore". Le righe in comune con RealisticSeasons.sk si trovano in global.yml (season_info.*)
+function calendarLine(s: commandsender, k: string, name: string, value: string):
+    if {_k} is "outside_temperature_overworld":
+        set {_line} to trv({_s}, "calendar", "info.%{_k}%", "&f", {_name}, {_value})
+    else:
+        set {_line} to tcv({_s}, "season_info.%{_k}%", "&f", {_name}, {_value})
+    send " %{_line}%" to {_s}
+
+# Nome del mese attuale nella lingua di p (RealisticSeasons restituisce sempre il nome inglese)
+function calendarMonth(p: object) :: string:
+    set {_m} to placeholder "rs_month_asname_smp"
+    return tc_month_name({_p}, "%{_m}%" in lowercase)
+
+# ---------------------- COMANDI ----------------------
+
+command /calendar:
+    description: Che giorno è?
+    executable by: player and console
+    trigger:
+        set {_rs.season.now} to placeholder "rs_season_smp"
+        set {_rs.weekday} to placeholder "rs_weekday_smp"
+        # {-rs.week_day} è aggiornata da Scoreboard.sk quando c'è almeno un giocatore online
+        if {-rs.week_day} is set:
+            set {_rs.weekday} to tc_weekday_name(sender, {-rs.week_day})
+        set {_rs.day} to placeholder "rs_day_smp"
+        set {_rs.year} to placeholder "rs_year_smp"
+        set {_rs.season.length} to placeholder "rs_days_until_next_season_smp"
+        set {_rs.season.next} to placeholder "rs_next_season_smp"
+        set {_rs.time} to placeholder "rs_time_smp"
+        set {_month} to calendarMonth(sender)
+        send trv(sender, "calendar", "title", "&e&l", "server", {-server.name_CAPS}) to sender
+        calendarLine(sender, "date", "date", "&7%{_rs.weekday}%, %{_rs.day}% %{_month}% %{_rs.year}%")
+        calendarLine(sender, "time", "time", "&b%{_rs.time}%")
+        calendarLine(sender, "current_season", "season", seasonName(sender, {_rs.season.now}))
+        if sender is a player:
+            set {_rs.temperature} to placeholder "rs_air_temperature" from player
+            if player's world is "%{-server.world.overworld}%":
+                calendarLine(sender, "outside_temperature", "temperature", "&a%{_rs.temperature}%°C")
+            else:
+                calendarLine(sender, "outside_temperature_overworld", "temperature", "&a%{_rs.temperature}%°C")
+        set {_days} to "%{_rs.season.length}%" parsed as number
+        if {_days} is set:
+            set {_length} to "&7%tc_time(sender, "day", {_days})%"
+        else:
+            set {_length} to "&7%{_rs.season.length}%"
+        set {_line} to tcv(sender, "common.next_season", "&f", ("time", "season"), ({_length}, seasonName(sender, {_rs.season.next})))
+        send " %{_line}%" to sender

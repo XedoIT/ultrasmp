@@ -1,32 +1,32 @@
 # Argument name shown in command syntax, e.g. "/msg <player> <message>". Translate the word only.
-syntax:
-  argument:
-    player: "giocatore"
-    message: "messaggio"
+
 error:
-  incomplete_command: "Comando incompleto."
-  usage: "Utilizza {syntax}."
-  message_empty: "Cosa vuoi dire a {player}?"
-  target_in_duel: "{player} è in un duello e non può ricevere messaggi privati."
-  no_recent_message_from_player: "Non hai ricevuto messaggi da {player} di recente."
+  message_empty: "Ce vrei să-i spui lui {player}?"
+  target_in_duel: "{player} este într-un duel și nu poate primi mesaje private."
+  no_recent_message_from_player: "Nu ai primit recent mesaje de la {player}."
   # Shown when a player tries to message themselves
   cannot_message_yourself:
-    male: "Vuoi davvero scrivere a te stesso?"
-    female: "Vuoi davvero scrivere a te stessa?"
+    male: "Chiar vrei să-ți scrii singur?"
+    female: "Chiar vrei să-ți scrii singură?"
   # Shown when a player tries to reply to themselves
   cannot_reply_to_yourself:
-    male: "Che senso ha scrivere a te stesso?"
-    female: "Che senso ha scrivere a te stessa?"
+    male: "Ce sens are să-ți scrii singur?"
+    female: "Ce sens are să-ți scrii singură?"
+
 # Chat format: [You to Player] and [Player to You]
 chat_format:
-  you: "Tu"
-  to: "a"
-  to_you: "Te"
-  console: "Console"
+  to: "către"
+  to_you: "Tine"
+  console: "Consolă"
   # Hover text. Do not use straight quotes (' or ")
-  hover_click_to_reply: "Clicca per rispondere rapidamente a {player}"
+  hover_click_to_reply: "Click pentru a-i răspunde rapid lui {player}"
+
 reply_timeout:
-  expired: "Il tempo per rispondere a {player} è scaduto."
-  click_to_reopen_conversation: "Clicca {link} per riaprire la conversazione."
+  expired: "Timpul pentru a-i răspunde lui {player} a expirat."
+  click_to_reopen_conversation: "Dă click {link} pentru a redeschide conversația."
+
 reply_no_conversation:
-  click_to_open_conversation: "Clicca {link} per aprire una conversazione."
+  click_to_open_conversation: "Dă click {link} pentru a deschide o conversație."
+
+argument:
+  message: "mesaj"

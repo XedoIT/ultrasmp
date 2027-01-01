@@ -162,10 +162,13 @@ function DamageIndicatorAnimate(l: location, name: text, t: text, h: text = ""):
             hide {_a} from loop-player
         else if {@damage_indicator} is not true:
             hide {_a} from loop-player
+    # Mai salvato nel mondo: dopo un crash non restano indicatori orfani
+    {_a}.setPersistent(false)
+    # Un solo teletrasporto: è il client ad animare lo spostamento, senza un teletrasporto per ogni tick
+    {_a}.setTeleportDuration({@wait})
     wait 1 tick
-    loop {@wait} times:
-        teleport {_a} to (location of {_a} ~ vector(0,{@animation_speed},0))
-        wait 1 tick
+    teleport {_a} to (location of {_a} ~ vector(0,({@animation_speed} * {@wait}),0))
+    wait {@wait} ticks
     delete ({_a}'s uuid parsed as entity)
 
 function DamageIndicatorMobs(e: location, i: number, p: player, k: text = "", ic: text = "", crit: boolean = false):
@@ -215,7 +218,7 @@ on damage:
                     DamageIndicatorMobs((location of victim),damage,attacker,DamageIndicatorCauseColor({_type}),{_icon},{_crit})
     else if victim is a player:
         if attacker is a player:
-            if {pvp.status} is true:
+            if {pvp.disabled} is not true:
                 if {@god} is not true:
                     if {difficulty.info.hardcore_death::%attacker%} is not true:
                         if arenaIn(attacker) is not true:
@@ -226,16 +229,14 @@ on damage:
                                         if damage cause is projectile:
                                             if gamemode of victim is survival or adventure:
                                                 if victim is not attacker:
-                                                    if attacker's tool is a bow or a crossbow:
+                                                    set {_pre} to "&8[&6🏹&8]"
+                                                    if attacker's tool is a trident:
+                                                        set {_pre} to "&8[&b🔱&8]"
+                                                    if attacker's tool is a bow, a crossbow or a trident:
                                                         wait 1 tick
                                                         set {_hp} to placeholder "auraskills_hp" from victim
-                                                        set {_m} to trv(attacker, "damageindicator", "projectile_hit_target_health", "&a", ("victim", "health"), ("&c%victim%", "&c%{_hp}% ❤"))
-                                                        send "&8[&6🏹&8] %{_m}%" to attacker
-                                                    else if attacker's tool is trident:
-                                                        wait 1 tick
-                                                        set {_hp} to placeholder "auraskills_hp" from victim
-                                                        set {_m} to trv(attacker, "damageindicator", "projectile_hit_target_health", "&a", ("victim", "health"), ("&c%victim%", "&c%{_hp}% ❤"))
-                                                        send "&8[&b🔱&8] %{_m}%" to attacker
+                                                        set {_m} to trv(attacker, "damageindicator", "projectile_hit_target_health", "&a", ("victim", "health"), ("&c%nick(victim)%", "&c%{_hp}% ❤"))
+                                                        send "%{_pre}% %{_m}%" to attacker
         else:
             if {@god} is not true:
                 set {_d} to ""

@@ -3,22 +3,18 @@ options:
 
     confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
     error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    welcome_sound: play sound "entity.player.levelup" with volume 1 and pitch 2
 
     genre: {genre.%player%}
     genre_p: {genre.%{_p}%}
+
+# ---------------------- FUNZIONI ----------------------
 
 function gn(p: object, k: string, b: string = "") :: string:
     return tr({_p}, "intro", {_k}, {_b})
 
 function gnv(p: object, k: string, b: string, names: strings, vals: objects) :: string:
     return trv({_p}, "intro", {_k}, {_b}, {_names::*}, {_vals::*})
-
-on join:
-    wait 1 tick
-    if {@genre} is not set:
-        GenrePrompt(player)
-        wait 5 ticks
-        make player invulnerable
 
 # Pannello maschio/femmina (selected = true: con glint e scritta "SELEZIONATO!")
 function GenreItem(p: player, male: boolean, selected: boolean) :: itemtype:
@@ -44,9 +40,9 @@ function GenreItem(p: player, male: boolean, selected: boolean) :: itemtype:
     add gn({_p}, "gender.%{_k}%.lore.line_2", {_lc}) to {_l::*}
     add "" to {_l::*}
     if {_selected} is true:
-        add gn({_p}, "state.selected", "&a") to {_l::*}
+        add tc({_p}, "common.selected", "&a") to {_l::*}
     else:
-        add gn({_p}, "state.click_to_select", "&e") to {_l::*}
+        add tc({_p}, "common.to_select", "&e") to {_l::*}
     set lore of {_item} to {_l::*}
     return {_item}
 
@@ -99,7 +95,6 @@ function GenrePrompt(p: player):
     open {_gui} to {_p}
     set metadata tag "GenreGUI" of {_p} to {_tag}
 
-
 function GenreSelect(p: player, male: boolean):
     if {_male} is true:
         set {_g} to {-server.genre.male}
@@ -119,89 +114,102 @@ function GenreSelect(p: player, male: boolean):
         send "%{-server.prefix::main}% %{_msg}%" to {_p}
         {@error_sound} at {_p} for {_p}
 
-on inventory click:
-    set {_t} to metadata tag "GenreGUI" of player
-    if {_t} is set:
-        if type of player's current inventory is chest inventory:
-            if player is invulnerable:
-                cancel event
-                if event-inventory is player's current inventory:
-                    if click type is left mouse button:
-                        if index of event-slot is 10, 11, 12, 19, 20, 21, 28, 29, 30, 37, 38 or 39:
-                            GenreSelect(player, true)
-                            GenrePrompt(player)
-                        else if index of event-slot is 14, 15, 16, 23, 24, 25, 32, 33, 34, 41, 42 or 43:
-                            GenreSelect(player, false)
-                            GenrePrompt(player)
-                        else if index of event-slot is 49:
-                            if {_t} is "select":
-                                if {@genre} is not set:
-                                    set {_msg} to gn(player, "message.select_gender_first", "&c")
-                                    send "%{-server.prefix::main}% %{_msg}%"
-                                    {@error_sound} at player for player
-                            else:
-                                close player's inventory
-                                send ""
-                                set {_m1} to gn(player, "message.adventure_awaits", "&a")
-                                send "%{-server.prefix::main}% %{_m1}%"
-                                set {_pn} to "&b%player%"
-                                set {_m2} to gnv(player, "message.have_fun", "&a", "player", {_pn})
-                                send "%{-server.prefix::main}% %{_m2}%"
-                                send ""
-                                make player vulnerable
-                                wait 5 ticks
-                                set {_tt} to gnv(player, "title.welcome_player", "&a", "player", {_pn})
-                                set {_st} to gn(player, "title.can_take_damage_now", "&6")
-                                send title {_tt} with subtitle {_st} to player for 5 seconds
-                                play sound "entity.player.levelup" with volume 1 and pitch 2 at player for player
-                                wait 3 seconds
-                                send "----------------------------"
-                                send ""
-                                set {_nt} to gnv(player, "notice.title", "&e&l", "server", "%{-server.name_CAPS}%")
-                                send "&6&k0 %{_nt}% &6&k0"
-                                send ""
-                                set {_beta} to gn(player, "notice.term.beta", "&c&l")
-                                set {_bugs} to gn(player, "notice.term.bugs", "&c")
-                                set {_inst} to gn(player, "notice.term.instability_problems", "&c")
-                                set {_chg} to gn(player, "notice.term.may_change", "&a")
-                                set {_rem} to gn(player, "notice.term.may_be_removed", "&c")
-                                set {_tab} to gn(player, "notice.term.progress_table", "&b")
-                                set {_here} to tc(player, "common.here")
-                                set {_link} to "<link:https://github.com/users/XedoIT/projects/1/views/1>&b&n%{_here}%<reset>"
-                                set {_a} to gnv(player, "notice.beta_warning", "&f", ("beta_label", "bugs_label", "instability_label"), ({_beta}, {_bugs}, {_inst}))
-                                send " &6● %{_a}%" to player
-                                set {_b} to gnv(player, "notice.features_warning", "&f", ("may_change_label", "may_be_removed_label"), ({_chg}, {_rem}))
-                                send " &6● %{_b}%" to player
-                                set {_c} to gnv(player, "notice.progress_table_warning", "&f", ("progress_table_label", "link_label"), ({_tab}, {_link}))
-                                send formatted " &6● %{_c}%" to player
-                                send ""
-                                send "----------------------------"
+# Toglie la protezione iniziale (non a chi è immortale per un altro motivo)
+function GenreEndProtection(p: player):
+    if {playerinfo.god::%{_p}%} is not true:
+        if {difficulty.info.hardcore_death::%{_p}%} is not true:
+            make {_p} vulnerable
 
-on inventory close:
-    set {_t} to metadata tag "GenreGUI" of player
-    delete metadata tag "GenreGUI" of player
-    if {_t} is "select":
-        if {@genre} is not set:
-            wait 1 tick
-            GenrePrompt(player)
-            set {_msg} to gn(player, "message.select_gender_first", "&c")
-            send "%{-server.prefix::main}% %{_msg}%"
-            {@error_sound} at player for player
+# Fine della scelta: messaggi di benvenuto e avviso sulla beta
+function GenreWelcome(p: player):
+    send "" to {_p}
+    set {_m1} to gn({_p}, "message.adventure_awaits", "&a")
+    send "%{-server.prefix::main}% %{_m1}%" to {_p}
+    set {_pn} to "&b%nick({_p})%"
+    set {_m2} to gnv({_p}, "message.have_fun", "&a", "player", {_pn})
+    send "%{-server.prefix::main}% %{_m2}%" to {_p}
+    send "" to {_p}
+    GenreEndProtection({_p})
+    wait 5 ticks
+    set {_tt} to gnv({_p}, "title.welcome_player", "&a", "player", {_pn})
+    set {_st} to gn({_p}, "title.can_take_damage_now", "&6")
+    send title {_tt} with subtitle {_st} to {_p} for 5 seconds
+    {@welcome_sound} at {_p} for {_p}
+    wait 3 seconds
+    betaWarning({_p}, false)
 
+# ---------------------- COMANDI ----------------------
 
 # ZONA DEBUG
 command /resetgenre [<target: offline player>]:
     permission: debug.commands
     executable by: player and console
     suggestions:
-        set the suggestions for the offline player argument to {players::*}
+        set the suggestions for the offline player argument to suggestKnown(sender)
     trigger:
         if {_target} is not set:
             if sender is not player:
                 send tc(sender, "error.player_name_required", "&c")
             else:
                 delete {genre.%player%}
-                send gnv(sender, "debug.gender_deleted", "&c", "player", "%player%")
+                send gnv(sender, "debug.gender_deleted", "&c", "player", nick(player))
         else:
             delete {genre.%{_target}%}
-            send gnv(sender, "debug.gender_deleted", "&c", "player", "%{_target}%")
+            send gnv(sender, "debug.gender_deleted", "&c", "player", nick({_target}))
+
+# ---------------------- EVENTI ----------------------
+
+on join:
+    wait 1 tick
+    if player is not online:
+        stop
+    if {@genre} is not set:
+        GenrePrompt(player)
+        wait 5 ticks
+        if metadata tag "GenreGUI" of player is set:
+            make player invulnerable
+    else if player is invulnerable:
+        # Uscito dal server prima di chiudere la GUI: l'invulnerabilità è rimasta salvata
+        GenreEndProtection(player)
+
+on inventory click:
+    set {_t} to metadata tag "GenreGUI" of player
+    if {_t} is set:
+        if type of player's current inventory is chest inventory:
+            cancel event
+            if event-inventory is player's current inventory:
+                if click type is left mouse button:
+                    if index of event-slot is 10, 11, 12, 19, 20, 21, 28, 29, 30, 37, 38 or 39:
+                        GenreSelect(player, true)
+                        GenrePrompt(player)
+                    else if index of event-slot is 14, 15, 16, 23, 24, 25, 32, 33, 34, 41, 42 or 43:
+                        GenreSelect(player, false)
+                        GenrePrompt(player)
+                    else if index of event-slot is 49:
+                        if {_t} is "select":
+                            if {@genre} is not set:
+                                set {_msg} to gn(player, "message.select_gender_first", "&c")
+                                send "%{-server.prefix::main}% %{_msg}%"
+                                {@error_sound} at player for player
+                        else:
+                            close player's inventory
+
+on inventory close:
+    set {_t} to metadata tag "GenreGUI" of player
+    delete metadata tag "GenreGUI" of player
+    if {_t} is "confirm":
+        # Anche chiudendo con ESC finisce la protezione, altrimenti il giocatore resterebbe invulnerabile per sempre
+        wait 1 tick
+        if player is online:
+            if metadata tag "GenreGUI" of player is not set:
+                GenreWelcome(player)
+        stop
+    if {_t} is "select":
+        if {@genre} is not set:
+            wait 1 tick
+            if player is not online:
+                stop
+            GenrePrompt(player)
+            set {_msg} to gn(player, "message.select_gender_first", "&c")
+            send "%{-server.prefix::main}% %{_msg}%"
+            {@error_sound} at player for player

@@ -1,0 +1,156 @@
+error:
+  no_back_location: "Nie znaleziono pozycji, do której można Cię teleportować!"
+  blocked_you: "{player} blokuje Twoje prośby o teleportację."
+  cannot_receive: "{player} nie może otrzymywać próśb o teleportację."
+  recently_asked_to_come: "Niedawno poproszono już gracza {player}, aby przyszedł do Ciebie."
+  # male/female = gender of {player}
+  recently_asked_to_go:
+    male: "Niedawno wysłano już prośbę o teleportację do gracza {player}."
+    female: "Niedawno wysłano już prośbę o teleportację do gracza {player}."
+  wait_before_new_request: "Poczekaj, zanim wyślesz kolejną prośbę o teleportację!"
+  already_sent: "Prośba o teleportację do gracza {player} została już wysłana!"
+  no_request_from: "Brak ostatnich próśb o teleportację od gracza {player}."
+  no_request_to: "Brak ostatnich próśb o teleportację do gracza {player}."
+  already_blocked: "Prośby o teleportację od gracza {player} są już zablokowane!"
+  not_blocked: "Prośby o teleportację od gracza {player} nie są zablokowane!"
+  no_last_location: "Nie znaleziono ostatniej pozycji gracza {player}!"
+  no_known_location: "Nie znaleziono ostatniej znanej pozycji gracza {player}!"
+  # male/female = gender of the other player
+  maybe_online:
+    male: "Może jeszcze nie istnieje albo gracz jest online."
+    female: "Może jeszcze nie istnieje albo gracz jest online."
+  target_is_online: "Nie możesz użyć tej komendy, gdy {player} jest online!"
+  self_teleport:
+    male: "Nie możesz teleportować się do samego siebie!"
+    female: "Nie możesz teleportować się do samej siebie!"
+
+back:
+  done:
+    male: "Przeniesiono Cię do Twojej ostatniej pozycji."
+    female: "Przeniesiono Cię do Twojej ostatniej pozycji."
+  # Shown when the last location is dangerous (lava, void, fire...) and there is no safe place within 10 blocks
+  searching: "W pobliżu tamtego miejsca nie jest bezpiecznie: szukam bezpiecznego miejsca dalej..."
+  # Shown instead of "done"
+  moved:
+    male: "Twoja ostatnia pozycja była niebezpieczna: przeniesiono Cię do najbliższego bezpiecznego miejsca."
+    female: "Twoja ostatnia pozycja była niebezpieczna: przeniesiono Cię do najbliższego bezpiecznego miejsca."
+  no_safe_place: "W pobliżu Twojej ostatniej pozycji nie ma bezpiecznego miejsca: zostajesz tutaj."
+  # Shown when going back to where the player died. {time} = e.g. "10 secondi"
+  protected: "Przez {time} nie otrzymasz obrażeń, chyba że zaatakujesz."
+  # Same as above, during the Arena
+  protected_arena: "Przez {time} mogą Cię zranić tylko inni uczestnicy Areny."
+
+request:
+  sent: "Wysłano prośbę o teleportację do gracza {player}."
+  sent_here: "Poproszono gracza {player}, aby przyszedł do Ciebie."
+  wants_to_come: "{player} chce przyjść do Ciebie."
+  # male/female = gender of {player}
+  wants_you_there:
+    male: "{player} chce, żeby Cię do niego przeniesiono."
+    female: "{player} chce, żeby Cię do niej przeniesiono."
+  expired_sender: "Czas na akceptację minął: {player} nie odpowiada na Twoją prośbę o teleportację."
+  expired_target: "Prośba o teleportację od gracza {player} wygasła."
+
+button:
+  ignore: "IGNORUJ"
+  message: "WIADOMOŚĆ"
+
+hover:
+  ignore: "Kliknij, aby zignorować tę prośbę"
+  message: "Kliknij, aby napisać do gracza {player}"
+  teleport: "Kliknij tutaj, aby się teleportować"
+
+message:
+  accepted: "{player} akceptuje Twoją prośbę o teleportację."
+  you_denied: "Odrzucono prośbę gracza {player}."
+  denied: "{player} odrzuca Twoją prośbę o teleportację."
+  you_cancelled: "Anulowano prośbę o teleportację do gracza {player}."
+  # male/female = gender of {player}
+  cancelled:
+    male: "{player} anuluje wysłaną do Ciebie prośbę o teleportację."
+    female: "{player} anuluje wysłaną do Ciebie prośbę o teleportację."
+  ignored: "Zignorowano prośbę o teleportację gracza {player}."
+  blocked: "Od teraz {player} nie może już wysyłać Ci próśb o teleportację."
+  unblocked: "Od teraz {player} może wysyłać Ci prośby o teleportację."
+
+toggle:
+  console_enabled: "Włączono otrzymywanie próśb o teleportację dla gracza {player}."
+  console_disabled: "Wyłączono otrzymywanie próśb o teleportację dla gracza {player}."
+  enabled: "Od teraz inni gracze mogą wysyłać Ci prośby o teleportację."
+  disabled: "Od teraz inni gracze nie mogą już wysyłać Ci próśb o teleportację."
+
+info:
+  title: "INFORMACJE O TP"
+  active_requests: "Aktywne prośby ({command})"
+  last_location: "Ostatnia pozycja"
+
+teleport:
+  last_location:
+    male: "Przeniesiono Cię do ostatniej pozycji gracza {player}."
+    female: "Przeniesiono Cię do ostatniej pozycji gracza {player}."
+  known_location:
+    male: "Przeniesiono Cię do ostatniej znanej pozycji gracza {player}."
+    female: "Przeniesiono Cię do ostatniej znanej pozycji gracza {player}."
+  brought_to_you: "Przeniesiono gracza {player} do Ciebie."
+  # First level = gender of the reader, second level = gender of {player}
+  brought_by:
+    male:
+      male: "{player} przenosi Cię do siebie."
+      female: "{player} przenosi Cię do siebie."
+    female:
+      male: "{player} przenosi Cię do siebie."
+      female: "{player} przenosi Cię do siebie."
+  offline_moved: "Przeniesiono ostatnią znaną pozycję gracza {player} do Twojej pozycji."
+
+random:
+  already_searching: "Już szukam dla Ciebie miejsca, zaczekaj chwilę!"
+  wrong_world: "Nie możesz użyć tej komendy w tym świecie!"
+  cooldown: "Musisz poczekać jeszcze {time}, zanim ponownie użyjesz {command}."
+  searching: "Szukam bezpiecznego miejsca..."
+  done:
+    male: "Przeniesiono Cię w losowe miejsce {coordinates}."
+    female: "Przeniesiono Cię w losowe miejsce {coordinates}."
+  failed: "Nie znaleziono bezpiecznego miejsca, spróbuj ponownie!"
+
+top:
+  already_you: "Jesteś już na samej górze!"
+  already_player: "{player} jest już na samej górze!"
+  done:
+    male: "Przeniesiono Cię na samą górę."
+    female: "Przeniesiono Cię na samą górę."
+  done_other: "Przeniesiono gracza {player} na samą górę."
+  by_player:
+    male: "{player} przenosi Cię na samą górę."
+    female: "{player} przenosi Cię na samą górę."
+  # {console} = global label.console
+  by_console:
+    male: "Na samą górę przenosi Cię {console}."
+    female: "Na samą górę przenosi Cię {console}."
+  flying_you: "Ta funkcja nie działa podczas lotu."
+  flying_player: "Ta funkcja nie działa, gdy {player} lata."
+
+help:
+  title: "LISTA KOMEND TELEPORTACJI"
+  back: "Wraca do Twojej poprzedniej pozycji, jeśli istnieje."
+  tpa: "Prosi gracza o zgodę na teleportację do jego pozycji."
+  tpahere: "Prosi gracza, aby przyszedł do Twojej pozycji."
+  tpaccept: "Akceptuje prośbę gracza o teleportację."
+  tpdeny: "Odrzuca prośbę gracza o teleportację."
+  tpcancel: "Anuluje Twoją prośbę o teleportację."
+  tpignore: "Ignoruje prośbę gracza o teleportację."
+  tpblock: "Blokuje graczowi wysyłanie Ci próśb o teleportację."
+  tpunblock: "Ponownie pozwala graczowi wysyłać Ci prośby o teleportację."
+  tprandom: "Teleportuje Cię w losowe miejsce na świecie."
+  tpinfo_admin: "Pokazuje informacje o teleportacji (Twoje lub innego gracza)."
+  tpinfo: "Pokazuje Twoje informacje o teleportacji."
+  tphere: "Natychmiast teleportuje gracza do Twojej pozycji."
+  top_admin: "Teleportuje Ciebie lub gracza na najwyższy blok w danym miejscu."
+  tpoffline: "Teleportuje do ostatniej znanej pozycji gracza (tylko offline)."
+  tpofflinehere: "Przenosi ostatnią znaną pozycję gracza do Twojej pozycji."
+  console_top: "Teleportuje gracza na najwyższy blok w jego miejscu."
+  console_tptoggle: "Włącza lub wyłącza otrzymywanie próśb o teleportację przez gracza."
+  console_tpinfo: "Pokazuje informacje o teleportacji gracza."
+
+debug:
+  own_deleted: "Usunięto wszystkie Twoje dane teleportacji."
+  player_deleted: "Usunięto wszystkie dane teleportacji gracza {player}."

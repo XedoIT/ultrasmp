@@ -1,0 +1,63 @@
+# Profile of another player
+title: "Profilul lui {player}"
+
+error:
+  cannot_view: "Nu poți consulta profilul lui {player}!"
+  cannot_view_anymore: "Nu mai poți consulta profilul lui {player}!"
+  # {setting} = name of the setting, {tab} = name of the settings page
+  you_disabled_profiles: 'Ai dezactivat "{setting}" din Setările tale: {tab}.'
+  # male/female = gender of the other player
+  target_disabled_profile:
+    male: "A dezactivat această posibilitate pentru oricine."
+    female: "A dezactivat această posibilitate pentru oricine."
+  too_far:
+    male: "{player} s-a îndepărtat prea mult: profilul său a fost închis."
+    female: "{player} s-a îndepărtat prea mult: profilul său a fost închis."
+
+# Button that shows/hides the viewer's own statistics (its name is in settings.yml: setting.compare_own_stats)
+stats_comparison:
+  enabled:
+    line_1: "Valorile din paranteze"
+    line_2: "sunt statisticile tale."
+  disabled:
+    line_1: "Afișează statisticile tale"
+    line_2: "lângă cele ale lui {player}."
+
+admin_bypass:
+  name: "Bypass administrator"
+  line_1: "Consulți un profil"
+  line_2: "blocat pentru toți."
+
+duel:
+  name: "Provoacă la duel"
+  line_1: "Cere-i lui {player} să te înfrunte"
+  line_2: "într-un duel {one_vs_one}."
+  one_vs_one: "unu la unu"
+  disabled:
+    name: "Dueluri dezactivate"
+    line_1: "{player} nu poate duela."
+
+trade:
+  name: "Schimbă"
+  line_1: "Cere-i lui {player} să înceapă"
+  line_2: "o sesiune de schimb."
+  disabled:
+    name: "Schimburi dezactivate"
+    line_1: "{player} nu poate face schimburi."
+
+# Line 1 is "not_wearing" (armor) or "not_holding" (hands), line 2 is the item: together they form one sentence
+empty_slot:
+  not_wearing: "{player} nu poartă"
+  not_holding: "{player} nu are"
+  helmet: "nicio cască."
+  chestplate: "nicio platoșă."
+  leggings: "jambiere."
+  boots: "cizme."
+  # male/female = gender of the other player
+  off_hand:
+    male: "obiecte în mâna secundară."
+    female: "obiecte în mâna secundară."
+  # male/female = gender of the other player
+  main_hand:
+    male: "nimic în mână."
+    female: "nimic în mână."

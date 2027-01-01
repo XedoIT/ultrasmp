@@ -1,0 +1,147 @@
+argument:
+  warp: "warp"
+  password: "hasło"
+
+name:
+  no_spaces: "Nazwa warpu nie może zawierać spacji! Spróbuj ponownie."
+  invalid_characters: "Podana nazwa warpu zawiera nieobsługiwane znaki. Spróbuj ponownie."
+  too_long: "Nazwa warpu może mieć najwyżej {max} znaków! Spróbuj ponownie."
+  already_used: "Warp o tej nazwie już istnieje!"
+
+error:
+  password_spaces: "Hasło nie może zawierać spacji! Wpisz inne i spróbuj ponownie."
+  wrong_password: "Nieprawidłowe hasło! Spróbuj ponownie."
+  not_found: "Nie ma warpu o tej nazwie!"
+  world_not_loaded: "Świat tego warpu nie jest załadowany!"
+  warp_name_required: "Podaj nazwę warpu!"
+  no_warps: "Obecnie nie ma żadnych warpów."
+  same_position: "Twoja pozycja jest taka sama jak pozycja warpu, który próbujesz przenieść!"
+  same_name: "Wpisz nazwę inną niż obecna nazwa tego warpu!"
+  already_locked: "Warp {warp} jest już chroniony!"
+  not_locked: "Warp {warp} nie jest chroniony!"
+  already_yours: "Ten warp już należy do Ciebie!"
+  already_owned: "Ten warp już należy do gracza {player}!"
+
+owner_only:
+  info: "Tylko właściciel tego warpu może zobaczyć informacje o nim!"
+  delete: "Tylko twórca tego warpu może go usunąć!"
+  move: "Tylko twórca tego warpu może go przenieść!"
+  lock: "Tylko właściciel tego warpu może go zablokować!"
+  unlock: "Tylko właściciel tego warpu może go odblokować!"
+  rename: "Tylko twórca tego warpu może zmienić jego nazwę!"
+  transfer: "Tylko właściciel tego warpu może go przekazać!"
+
+password_required:
+  delete: "Aby usunąć chroniony warp {warp}, wymagane jest hasło!"
+  move: "Aby przenieść chroniony warp {warp}, wymagane jest hasło!"
+  rename: "Aby zmienić nazwę chronionego warpu {warp}, wymagane jest hasło!"
+  transfer: "Aby przekazać chroniony warp {warp}, wymagane jest hasło!"
+  use: "Aby użyć warpu {warp}, wymagane jest hasło!"
+
+message:
+  created: "Stworzono warp {warp}."
+  created_locked: "Stworzono warp {warp} z hasłem {password}."
+  deleted: "Usunięto warp {warp}."
+  deleted_locked: "Usunięto chroniony warp {warp}."
+  moved: "Warp {warp} został przeniesiony do Twojej pozycji."
+  locked: "Zabezpieczono warp {warp} hasłem {password}."
+  unlocked: "Odblokowano warp {warp}. Od teraz do jego użycia nie potrzeba hasła."
+  renamed: "Zmieniono nazwę warpu {old_name} na {new_name}."
+
+transfer:
+  # {console} = global label.console
+  console_sender: "Serwerowa {console}"
+  done: "Przekazano warp {warp} graczowi {player}."
+  received: "{sender} przekazuje Ci warp {warp}."
+  lost: "{sender} przekazuje Twój warp {warp} graczowi {player}."
+  log_title: "PRZEKAZANIE WARPU"
+  log: "{sender} przekazuje warp {warp} graczowi {player}"
+
+teleport:
+  other: "Przeniesiono gracza {player} do warpu {warp}."
+  by_other:
+    male: "Przeniesiono Cię do warpu {warp}."
+    female: "Przeniesiono Cię do warpu {warp}."
+  not_locked:
+    male: "Ten warp nie jest chroniony: przeniesiono Cię do warpu {warp}."
+    female: "Ten warp nie jest chroniony: przeniesiono Cię do warpu {warp}."
+  normal:
+    male: "Przeniesiono Cię do warpu {warp}."
+    female: "Przeniesiono Cię do warpu {warp}."
+  locked:
+    male: "Przeniesiono Cię do chronionego warpu {warp}."
+    female: "Przeniesiono Cię do chronionego warpu {warp}."
+
+list:
+  available:
+    one: "{count} dostępny warp: {warps}."
+    many: "Dostępne warpy ({count}): {warps}."
+
+info:
+  title: "INFORMACJE O WARPIE"
+  created_by: "Twórca"
+  locked: "Chroniony"
+  password: "Hasło"
+  total: "Wszystkie warpy"
+  total_unlocked: "Warpy niechronione"
+  total_locked: "Warpy chronione"
+
+help:
+  title: "LISTA KOMEND WARPÓW"
+  setwarp: "Tworzy warp (chroniony, jeśli podasz hasło)."
+  delwarp: "Usuwa warp."
+  movewarp: "Przenosi warp do Twojej pozycji."
+  lockwarp: "Blokuje hasłem niechroniony warp."
+  unlockwarp: "Usuwa hasło z chronionego warpu."
+  renwarp: "Zmienia nazwę warpu."
+  transferwarp: "Przekazuje Twój warp innemu graczowi."
+  warp: "Przenosi Cię do warpu."
+  warps: "Pokazuje wszystkie warpy serwera."
+  warpinfo: "Pokazuje informacje o wybranym warpie."
+  console_transferwarp: "Przekazuje warp innemu graczowi."
+  console_warp: "Przenosi gracza do warpu."
+
+debug:
+  reloaded: "Przeładowano pamięć podręczną warpów (liczba: {count})."
+  all_deleted: "Usunięto wszystkie warpy."
+
+gui:
+  title: "Warpy serwera {server}"
+  homes_button:
+    line_1: "Zajrzyj do swoich domów"
+    line_2: "i teleportuj się."
+    hint: "Kliknij, aby otworzyć domy."
+  empty:
+    name: "Brak dostępnych warpów"
+    line_1: "Obecnie nie stworzono"
+    line_2: "jeszcze żadnego warpu."
+  info:
+    name: "Warpy: {count}"
+    line_1: "Klikaj wśród dostępnych warpów"
+    note_line_1: "Aby użyć chronionych warpów,"
+    note_line_2: "musisz wpisać odpowiednie"
+    note_line_3: "hasło na czacie."
+  clear_favorites:
+    name: "Usuń ulubione"
+    count:
+      one: "Ulubione warpy: {count}."
+      many: "Ulubione warpy: {count}."
+    hint: "Kliknij, aby usunąć wszystkie."
+  sort_title: "Sortuj warpy według:"
+  item:
+    created: "Utworzono"
+    # {click} = left / right
+    password_click: "{click} klik: {action}"
+    password_action: "wpisz hasło."
+    favorite_add: "{click} klik: dodaj do ulubionych."
+    favorite_remove: "{click} klik: usuń z ulubionych."
+  message:
+    all_favorites_removed: "Usunięto {all} Twoje ulubione warpy."
+    all_word: "wszystkie"
+    favorites_removed: "Usunięto warpy z ulubionych: {count}."
+    not_existing: "Ten warp już nie istnieje!"
+    favorite_limit: "Masz zbyt wiele ulubionych warpów! Zwolnij miejsce, aby dodać kolejne."
+    favorite_added: "Dodano warp {warp} do ulubionych."
+    favorite_removed: "Usunięto warp {warp} z ulubionych."
+    type_password: "Warp {warp} jest chroniony! Wpisz hasło na czacie."
+    timeout: "Czas minął: operacja anulowana."

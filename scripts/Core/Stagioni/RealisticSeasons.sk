@@ -1,0 +1,356 @@
+# Messaggi di RealisticSeasons nella lingua di ogni giocatore.
+#
+# Il plugin ha una sola lingua per tutti (lang.yml, temperature.yml ed events.yml), quindi qui i suoi messaggi
+# vengono sostituiti con quelli di "realisticseasons.yml". I suoi file non vengono modificati e continuano
+# a decidere cosa è attivo: un messaggio svuotato o disattivato lì non viene inviato nemmeno da qui.
+#
+# Per gli altri plugin, vedi Core/Impostazioni/LanguageSync.sk
+
+import:
+    java.util.ArrayList
+    java.util.HashMap
+    me.casperge.realisticseasons.api.SeasonChangeEvent
+    me.casperge.realisticseasons.api.SeasonEventEnd
+    me.casperge.realisticseasons.api.SeasonEventStart
+    me.casperge.realisticseasons.data.LanguageManager
+    me.casperge.realisticseasons.seasonevent.CustomDatedEvent
+    org.bukkit.Bukkit
+
+options:
+    # Secondi minimi tra due avvisi di temperatura allo stesso giocatore (come nel plugin)
+    warning_delay: 20 seconds
+
+# ---------------------- FUNZIONI ----------------------
+
+# TESTI (realisticseasons.yml)
+function rsTr(p: object, k: string, base: string = "") :: string:
+    return tr({_p}, "realisticseasons", {_k}, {_base})
+
+function rsTrv(p: object, k: string, base: string, name: string, value: string) :: string:
+    return trv({_p}, "realisticseasons", {_k}, {_base}, {_name}, {_value})
+
+function rsPlugin() :: object:
+    set {_pl} to Bukkit.getPluginManager().getPlugin("RealisticSeasons")
+    if {_pl} is set:
+        if {_pl}.isEnabled() is true:
+            return {_pl}
+    return {_none}
+
+# Annuncio di inizio stagione. id = winter, fall, spring o summer
+function rsSeasonStarted(p: player, id: string) :: string:
+    set {_l} to tr_lang({_p})
+    if {-tr::cache::rs_season::%{_l}%::%{_id}%} is set:
+        return {-tr::cache::rs_season::%{_l}%::%{_id}%}
+    if {_id} is "winter":
+        set {_c::*} to 0, 161, 251, 157, 157, 157
+    else if {_id} is "fall":
+        set {_c::*} to 251, 136, 0, 147, 98, 2
+    else if {_id} is "spring":
+        set {_c::*} to 50, 251, 0, 0, 148, 157
+    else:
+        set {_c::*} to 251, 120, 0, 255, 245, 0
+    set {_t} to tr_raw({_l}, "realisticseasons", "season_started.%{_id}%")
+    set {_r} to gradientText({_t}, {_c::1}, {_c::2}, {_c::3}, {_c::4}, {_c::5}, {_c::6})
+    set {-tr::cache::rs_season::%{_l}%::%{_id}%} to {_r}
+    return {_r}
+
+# kind = overheating o freezing
+function rsWarning(p: player, kind: string) :: string:
+    set {_l} to tr_lang({_p})
+    if {-tr::cache::rs_warning::%{_l}%::%{_kind}%} is set:
+        return {-tr::cache::rs_warning::%{_l}%::%{_kind}%}
+    set {_t} to tr_raw({_l}, "realisticseasons", "temperature_warning.%{_kind}%")
+    if {_kind} is "overheating":
+        set {_r} to gradientText({_t}, 246, 251, 0, 255, 46, 0)
+        set {_a} to rsTr({_p}, "temperature_warning.attention", "&4&l")
+    else:
+        set {_r} to gradientText({_t}, 0, 191, 251, 255, 255, 255)
+        set {_a} to rsTr({_p}, "temperature_warning.attention", "&b&l")
+    set {_r} to "%{_a}% %{_r}%"
+    set {-tr::cache::rs_warning::%{_l}%::%{_kind}%} to {_r}
+    return {_r}
+
+# "[EVENTO]" con le lettere a colori alternati
+function rsEventTag(p: player, bracket: string, c1: string, c2: string) :: string:
+    set {_t} to rsTr({_p}, "event.tag")
+    set {_out} to ""
+    loop (length of {_t}) times:
+        set {_c} to {_c1}
+        if mod(loop-number, 2) is 0:
+            set {_c} to {_c2}
+        set {_out} to "%{_out}%%{_c}%&l%character at loop-number of {_t}%"
+    return colored "%{_bracket}%[%{_out}%%{_bracket}%]"
+
+# Evento di RealisticSeasons -> chiave in realisticseasons.yml ("" = evento personalizzato, non tradotto)
+function rsEventId(e: object) :: string:
+    set {_c} to {_e}.getClass().getSimpleName()
+    if {_c} is "ChristmasEvent":
+        return "christmas"
+    if {_c} is "NewYearEvent":
+        return "new_year"
+    if {_c} is "HalloweenEvent":
+        return "halloween"
+    if {_c} is "EasterEvent":
+        return "easter"
+    return ""
+
+function rsEventName(p: player, id: string) :: string:
+    set {_c} to "&c"
+    if {_id} is "halloween":
+        set {_c} to "&6"
+    else if {_id} is "easter":
+        set {_c} to "&d"
+    return rsTr({_p}, "event.%{_id}%.name", {_c})
+
+# Messaggi di inizio (start = true) o fine evento
+function rsEventMessage(p: player, id: string, start: boolean):
+    if {_id} is "christmas":
+        set {_tag} to rsEventTag({_p}, "&a", "&c", "&f")
+        if {_start} is true:
+            set {_1} to rsTrv({_p}, "event.started", "&f", "event", rsEventName({_p}, {_id}))
+            set {_2} to rsTr({_p}, "event.christmas.started_hint", "&2")
+        else:
+            set {_1} to rsTr({_p}, "event.christmas.ended", "&2")
+            set {_2} to rsTr({_p}, "event.christmas.ended_hint", "&2")
+    else if {_id} is "new_year":
+        set {_tag} to rsEventTag({_p}, "&b", "&e", "&e")
+        if {_start} is true:
+            set {_1} to rsTr({_p}, "event.new_year.started", "&a")
+            set {_2} to rsTr({_p}, "event.new_year.started_hint", "&9")
+    else if {_id} is "halloween":
+        set {_tag} to rsEventTag({_p}, "&5", "&6", "&8")
+        if {_start} is true:
+            set {_1} to rsTr({_p}, "event.halloween.started", "&6")
+            set {_2} to rsTr({_p}, "event.halloween.started_hint", "&7")
+        else:
+            set {_1} to rsTr({_p}, "event.halloween.ended", "&a")
+    else:
+        set {_tag} to rsEventTag({_p}, "&6", "&e", "&d")
+        if {_start} is true:
+            set {_name} to rsTr({_p}, "event.easter.name", "&a")
+            set {_1} to rsTrv({_p}, "event.started", "&b", "event", {_name})
+            set {_2} to rsTr({_p}, "event.easter.started_hint", "&a")
+        else:
+            set {_1} to rsTr({_p}, "event.easter.ended", "&a")
+            set {_2} to rsTr({_p}, "event.easter.ended_hint", "&6")
+    if {_1} is set:
+        send "%{_tag}% %{_1}%" to {_p}
+    if {_2} is set:
+        send "%{_tag}% %{_2}%" to {_p}
+
+# Toglie i messaggi dall'evento (restano i comandi), li invia tradotti e poi ripristina la lista
+function rsEventRun(e: object, w: object, start: boolean):
+    set {_id} to rsEventId({_e})
+    if {_id} is "":
+        stop
+    set {_pl} to rsPlugin()
+    if {_pl}.getSettings().worldsWithoutEvents.contains({_w}.getName()) is true:
+        stop
+    set {_list} to {_e}.getCommands({_start})
+    if {_list} is not set:
+        stop
+    set {_copy} to new ArrayList({_list})
+    set {_found} to false
+    loop ...{_copy}:
+        set {_line} to "%loop-value%"
+        if first character of {_line} is not "/":
+            if {_line} is not "NONE":
+                {_list}.remove({_line})
+                set {_found} to true
+    if {_found} is false:
+        stop
+    loop all players in {_w}:
+        rsEventMessage(loop-player, {_id}, {_start})
+    # Il plugin legge la lista subito dopo aver chiamato l'evento
+    wait 1 tick
+    {_list}.clear()
+    {_list}.addAll({_copy})
+
+# Riga di /season: " - Etichetta: valore". L'etichetta contiene il segnaposto, il valore è quello che il plugin sostituirà
+function rsLine(p: player, k: string, name: string, value: string) :: string:
+    # Righe in comune con /calendar
+    if {_k} is "date", "time", "current_season" or "outside_temperature":
+        set {_key} to "season_info.%{_k}%"
+        return " &f- %tcv({_p}, {_key}, "&f", {_name}, {_value})%"
+    set {_key} to "command.%{_k}%"
+    return " &f- %rsTrv({_p}, {_key}, "&f", {_name}, {_value})%"
+
+# Tutti i messaggi di lang.yml nella lingua del giocatore. map = messaggi attuali del plugin
+function rsFill(p: player, map: object):
+    set {_m::NO_PERMISSION} to noPermMessage({_p})
+    set {_m::SEASONSCOMMAND_DISABLED} to rsTr({_p}, "command.disabled", "&c")
+    set {_m::SEASONSCOMMAND_RESTORE} to rsTr({_p}, "command.restoring", "&c")
+    set {_weekday} to "$current_weekday$"
+    if {-rs.week_day} is set:
+        set {_weekday} to tc_weekday_name({_p}, {-rs.week_day})
+    set {_month} to placeholder "rs_month_asname_%{-server.world.overworld}%" from {_p}
+    set {_month} to tc_month_name({_p}, "%{_month}%" in lowercase)
+    set {_date} to "&7%{_weekday}%&f, &7$current_day$ %{_month}% $current_year$"
+    set {_m::SEASONSCOMMAND_CURRENTDATE} to rsLine({_p}, "date", "date", {_date})
+    set {_m::SEASONSCOMMAND_CURRENTSEASON} to rsLine({_p}, "current_season", "season", "$current_season$")
+    set {_m::SEASONSCOMMAND_AIRTEMPERATURE} to rsLine({_p}, "outside_temperature", "temperature", "&b$air_temperature$")
+    set {_next} to trv({_p}, "realisticseasons", "command.days_until_next_season", "&f", ("days", "season"), ("&7$days_until_next_season$", "$next_season$"))
+    set {_m::SEASONSCOMMAND_DAYSUNTILNEXT} to " &f- %{_next}%"
+    set {_next} to trv({_p}, "realisticseasons", "command.days_until_next_event", "&f", ("days", "event"), ("&7$days_until_next_event$", "$next_event$"))
+    set {_m::SEASONSCOMMAND_DAYSUNTILNEXTEVENT} to " &f- %{_next}%"
+    # Il plugin ricorda gli eventi in corso con il nome originale
+    set {_events} to rsPlugin().getEventManager()
+    set {_active} to "%{_events}.getActiveEventsAsString({_p}'s world)%"
+    loop ...{_events}.getDatedEvents():
+        set {_id} to rsEventId(loop-value)
+        if {_id} is not "":
+            replace all "%loop-value.getName()%" with rsEventName({_p}, {_id}) in {_active}
+    set {_m::SEASONSCOMMAND_TIME} to rsLine({_p}, "time", "time", "&b$time$")
+    set {_m::SEASONSCOMMAND_EVENTS} to rsLine({_p}, "active_events", "events", "&2%{_active}%")
+    set {_m::CURRENTBIOME_MESSAGE} to rsLine({_p}, "current_biome", "biome", "$biome$")
+    set {_m::TOGGLESEASONCOMMAND_MESSAGE} to rsTrv({_p}, "toggle.season_colors", "&a", "status", "&2$status$")
+    set {_m::TOGGLETEMPERATURECOMMAND} to rsTrv({_p}, "toggle.temperature", "&a", "status", "&2$status$")
+    set {_m::TOGGLEPARTICLESCOMMAND} to rsTrv({_p}, "toggle.particles", "&a", "status", "&2$status$")
+    set {_m::FAHRENHEITCOMMAND_TOFAHRENHEIT} to rsTrv({_p}, "toggle.temperature_unit", "&a", "unit", "&2Fahrenheit")
+    set {_m::FAHRENHEITCOMMAND_TOCELCIUS} to rsTrv({_p}, "toggle.temperature_unit", "&a", "unit", "&2Celsius")
+    set {_m::ENABLED} to rsTr({_p}, "toggle.enabled")
+    set {_m::DISABLED} to rsTr({_p}, "toggle.disabled")
+    loop ...new ArrayList({_map}.keySet()):
+        set {_type} to loop-value
+        set {_old} to {_map}.get({_type})
+        set {_id} to "%{_type}.name()%"
+        if {_id} is "WINTER_DISPLAY", "FALL_DISPLAY", "SPRING_DISPLAY" or "SUMMER_DISPLAY":
+            {_map}.put({_type}, seasonName({_p}, "%{_old}%"))
+        else if {_m::%{_id}%} is set:
+            # Una riga svuotata in lang.yml resta nascosta
+            if "%{_old}%" is not "":
+                {_map}.put({_type}, {_m::%{_id}%})
+
+# ---------------------- EVENTI ----------------------
+
+# Comandi del plugin: per la durata del comando i messaggi sono quelli nella lingua di chi lo esegue
+on command with priority highest:
+    if command sender is not a player:
+        stop
+    if event is cancelled:
+        stop
+    set {_base} to last element of (command split at ":")
+    set {_base} to {_base} in lower case
+    if {_base} is not "season", "rs", "realisticseasons", "toggleseasoncolors", "toggletemperature", "toggleseasonparticles", "togglefahrenheit" or "currentbiome":
+        stop
+    set {_pl} to rsPlugin()
+    if {_pl} is not set:
+        stop
+    if arguments contains "reload":
+        stop
+    cancel event
+    set {_cmd} to command
+    if arguments is set:
+        set {_cmd} to "%{_cmd}% %arguments%"
+    set {_map} to LanguageManager.messages
+    set {_copy} to new HashMap({_map})
+    rsFill(player, {_map})
+    # Nomi degli eventi
+    loop ...{_pl}.getEventManager().getDatedEvents():
+        set {_id} to rsEventId(loop-value)
+        if {_id} is not "":
+            set {_i} to loop-iteration
+            set {_ev::%{_i}%} to loop-value
+            set {_name::%{_i}%} to loop-value.getName()
+            set loop-value.[CustomDatedEvent]name to rsEventName(player, {_id})
+    player.performCommand({_cmd})
+    {_map}.putAll({_copy})
+    loop {_ev::*}:
+        set loop-value.[CustomDatedEvent]name to {_name::%loop-index%}
+
+# Annuncio della nuova stagione
+on SeasonChangeEvent:
+    if event.isCancelled() is true:
+        stop
+    set {_pl} to rsPlugin()
+    if {_pl}.getSettings().sendMessageOnSeasonCycle is not true:
+        stop
+    set {_id} to "%event.getNewSeason().name()%"
+    if {_id} is not "WINTER", "FALL", "SPRING" or "SUMMER":
+        stop
+    set {_map} to LanguageManager.messages
+    loop ...new ArrayList({_map}.keySet()):
+        if "%loop-value.name()%" is "SEASON_TO_%{_id}%":
+            set {_type} to loop-value
+    set {_old} to {_map}.get({_type})
+    if {_old} is not set:
+        stop
+    if {_old} is "":
+        stop
+    # Con il testo vuoto il plugin non invia nulla. Lo confronta con "==", quindi serve intern()
+    set {_empty} to ""
+    {_map}.put({_type}, {_empty}.intern())
+    loop all players in event.getWorld():
+        send rsSeasonStarted(loop-player, {_id} in lowercase) to loop-player
+    wait 1 tick
+    {_map}.put({_type}, {_old})
+
+on SeasonEventStart:
+    if event.isCancelled() is true:
+        stop
+    rsEventRun(event.getCustomEvent(), event.getWorld(), true)
+
+on SeasonEventEnd:
+    rsEventRun(event.getCustomEvent(), event.getWorld(), false)
+
+# Avvisi di temperatura: quelli del plugin vengono spenti (solo in memoria) e inviati da qui, con le stesse soglie
+every second:
+    set {_pl} to rsPlugin()
+    if {_pl} is not set:
+        stop
+    set {_man} to {_pl}.getTemperatureManager()
+    set {_data} to {_man}.getTempData()
+    if {_data}.isEnabled() is not true:
+        stop
+    set {_set} to {_data}.getTempSettings()
+    # Il plugin ha (ri)caricato il suo config
+    if {_set}.isMessageWarningsEnabled() is true:
+        set {-rs.warnings} to {_set}.hashCode()
+        set {_set}.messageWarningsEnabled to false
+    if {-rs.warnings} is not {_set}.hashCode():
+        stop
+    set {_cold::*} to {_set}.getColdHungerTemp(), {_set}.getColdSlownessTemp() and {_set}.getColdFreezingTemp()
+    set {_warm::*} to {_set}.getWarmNoHealingTemp(), {_set}.getWarmSlownessTemp() and {_set}.getWarmFireTemp()
+    loop all players:
+        set {_p} to loop-player
+        if {_p}'s gamemode is not survival:
+            continue
+        if {_man}.hasTemperature({_p}) is not true:
+            continue
+        if {_data}.getEnabledWorlds().contains({_p}'s world) is not true:
+            continue
+        set {_t} to {_man}.getTemperature({_p})
+        set {_old} to {-rs.temp::%{_p}%}
+        set {-rs.temp::%{_p}%} to {_t}
+        if {_old} is not set:
+            continue
+        # Avvisa solo quando viene superata una soglia
+        delete {_kind}
+        loop {_warm::*}:
+            if {_t} >= loop-value-2:
+                if {_old} < loop-value-2:
+                    set {_kind} to "overheating"
+        loop {_cold::*}:
+            if {_t} <= loop-value-2:
+                if {_old} > loop-value-2:
+                    set {_kind} to "freezing"
+        if {_kind} is not set:
+            continue
+        if {-rs.last_warning::%{_p}%} is set:
+            if difference between {-rs.last_warning::%{_p}%} and now < {@warning_delay}:
+                continue
+        set {-rs.last_warning::%{_p}%} to now
+        send rsWarning({_p}, {_kind}) to {_p}
+
+on quit:
+    delete {-rs.temp::%player%}
+    delete {-rs.last_warning::%player%}
+
+# Se lo script viene disattivato, gli avvisi tornano al plugin
+on unload:
+    set {_pl} to rsPlugin()
+    if {_pl} is set:
+        set {_set} to {_pl}.getTemperatureManager().getTempData().getTempSettings()
+        if {-rs.warnings} is {_set}.hashCode():
+            set {_set}.messageWarningsEnabled to true
+    delete {-rs.warnings}

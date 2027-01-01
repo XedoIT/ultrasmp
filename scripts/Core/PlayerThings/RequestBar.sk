@@ -1,0 +1,88 @@
+# ==========================================================
+#  RequestBar.sk
+#  Bossbar con il tempo rimasto per accettare una richiesta
+#  (teletrasporto, duello, scambio). La vedono sia chi la riceve sia chi la invia
+#  Richiede: BossBars.sk, Translations.sk
+# ==========================================================
+
+# ---------------------- FUNZIONI ----------------------
+
+# Identificativo della richiesta in corso (vuoto se è stata accettata, rifiutata, annullata o è scaduta)
+# kind = "teleport", "duel" o "trade". owner = chi l'ha ricevuta, from = chi l'ha inviata
+function requestBarId(kind: text, owner: player, from: player) :: date:
+    if {_kind} is "teleport":
+        return {-et.tp_requests_id::%{_owner}%::%{_from}%}
+    if {_kind} is "duel":
+        return {-duel.id::%{_owner}%::%{_from}%}
+    return {-trade.req::%{_owner}%::%{_from}%}
+
+# Crea o aggiorna la bossbar di p. other = l'altro giocatore
+function requestBarDraw(id: text, p: player, other: player, kind: text, left: number, pct: number):
+    # c = colore del testo, n = colore del nome dell'altro giocatore
+    set {_c} to "&6&l"
+    set {_n} to "&e"
+    # Minecraft non ha la barra arancione: per il teletrasporto si usa la gialla
+    set {_bar} to "yellow"
+    if {_kind} is "duel":
+        set {_c} to "&c&l"
+        set {_bar} to "red"
+    else if {_kind} is "trade":
+        set {_c} to "&b&l"
+        set {_n} to "&f"
+        set {_bar} to "blue"
+    set {_title} to trv({_p}, "global", "request.bossbar.%{_kind}%", {_c}, "player", "%{_n}%%nick({_other})%")
+    set {_time} to tc_time({_p}, "second", {_left})
+    barShow({_p}, {_id}, "%{_title}% &f- %barTimeColor({_pct})%%{_time}%", {_pct}, {_bar})
+    set {-request.bars::%{_id}%} to {_p}
+
+function requestBarRemove(p: player, id: text):
+    barHide({_p}, {_id})
+    delete {-request.bars::%{_id}%}
+
+# Da chiamare subito dopo aver salvato la richiesta: si chiude da sola quando la richiesta non c'è più
+function requestBar(kind: text, owner: player, from: player, seconds: number):
+    set {_req} to requestBarId({_kind}, {_owner}, {_from})
+    if {_req} is not set:
+        stop
+    set {_a} to "request.%{_kind}%.%{_owner}%.%{_from}%.owner"
+    set {_b} to "request.%{_kind}%.%{_owner}%.%{_from}%.from"
+    set {_left} to {_seconds}
+    set {_step} to 0
+    set {_active} to true
+    while {_active} is true:
+        # Il testo cambia ogni secondo, ma la richiesta viene controllata ogni 2 tick
+        if {_step} is 0:
+            set {_pct} to ({_left} / {_seconds}) * 100
+            requestBarDraw({_a}, {_owner}, {_from}, {_kind}, {_left}, {_pct})
+            requestBarDraw({_b}, {_from}, {_owner}, {_kind}, {_left}, {_pct})
+        wait 2 ticks
+        add 1 to {_step}
+        if {_step} is 10:
+            set {_step} to 0
+            subtract 1 from {_left}
+        set {_active} to false
+        if {_left} > 0:
+            if {_owner} is online:
+                if {_from} is online:
+                    set {_now} to requestBarId({_kind}, {_owner}, {_from})
+                    if {_now} is {_req}:
+                        set {_active} to true
+    requestBarRemove({_owner}, {_a})
+    requestBarRemove({_from}, {_b})
+
+# Avvisa p che la richiesta è annullata perché "who" è uscito dal server
+function requestQuitTell(p: player, who: player, prefix: text):
+    if {_p} is {_who}:
+        stop
+    set {_m} to tgv({_p}, {_who}, "global", "request.player_quit", "&c", "player", "&6%nick({_who})%")
+    # Così l'avviso arriva dopo il messaggio di uscita dal server
+    wait 5 ticks
+    if {_p} is online:
+        send "%{_prefix}% %{_m}%" to {_p}
+
+# ---------------------- EVENTI ----------------------
+
+on unload:
+    loop {-request.bars::*}:
+        barHide(loop-value, loop-index)
+    delete {-request.bars::*}

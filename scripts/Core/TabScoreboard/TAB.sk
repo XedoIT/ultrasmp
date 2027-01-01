@@ -4,18 +4,125 @@
 # - SkRayFall
 #
 
-every tick:
+import:
+    java.util.EnumSet
+    io.papermc.paper.adventure.PaperAdventure
+    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+    org.bukkit.scoreboard.DisplaySlot
+    net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+    net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Action as TabAction
+    net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Entry as TabEntry
+
+# ---------------------- FUNZIONI ----------------------
+
+# Nome di target nella TAB, con il prefisso nella lingua di viewer (giocatore o codice lingua)
+function tabName(viewer: object, target: player) :: string:
+    set {_name} to nick({_target})
+    if isInDuel({_target}) is true:
+        set {_name} to "&c%{_name}%"
+    else if arenaIn({_target}) is true:
+        set {_name} to "&6%{_name}%"
+    if {difficulty.info.hardcore_death::%{_target}%} is set:
+        return colored "%{difficulty.info.hardcore_death.%{_target}%.marker}% &7&o%{_name}%"
+    return colored "%rk_prefix({_viewer}, {_target})% &f%{_name}%"
+
+# Invia a viewer il nome di target nella TAB. Il nome impostato dal server è uguale per tutti:
+# per averne uno diverso in ogni lingua serve un pacchetto dedicato
+function tabSend(viewer: player, target: player, name: string):
+    set {_text} to PaperAdventure.asVanilla(LegacyComponentSerializer.legacySection().deserialize({_name}))
+    set {_entry} to new TabEntry({_target}.getUniqueId(), null, true, 0, null, {_text}, true, 0, null)
+    set {_packet} to new ClientboundPlayerInfoUpdatePacket(EnumSet.of(TabAction.UPDATE_DISPLAY_NAME), {_entry})
+    {_viewer}.getHandle().connection.send({_packet})
+
+# Aggiorna il nome di target nella TAB, solo per chi deve vederlo cambiare
+function tabUpdate(target: player):
+    set {_default} to tabName("it", {_target})
+    if {-tab.name::%{_target}%} is not {_default}:
+        # Nome di riserva (italiano), inviato dal server a tutti
+        {_target}.playerListName(LegacyComponentSerializer.legacySection().deserialize({_default}))
+        set {-tab.name::%{_target}%} to {_default}
+        delete {-tab.sent::%{_target}%::*}
     loop all players:
-        if isInDuel(loop-player) is true:
-            set {_name} to "&c%loop-player's name%"
-        else if arenaIn(loop-player) is true:
-            set {_name} to "&6%loop-player's name%"
-        else:
-            set {_name} to loop-player's name
-        if {difficulty.info.hardcore_death::%loop-player%} is not set:
-            set loop-player's tab name to formatted "%{rank.prefix.%loop-player%}% &f%{_name}%"
-        else:
-            set loop-player's tab name to formatted "%{difficulty.info.hardcore_death.%loop-player%.marker}% &7&o%{_name}%"
+        set {_text} to tabName(loop-player, {_target})
+        set {_sent} to {-tab.sent::%{_target}%::%loop-player%}
+        if {_sent} is not {_text}:
+            if loop-player.canSee({_target}) is true:
+                tabSend(loop-player, {_target}, {_text})
+                set {-tab.sent::%{_target}%::%loop-player%} to {_text}
+
+# Ping di target accanto al suo nome nella TAB di viewer. "set tab score" di SkRayFall non va bene:
+# lo salva con il nome visualizzato, mentre il client lo cerca con quello vero (con un soprannome non compariva)
+function tabPing(viewer: player, target: player, ping: number):
+    set {_sb} to {_viewer}.getScoreboard()
+    set {_obj} to {_sb}.getObjective("tabHold")
+    if {_obj} is not set:
+        set {_obj} to {_sb}.registerNewObjective("tabHold", "dummy")
+        {_obj}.setDisplaySlot(DisplaySlot.PLAYER_LIST)
+    {_obj}.getScore({_target}.getName()).setScore({_ping})
+
+# Ping da mostrare: -1 se supera i 10000 ms (o non è valido)
+function tabPingValue(target: player) :: number:
+    set {_ping} to ping of {_target}
+    if {_ping} > 10000:
+        return -1
+    if {_ping} < 0:
+        return -1
+    return {_ping}
+
+# Aggiorna il ping di target per tutti, solo se è cambiato
+function tabPingUpdate(target: player):
+    set {_ping} to tabPingValue({_target})
+    if {-tab.ping::%{_target}%} is {_ping}:
+        stop
+    set {-tab.ping::%{_target}%} to {_ping}
+    loop all players:
+        tabPing(loop-player, {_target}, {_ping})
+
+# Chi entra vede subito il ping di tutti, e tutti vedono il suo
+function tabPingJoin(p: player):
+    set {_own} to tabPingValue({_p})
+    loop all players:
+        tabPing({_p}, loop-player, tabPingValue(loop-player))
+        tabPing(loop-player, {_p}, {_own})
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    delete {-tab.name::*}
+    delete {-tab.sent::*}
+    delete {-tab.ping::*}
+
+# Chi entra riceve dal server i nomi di riserva: vanno inviati di nuovo
+on join:
+    delete {-tab.name::%player%}
+    delete {-tab.sent::%player%::*}
+    loop all players:
+        delete {-tab.sent::%loop-player%::%player%}
+    # Ripetuto per un secondo: appena entrato il ping può essere ancora 0
+    loop 5 times:
+        if player is not online:
+            stop
+        tabPingJoin(player)
+        wait 4 ticks
+
+on quit:
+    delete {-tab.name::%player%}
+    delete {-tab.ping::%player%}
+    delete {-tab.sent::%player%::*}
+    loop all players:
+        delete {-tab.sent::%loop-player%::%player%}
+
+# Quando un giocatore torna visibile (es. dopo un vanish) il client riceve il nome di riserva
+every 10 seconds:
+    delete {-tab.sent::*}
+    delete {-tab.ping::*}
+
+# I titoli animati cambiano ogni 10 tick: serve un divisore di 10, altrimenti vanno a scatti
+every 5 ticks:
+    loop all players:
+        tabUpdate(loop-player)
+        # Titolo della scoreboard, nello stesso istante di quello della TAB (funzione in Scoreboard.sk)
+        sbTitle(loop-player)
         set {_l} to tr_lang(loop-player)
         set {_dim} to ""
         if world of loop-player is "%{-server.world.overworld}%":
@@ -43,13 +150,12 @@ every tick:
             set {_rank} to tc({_l}, "label.reputation", "&f&l")
             set {_rankname} to rk_rank_of(loop-player, loop-player)
             set {_calendar} to tr({_l}, "tab", "label.real_time", "&f&l")
-            set {_difficulty} to trv({_l}, "tab", "label.difficulty", "&3", "difficulty", "%difficulty_info(player)%")
+            set {_difficulty} to trv({_l}, "tab", "label.difficulty", "&3", "difficulty", "%difficulty_info(loop-player)%")
             set {_date} to "%{_c}%%placeholder "localtime_time_dd/MM/yyyy" from loop-player%"
             set {_hour} to "%{_c}%%placeholder "localtime_time_HH:mm:ss" from loop-player%"
-            set tab header to "%{_title}%%nl%%nl%%{_welcome}%%nl%%nl%%{_wline}%%nl%%{_sep}%" and footer to "%{_sep}%%nl%%nl%%{_fame}%%nl%&b%regex({fama::%loop-player%})%%nl%%nl%%{_rank}%%nl%%{_rankname}%%nl%%nl%%pvp_status(player)%%nl%%nl%%{_difficulty}%%nl%%nl%%{_calendar}%%nl%%{_date}% &f- %{_hour}%" for loop-player
+            set tab header to "%{_title}%%nl%%nl%%{_welcome}%%nl%%nl%%{_wline}%%nl%%{_sep}%" and footer to "%{_sep}%%nl%%nl%%{_fame}%%nl%&b%regex({fama::%loop-player%})%%nl%%nl%%{_rank}%%nl%%{_rankname}%%nl%%nl%%pvp_status(loop-player)%%nl%%nl%%{_difficulty}%%nl%%nl%%{_calendar}%%nl%%{_date}% &f- %{_hour}%" for loop-player
 
+# Più spesso i numeri cambierebbero di continuo. Chi entra vede subito il ping: se ne occupa tabPingJoin
 every 2 seconds:
     loop all players:
-        set {_ping} to ping of loop-player
-        loop all players:
-            set tab score of loop-player-1 to {_ping} for loop-player-2
+        tabPingUpdate(loop-player)

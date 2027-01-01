@@ -1,0 +1,31 @@
+argument:
+  # Name of a command argument. The < > or [ ] around it are added by the script
+  nickname: "pseudonim"
+
+# {console} = label.console
+set:
+  own: "Ustawiono {nickname} jako Twój pseudonim!"
+  other: "Ustawiono {nickname} jako pseudonim gracza {player}!"
+  by_player: "Twój pseudonim to teraz {nickname}. Ustawił go gracz {player}."
+  by_console: "Twój pseudonim to teraz {nickname}. Ustawiła go serwerowa {console}."
+
+removed:
+  own: "Usunięto Twój pseudonim."
+  other: "Usunięto pseudonim gracza {player}."
+  by_player: "Gracz {player} usunął Twój pseudonim."
+  by_console: "Serwerowa {console} usunęła Twój pseudonim."
+  # Shown when a player whose real name is the same as the nickname joins the server
+  name_joined: "Twój pseudonim został usunięty: to nazwa gracza {player}, który właśnie dołączył do serwera."
+
+list:
+  title: "Aktywne pseudonimy:"
+  empty: "Brak aktywnych pseudonimów."
+
+error:
+  already_set: "Masz już pseudonim! Usuń go, zanim ustawisz inny."
+  target_already_set: "{player} ma już pseudonim! Usuń go, zanim ustawisz inny."
+  none: "Nie masz ustawionego pseudonimu!"
+  target_none: "{player} nie ma ustawionego pseudonimu!"
+  taken: "{nickname} jest już w użyciu! Wybierz inny pseudonim."
+  length: "Pseudonim musi mieć od {min} do {max} znaków."
+  characters: "Możesz używać tylko liter (także ze znakami diakrytycznymi), cyfr, myślników i podkreśleń."

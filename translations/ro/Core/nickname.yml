@@ -1,0 +1,31 @@
+argument:
+  # Name of a command argument. The < > or [ ] around it are added by the script
+  nickname: "poreclă"
+
+# {console} = label.console
+set:
+  own: "Ai setat {nickname} ca poreclă!"
+  other: "Ai setat {nickname} ca poreclă pentru {player}!"
+  by_player: "{player} ți-a setat porecla {nickname}."
+  by_console: "Porecla ta este acum {nickname}, setată de {console}."
+
+removed:
+  own: "Ți-ai eliminat porecla."
+  other: "Ai eliminat porecla lui {player}."
+  by_player: "{player} ți-a eliminat porecla."
+  by_console: "Porecla ta a fost eliminată de {console}."
+  # Shown when a player whose real name is the same as the nickname joins the server
+  name_joined: "Porecla ta a fost eliminată: este numele lui {player}, care tocmai a intrat pe server."
+
+list:
+  title: "Porecle active:"
+  empty: "Nu există porecle active."
+
+error:
+  already_set: "Ai deja o poreclă! Elimin-o înainte de a seta alta."
+  target_already_set: "{player} are deja o poreclă! Elimin-o înainte de a seta alta."
+  none: "Nu ai nicio poreclă setată!"
+  target_none: "{player} nu are nicio poreclă setată!"
+  taken: "{nickname} este deja folosită! Alege altă poreclă."
+  length: "Porecla trebuie să aibă între {min} și {max} caractere."
+  characters: "Poți folosi doar litere (inclusiv cu diacritice), cifre, cratime și liniuțe de subliniere."

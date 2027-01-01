@@ -14,6 +14,11 @@ options:
 
 # ---------- FUNZIONI ----------
 
+# Messaggio + informazione aggiuntiva (su chi ha perso o ottenuto l'immortalità)
+function GodStateMessage(p: player, prefix: string, main: string, info: string, color: string):
+    set {_info} to tr({_p}, "godmode", {_info}, {_color})
+    send "%{_prefix}% %{_main}% %{_info}%" to {_p}
+
 function ApplyGodState(p: player):
     if {@god_p} is true:
         make {_p} invulnerable
@@ -24,59 +29,72 @@ function CheckGodOnLogin(p: player):
             if {_p} does not have permission "admin.god.keep" or "admin.god.*":
                 make {_p} vulnerable
                 delete {@god_p}
-                set {_m} to "{@warn} &7Prima di uscire dal server eri immortale. Adesso non lo sei più. {@warn}"
+                set {_m} to "{@warn} %tr({_p}, "godmode", "self.no_longer_immortal", "&7")% {@warn}"
             else:
                 make {_p} invulnerable
-                set {_m} to "{@prefix_enabled} &aSei ancora immortale!"
+                set {_m} to "{@prefix_enabled} %tr({_p}, "godmode", "self.still_immortal", "&a")%"
             wait 2 seconds
             send "" and {_m} and "" to {_p}
             
+# Toglie l'immortalità a chi non ha più il permesso (es. è sceso di reputazione)
+function GodRevoke(p: player):
+    if {@god_p} is not true:
+        stop
+    if {_p} has permission "admin.god.toggle" or "admin.god.*":
+        stop
+    delete {@god_p}
+    if {_p}'s gamemode is survival or adventure:
+        if {difficulty.info.hardcore_death::%{_p}%} is not true:
+            make {_p} vulnerable
+    GodStateMessage({_p}, "{@prefix_disabled}", tr({_p}, "godmode", "self.disabled", "&c"), "self.disabled_info", "&6")
+
 function ToggleGodSelf(p: player):
     if {_p}'s gamemode is creative or spectator:
-        send "{@prefix_error} &cIn questa modalità di gioco sei già immune ai danni." to {_p}
+        tr_send({_p}, "{@prefix_error}", "godmode", "error.already_immune", "&c")
         {@error_sound} at {_p} for {_p}
         stop
     if {difficulty.info.hardcore_death::%{_p}%} is true:
-        send "{@prefix_error} &cNon puoi gestire la tua immortalità finché sei un fantasma." to {_p}
+        tr_send({_p}, "{@prefix_error}", "godmode", "error.you_are_ghost", "&c")
         stop
     if {@god_p} is true:
         make {_p} vulnerable
         delete {@god_p}
-        send "{@prefix_disabled} &cModalità Dio disattivata! &6I mob potranno ferirti." to {_p}
+        GodStateMessage({_p}, "{@prefix_disabled}", tr({_p}, "godmode", "self.disabled", "&c"), "self.disabled_info", "&6")
     else:
         make {_p} invulnerable
         set {@god_p} to true
         heal {_p}
-        feed {_p}
-        send "{@prefix_enabled} &aModalità Dio attivata! &bI mob ti ignoreranno." to {_p}
+        # Non "feed": aggiunge 20 punti a quelli che ci sono già e supera il massimo
+        set {_p}'s food level to 10
+        GodStateMessage({_p}, "{@prefix_enabled}", tr({_p}, "godmode", "self.enabled", "&a"), "self.enabled_info", "&b")
 
 function ToggleGodOthers(s: commandsender, p: player):
-    if {_s} doesn't have permission "admin.god.toggle.other" or "admin.god.*":
-        send "{@prefix_error} &cNon hai il permesso per farlo!" to {_s}
+    if {_s} is {_p}:
+        ToggleGodSelf({_p})
         stop
-    set {_who_off} to "&cLa &6console"
-    set {_who_on} to "&aLa &econsole"
-    if {_s} is a player:
-        set {_who_off} to "&6%{_s}%"
-        set {_who_on} to "&e%{_s}%"
+    if {_s} doesn't have permission "admin.god.toggle.other" or "admin.god.*":
+        tr_send({_s}, "{@prefix_error}", "godmode", "error.no_permission", "&c")
+        stop
+    if combatWarn({_s}, "{@prefix_error}", {_p}) is true:
+        stop
     if {_p}'s gamemode is creative or spectator:
-        send "{@prefix_error} &6%{_p}% &cè già immune ai danni in questa modalità di gioco." to {_s}
+        tr_sendv({_s}, "{@prefix_error}", "godmode", "error.target_already_immune", "&c", "player", "&6%nick({_p})%")
         stop
     if {difficulty.info.hardcore_death::%{_p}%} is true:
-        send "{@prefix_error} &cNon puoi gestire l'immortalità di &6%{_p}% &cfinché è un fantasma." to {_s}
+        tg_sendv({_s}, "{@prefix_error}", {_p}, "godmode", "error.target_is_ghost", "&c", "player", "&6%nick({_p})%")
         stop
-    if {_p} is invulnerable:
+    if {@god_p} is true:
         make {_p} vulnerable
         delete {@god_p}
-        send "{@prefix_disabled} &cHai tolto l'immortalità a &6%{_p}%&c." to {_s}
-        send "{@prefix_disabled} %{_who_off}% &cti ha tolto l'immortalità! &6I mob potranno ferirti." to {_p}
+        tr_sendv({_s}, "{@prefix_disabled}", "godmode", "other.disabled", "&c", "player", "&6%nick({_p})%")
+        GodStateMessage({_p}, "{@prefix_disabled}", tc_by({_p}, {_s}, "godmode", "disabled", "&c", "&6"), "self.disabled_info", "&6")
     else:
         make {_p} invulnerable
         set {@god_p} to true
         heal {_p}
-        feed {_p}
-        send "{@prefix_enabled} &aHai reso &e%{_p}% &aimmortale." to {_s}
-        send "{@prefix_enabled} %{_who_on}% &ati ha reso immortale! &bI mob ti ignoreranno." to {_p}
+        set {_p}'s food level to 10
+        tr_sendv({_s}, "{@prefix_enabled}", "godmode", "other.enabled", "&a", "player", "&e%nick({_p})%")
+        GodStateMessage({_p}, "{@prefix_enabled}", tc_by({_p}, {_s}, "godmode", "enabled", "&a", "&e"), "self.enabled_info", "&b")
 
 # ---------- COMANDO ----------
 
@@ -85,16 +103,16 @@ command /god [<target: offline player>]:
     permission: admin.god.toggle
     executable by: player and console
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             if sender is not a player:
-                send "{@prefix_error} &cSolo i giocatori possono diventare immortali."
+                tr_send(sender, "{@prefix_error}", "godmode", "error.players_only", "&c")
                 stop
             ToggleGodSelf(player)
             stop
         if {_target} is not online:
-            send "{@prefix_error} &6%{_target}% &cè offline."
+            tc_offline(sender, "{@prefix_error}", {_target})
             if sender is a player:
                 {@error_sound} at player for player
             stop
@@ -125,7 +143,9 @@ every second:
         if {@god_ab} is true:
             if {@god_lp} is true:
                 if gamemode of loop-player is not creative or spectator:
-                    send action bar "&aFormidabile! &bNon subirai più danni!" to loop-player
+                    set {_a} to tr(loop-player, "godmode", "action_bar.amazing", "&a")
+                    set {_b} to tr(loop-player, "godmode", "action_bar.no_more_damage", "&b")
+                    send action bar "%{_a}% %{_b}%" to loop-player
 
 # ZONA DEBUG
 #every second:

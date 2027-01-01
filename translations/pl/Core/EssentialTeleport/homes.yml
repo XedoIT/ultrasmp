@@ -1,0 +1,134 @@
+argument:
+  home: "dom"
+
+bed:
+  name: "Łóżko"
+  word: "łóżko"
+
+name:
+  no_spaces: "Nazwa domu nie może zawierać spacji! Spróbuj ponownie."
+  invalid_characters: "Podana nazwa domu zawiera nieobsługiwane znaki. Spróbuj ponownie."
+  too_long: "Nazwa domu może mieć najwyżej {max} znaków! Spróbuj ponownie."
+  already_used: "Masz już dom o tej nazwie!"
+  reserved_for_bed: 'Nie możesz użyć nazwy "{home}": zostanie ona użyta, gdy tylko ustawisz swój spawn w łóżku!'
+
+error:
+  world_not_loaded: "Świat tego domu nie jest załadowany!"
+  not_found: "Nie masz domu o tej nazwie!"
+  other_not_found: "{player} nie ma domu o tej nazwie!"
+  no_bed: "Nie masz jeszcze łóżka!"
+  other_no_bed: "{player} nie ma jeszcze łóżka!"
+  home_name_required: "Podaj nazwę domu!"
+  no_homes: "Nie masz domów. Stwórz dom za pomocą {command}."
+  other_no_homes: "{player} nie ma domów."
+  create_failed: "Nie udało się stworzyć domu. Spróbuj ponownie."
+  cannot_delete_bed: "Nie możesz usunąć pozycji swojego łóżka!"
+  cannot_move_bed: "Nie możesz przenieść pozycji swojego łóżka!"
+  cannot_rename_bed: "Nie możesz zmienić nazwy pozycji swojego łóżka!"
+  same_position: "Twoja pozycja jest taka sama jak pozycja domu, który próbujesz przenieść!"
+  same_name: "Wpisz nazwę inną niż obecna nazwa tego domu!"
+  info_owner_only: "Tylko właściciel tego domu może zobaczyć informacje o nim!"
+
+message:
+  created: "Stworzono dom {home}!"
+  deleted: "Usunięto dom {home}."
+  moved: "Dom {home} został przeniesiony do Twojej pozycji."
+  renamed: "Zmieniono nazwę domu {old_name} na {new_name}."
+
+teleport:
+  bed:
+    male: "Przeniesiono Cię do Twojego łóżka."
+    female: "Przeniesiono Cię do Twojego łóżka."
+  main:
+    male: "Przeniesiono Cię do Twojego głównego domu {home}."
+    female: "Przeniesiono Cię do Twojego głównego domu {home}."
+  home:
+    male: "Przeniesiono Cię do domu {home}."
+    female: "Przeniesiono Cię do domu {home}."
+
+main_home:
+  bed_already: "Twoje łóżko jest już Twoim głównym domem!"
+  already: "Dom {home} jest już Twoim głównym domem!"
+  # {bed} = bed.word
+  bed_set: "Ustawiono jako główny dom: {bed}."
+  set: "Ustawiono dom {home} jako główny."
+
+list:
+  own:
+    one: "Masz {count} dom: {homes}"
+    many: "Twoje domy ({count}): {homes}"
+  other:
+    one: "{player} ma {count} dom: {homes}"
+    many: "Domy gracza {player} ({count}): {homes}"
+
+info:
+  title: "INFORMACJE O DOMU"
+  automatic: "AUTOMATYCZNY"
+  main: "Główny"
+
+help:
+  title: "LISTA KOMEND DOMÓW"
+  sethome: "Tworzy dom."
+  delhome: "Usuwa dom."
+  movehome: "Przenosi dom do Twojej pozycji."
+  renhome: "Zmienia nazwę domu."
+  setmainhome: "Ustawia jeden z Twoich domów jako główny."
+  home: "Przenosi Cię do jednego z Twoich domów."
+  homes: "Pokazuje wszystkie Twoje domy."
+  homeinfo: "Pokazuje informacje o domu."
+  homeinfo_admin: "Pokazuje informacje o domu Twoim lub innego gracza."
+  console_homes: "Pokazuje wszystkie domy gracza."
+  console_homeinfo: "Pokazuje informacje o domu gracza."
+
+debug:
+  reloaded:
+    one: "Przeładowano pamięć podręczną domów (liczba: {count})."
+    many: "Przeładowano pamięć podręczną domów (liczba: {count})."
+  all_deleted: "Usunięto wszystkie domy wszystkich graczy."
+  player_deleted: "Usunięto wszystkie domy gracza {player} i powiązane z nimi dane."
+
+gui:
+  title: "Twoje domy"
+  warps_button:
+    line_1: "Sprawdź warpy serwera"
+    line_2: "i teleportuj się."
+    hint: "Kliknij, aby otworzyć warpy."
+    ghost: "Duchy nie mogą ich używać!"
+  empty:
+    name: "Brak dostępnych domów"
+    line_1: "Nie masz żadnego domu."
+    line_2: "Stwórz go za pomocą {command}."
+  main_home: "Główny dom: {home}"
+  info:
+    name: "Domy: {count}"
+    line_1: "Klikaj wśród dostępnych domów"
+    # {star} = ★ symbol
+    star_line_1: "Dom ze znakiem {star} to"
+    star_line_2: "Twój główny dom."
+  clear_favorites:
+    name: "Usuń ulubione"
+    count:
+      one: "Ulubione domy: {count}."
+      many: "Ulubione domy: {count}."
+    hint: "Kliknij, aby usunąć wszystkie."
+  sort_title: "Sortuj domy według:"
+  item:
+    created: "Utworzono"
+    bed_note_line_1: "Ten dom jest powiązany z Twoim"
+    bed_note_line_2: "łóżkiem i zawsze jest na górze."
+    # {click} = left / right
+    set_main: "Shift + {click} klik: ustaw jako główny."
+    favorite_add: "{click} klik: dodaj do ulubionych."
+    favorite_remove: "{click} klik: usuń z ulubionych."
+  message:
+    ghost: "Nie możesz używać warpów, jeśli jesteś duchem!"
+    all_favorites_removed: "Usunięto {all} Twoje ulubione domy."
+    all_word: "wszystkie"
+    favorites_removed:
+      one: "Usunięto domy z ulubionych: {count}."
+      many: "Usunięto domy z ulubionych: {count}."
+    not_existing: "Ten dom już nie istnieje!"
+    bed_pinned: "Twoje łóżko jest zawsze przypięte na górze!"
+    favorite_limit: "Masz zbyt wiele ulubionych domów! Zwolnij miejsce, aby dodać kolejne."
+    favorite_added: "Dodano dom {home} do ulubionych."
+    favorite_removed: "Usunięto dom {home} z ulubionych."

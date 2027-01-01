@@ -1,0 +1,74 @@
+self:
+  enabled: "Volo abilitato."
+  disabled: "Volo disabilitato."
+  still_can_fly: "Puoi ancora volare!"
+  cannot_fly_anymore: "Non puoi più volare."
+  lost_on_rejoin: "Prima di uscire dal server potevi volare. Adesso non puoi più."
+  lost_on_world_change: "Hai cambiato dimensione con il volo abilitato! Non puoi più volare."
+
+other:
+  enabled: "Hai donato un paio di ali a {player}."
+  disabled: "Hai tolto le ali a {player}."
+
+# {console} = label.console
+enabled:
+  by_player: "{player} ti ha donato un paio di ali. Adesso puoi volare!"
+  by_console: "La {console} ti ha donato un paio di ali. Adesso puoi volare!"
+
+disabled:
+  by_player: "{player} ti ha tolto le ali. Da adesso non potrai più volare!"
+  by_console: "La {console} ti ha tolto le ali. Da adesso non potrai più volare!"
+
+error:
+  # {gamemode} = creative / spectator
+  locked_in_gamemode: "Non puoi gestire la tua modalità di volo mentre sei in {gamemode}."
+  # male/female = gender of {player}
+  target_locked_in_gamemode:
+    male: "Non puoi gestire la modalità di volo di {player} mentre è in {gamemode}."
+    female: "Non puoi gestire la modalità di volo di {player} mentre è in {gamemode}."
+  players_only: "Solo i giocatori possono volare."
+
+action_bar:
+  flying: "IN VOLO"
+  on_ground: "A TERRA"
+  fly_speed: "Velocità di volo: {speed}"
+  walk_speed: "Velocità del passo: {speed}"
+
+# "Free Flight" event: every player can use /fly for a limited time
+event:
+  # Used as title and as {event} in the other strings
+  name: "Volo Libero"
+  announcement:
+    started: "L'evento \"{event}\" è iniziato!"
+    ended: "L'evento \"{event}\" è terminato!"
+    in_progress: "L'evento \"{event}\" è ancora attivo!"
+  subtitle:
+    start: "Vola con {command}!"
+    end: "Evento terminato."
+  instructions:
+    # {time} = e.g. "2 giorni e 3 ore"
+    duration: "Per {time} potrai utilizzare la fly."
+    how_to_fly: "Puoi volare eseguendo {command} o cliccando {here}."
+    check_bossbar: "Puoi, inoltre, controllare se l'evento è attivo dalla bossbar in alto."
+    have_fun: "Buon volo!"
+  # Shown to players who cannot use the event, followed by the time left
+  bossbar_ghost: "{event} per ancora"
+  finished:
+    interrupted: "Evento interrotto! Da adesso non potrai più eseguire il comando {command}."
+    time_expired: "Tempo per il volo scaduto! Da adesso non potrai più eseguire il comando {command}."
+    do_not_worry: "Non temere! Ci saranno altre occasioni per tornare a svolazzare per il mondo."
+    until_then: "Fino ad allora, ti auguro un buon divertimento nella {server}!"
+  time:
+    added: "Ho aggiunto {time} all'evento. Tempo rimasto: {time_left}."
+    removed: "Ho tolto {time} all'evento. Tempo rimasto: {time_left}."
+    still_active_for: "\"{event}\" rimarrà attivo ancora per {time}."
+    expected_end: "Fine prevista: {date}."
+  error:
+    already_active: "L'evento è già attivo! Usa {change_command} per cambiare il tempo o {stop_command} per fermarlo."
+    permissions_failed: "Non sono riuscito ad assegnare i permessi temporanei. Controlla la console."
+    invalid_duration: "Durata non valida. Esempi: {examples}."
+    duration_zero: "La durata deve essere maggiore di zero."
+    not_active: "L'evento \"{event}\" non è attivo!"
+    too_much_time: "Il tempo da togliere è maggiore o uguale a quello rimasto. Per terminare l'evento usa {command}."
+    nothing_to_stop: "Non c'è nessun evento attivo da fermare."
+    usage: "Utilizza {command} oppure {stop_command}."

@@ -1,0 +1,31 @@
+bottle:
+  name: "Bottled Experience"
+  # Do not add other numbers here. {amount} = stored EXP
+  collected: "Collected: {amount}"
+argument:
+  level: "level"
+  levels: "levels"
+message:
+  # {exp} = e.g. "150 EXP"
+  redeemed: "You have obtained {exp} from an experience bottle."
+  stored: "You have stored {exp} in an experience bottle."
+  # {level} = "level_number" below
+  exp_needed:
+    one: "You need {exp} to reach {level}."
+    many: "You need another {exp} to reach {level}."
+  level_number: "level {number}"
+error:
+  empty_bottle_required: "You must be holding an empty glass bottle."
+  not_a_number: "The value must be a number."
+  zero_levels: "You can't store 0 EXP levels."
+  zero_exp: "You can't store 0 EXP."
+  not_enough_levels: "You don't have enough levels to do that."
+  not_enough_exp: "You don't have enough EXP."
+  not_enough_space: "You don't have enough space in your inventory."
+  invalid_parameter: "Invalid argument."
+  level_already_reached: "You have already reached {level}."
+help:
+  # {command} = command syntax
+  line: "Use {command}: {description}"
+  until: "Calculate the experience you need to level up."
+  store: "Store your experience in experience bottles. Useful for saving it or trading it with someone."

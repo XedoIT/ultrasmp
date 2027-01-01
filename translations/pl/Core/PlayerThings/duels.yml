@@ -1,0 +1,105 @@
+error:
+  self:
+    male: "Nie możesz wyzwać samego siebie!"
+    female: "Nie możesz wyzwać samej siebie!"
+  cannot_receive: "{player} nie może otrzymywać wyzwań na pojedynek."
+  blocked_you: "{player} blokuje Twoje wyzwania na pojedynek."
+  already_challenged: "Wyzwanie dla gracza {player} zostało już wysłane! Poczekaj na odpowiedź."
+  # {button} = clickable accept button
+  already_challenged_you: "{player} już rzuca Ci wyzwanie! Kliknij {button}, aby rozpocząć pojedynek."
+  not_challenged_you: "Brak ostatnich wyzwań od gracza {player}."
+  you_did_not_challenge: "Brak ostatnich wyzwań dla gracza {player}."
+  not_in_duel: "Nie bierzesz udziału w pojedynku!"
+
+# Reasons why a duel cannot start
+problem:
+  self:
+    in_duel: "Bierzesz już udział w pojedynku!"
+    in_arena: "Jesteś na Arenie!"
+    gamemode: "Twój tryb gry nie pozwala na pojedynki!"
+    god: "Masz włączony tryb Boga!"
+  other:
+    in_duel: "{player} bierze już udział w pojedynku!"
+    in_arena: "{player} jest na Arenie!"
+    gamemode: "Tryb gry gracza {player} nie pozwala na pojedynki!"
+    ghost: "{player} jest duchem!"
+    god: "{player} ma włączony tryb Boga!"
+
+request:
+  sent: "Wyzwano gracza {player} na pojedynek."
+  received: "{player} wyzywa Cię na pojedynek!"
+  safety: "Podczas pojedynku nikt nie straci wytrzymałości przedmiotów, ekwipunku, doświadczenia ani Sławy."
+  accept_hover: "Kliknij, aby przyjąć wyzwanie gracza {player}"
+  deny_hover: "Kliknij, aby odrzucić wyzwanie gracza {player}"
+  expired_sender: "Czas na akceptację minął: {player} nie odpowiada na Twoje wyzwanie."
+  expired_receiver: "Wyzwanie na pojedynek od gracza {player} wygasło."
+  you_denied: "Odrzucono wyzwanie gracza {player}."
+  player_denied: "{player} odrzuca Twoje wyzwanie na pojedynek."
+  you_cancelled: "Anulowano wyzwanie dla gracza {player}."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} anuluje wysłane do Ciebie wyzwanie."
+    female: "{player} anuluje wysłane do Ciebie wyzwanie."
+
+toggle:
+  enabled: "Włączono otrzymywanie wyzwań na pojedynek dla gracza {player}."
+  enabled_target: "Od teraz inni gracze mogą wyzywać Cię na pojedynek."
+  disabled: "Wyłączono otrzymywanie wyzwań na pojedynek dla gracza {player}."
+  disabled_target: "Od teraz inni gracze nie mogą już wyzywać Cię na pojedynek."
+
+block:
+  already: "Wyzwania gracza {player} są już zablokowane!"
+  done: "Od teraz {player} nie może już wyzywać Cię na pojedynek."
+  not_blocked: "Wyzwania gracza {player} nie są zablokowane!"
+  removed: "Od teraz {player} może wyzywać Cię na pojedynek."
+
+help:
+  title: "LISTA KOMEND POJEDYNKÓW"
+  duel: "Wyzywa gracza."
+  accept: "Przyjmuje wyzwanie gracza na pojedynek."
+  deny: "Odrzuca wyzwanie gracza na pojedynek."
+  cancel: "Anuluje wyzwanie wysłane do gracza."
+  block: "Blokuje graczowi wyzywanie Cię na pojedynek."
+  unblock: "Ponownie pozwala graczowi wyzywać Cię na pojedynek."
+  toggle: "Włącza lub wyłącza otrzymywanie wyzwań na pojedynek dla gracza."
+
+start:
+  preparing: "Pojedynek z graczem {player} zaraz się zacznie: przygotuj się!"
+  countdown_subtitle: "Przygotuj się do pojedynku!"
+  go_title: "START!"
+  go_subtitle: "Niech wygra najlepszy!"
+  # Shown when the challenge is accepted outside Survival or in God mode. {gamemode} = Survival
+  gamemode_reset: "Na czas pojedynku przywrócono tryb {gamemode}."
+  god_disabled: "Na czas pojedynku wyłączono Twój tryb Boga."
+
+protection:
+  # {time} = e.g. "8 secondi"
+  started: "Przez {time} masz odporność na obrażenia i świecisz."
+  ended: "Odporność i świecenie dobiegły końca."
+
+result:
+  ko:
+    winner: "Wygrywasz pojedynek z graczem {player}!"
+    loser: "Przegrywasz pojedynek z graczem {player}."
+  forfeit:
+    winner: "{player} opuszcza pojedynek: wygrywasz!"
+    loser: "Opuszczasz pojedynek z graczem {player}."
+  quit:
+    winner: "{player} opuszcza {server}: wygrywasz pojedynek!"
+    loser: "Opuszczasz {server} podczas pojedynku z graczem {player}."
+  duration: "Czas trwania pojedynku: {duration}."
+  victory_title: "ZWYCIĘSTWO!"
+  defeat_title: "PORAŻKA"
+  broadcast: "{winner} wygrywa pojedynek z graczem {loser}!"
+
+combat:
+  blocked_interaction: "Nie możesz użyć tego bloku podczas pojedynku."
+  only_opponent: "Możesz atakować tylko swojego przeciwnika."
+  # male/female = gender of {player}
+  target_in_duel:
+    male: "Nie możesz zaatakować gracza {player}: bierze udział w pojedynku."
+    female: "Nie możesz zaatakować gracza {player}: bierze udział w pojedynku."
+  no_commands: "Nie możesz używać komend podczas pojedynku!"
+
+bossbar:
+  in_duel: "Pojedynek z graczem {player}"

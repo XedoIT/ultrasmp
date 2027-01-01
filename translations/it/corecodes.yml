@@ -1,0 +1,100 @@
+hidden_commands:
+  already_hidden: "Il comando {command} è già nascosto."
+  now_hidden: "Ora il comando {command} è nascosto."
+  not_in_list: "Il comando {command} non è nella lista."
+  now_visible: "Ora il comando {command} è di nuovo visibile."
+  list_empty: "Non ci sono comandi nascosti."
+  list: "Comandi nascosti: {commands}"
+
+# Shown when a player runs /plugins
+plugins_command:
+  title: "INFORMAZIONI"
+  no_plugins_to_show: "Molte delle funzionalità di questo server sono state ideate e sviluppate da Xedo, quindi non ci sono plugin da mostrare."
+  # {here} = clickable word "here"
+  plugin_list: "Vista la quantità di funzionalità presenti nella {server}, è stata creata, per comodità, una lista di tutti i plugin e script sviluppati e impiegati. Clicca {here} per consultarla."
+  have_fun: "Buon divertimento nella {server}!"
+
+join_message:
+  first_time: "La {server} ti dà il benvenuto, {player}!"
+  joined:
+    male: "{player} si è unito alla {server}!"
+    female: "{player} si è unita alla {server}!"
+
+quit_message: "{player} ha lasciato la {server}!"
+
+broadcast:
+  label: "Annuncio"
+  ask: "Cosa vuoi annunciare?"
+
+# {link} = clickable word "here"
+link:
+  texture: "Scarica la {server} Pack {link}."
+  texture_console: "Link della texture: {url}"
+  modpack: "Scarica il modpack della {server} {link}."
+  modpack_console: "Link del modpack: {url}"
+  map: "Puoi visualizzare la mappa della {server} cliccando {link}."
+
+ping:
+  player_ping: "Il ping di {player} è {ping}."
+
+ip:
+  server: "L'IP del server è {ip}."
+  player: "L'IP di {player} è {ip}."
+  own: "Il tuo IP è {ip}."
+
+# Chat message shown to everyone when /kill is used
+kill:
+  self:
+    male: "{player} si è ucciso da solo"
+    female: "{player} si è uccisa da sola"
+  by_player:
+    male: "{player} è stato ucciso da {killer}"
+    female: "{player} è stata uccisa da {killer}"
+  by_console:
+    male: "{player} è stato ucciso dalla console"
+    female: "{player} è stata uccisa dalla console"
+
+rename_item:
+  renamed: "Oggetto rinominato in {name}."
+  name_removed: "Hai tolto il nome da quest'oggetto."
+  error:
+    same_name: "Quest'oggetto ha già quel nome!"
+    no_custom_name: "Quest'oggetto non ha un nome personalizzato."
+    hold_item: "Per modificare il nome di un oggetto devi prima tenerlo in mano!"
+
+repair_item:
+  repaired: "Oggetto riparato!"
+  you_repaired: "Hai riparato l'oggetto di {player}."
+  repaired_by: "Il tuo oggetto è stato riparato da {player}."
+  error:
+    no_permission_others: "Non hai il permesso di riparare l'oggetto di altri giocatori."
+    hold_item: "Per riparare un oggetto devi prima tenerlo in mano!"
+    target_empty_hand: "{player} non ha nessun oggetto in mano."
+    not_repairable: "Quest'oggetto non può essere riparato."
+    already_repaired: "Quest'oggetto è già al massimo della durabilità."
+
+player_head:
+  received: "Hai ottenuto la testa di {player}."
+  no_space: "È necessario almeno uno slot libero nel tuo inventario per richiedere una testa!"
+
+# Console only
+world_time:
+  running: "Almeno un giocatore online: il tempo sta andando avanti."
+  paused: "Non ci sono giocatori online: il tempo è ora bloccato."
+
+online_players:
+  # {players} = "players_count" below, {max} = maximum number of players
+  many: "Ci sono {players} su {max} online."
+  one: "Al momento c'è {players} su {max} all'interno del server."
+  none: "Al momento non ci sono giocatori online."
+  players_count:
+    one: "{count} giocatore"
+    many: "{count} giocatori"
+  list:
+    one: "Giocatore: {names}"
+    many: "Giocatori: {names}"
+
+speed:
+  fly_set: "Velocità di volo impostata su {speed} per {player}."
+  walk_set: "Velocità del passo impostata su {speed} per {player}."
+  walk_too_low: "La velocità del passo deve essere superiore a 0."

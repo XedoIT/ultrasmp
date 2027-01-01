@@ -4,33 +4,318 @@ common:
   to_enable: "Kliknij, aby włączyć."
   to_disable: "Kliknij, aby wyłączyć."
   settings: "Ustawienia"
+  answer_yes: "Tak"
+  answer_no: "Nie"
+  you: "Ty"
+  you_are_ghost: "Jesteś duchem!"
+  never: "Nigdy"
+  line_to_teleport: "aby się teleportować."
+  selected: "WYBRANE!"
+  to_select: "Kliknij, aby wybrać."
+  unknown_player: "Nieznany"
+  unknown_dimension: "Nieznany"
+  server_utility: "Narzędzia serwera"
+  # {season} = season name, {time} = e.g. "12 giorni"
+  next_season: "Następna pora roku: {season} (za {time})"
+
+argument:
+  # Name of a command argument. The < > or [ ] around it are added by the script
+  player: "gracz"
+  new_name: "nowa nazwa"
+  number: "liczba"
+  whole_number: "liczba całkowita"
+  minutes: "minuty"
+  duration: "czas trwania"
+  command: "komenda"
+
+command:
+  # {command} = command syntax
+  usage: "Użycie: {command}"
+  use: "Użyj {command}"
+  use_sentence: "Użyj {command}."
+  available: "Dostępne dla Ciebie komendy:"
+
+format:
+  label_value: "{label}: {value}"
+  fame_amount: "{amount} Sławy"
+  fame_total: "(łącznie {total})"
+
+field:
+  player: "Gracz"
+  name: "Nazwa"
+  owner: "Właściciel"
+  position: "Pozycja"
+  dimension: "Wymiar"
+  playtime_hours: "Godziny gry"
+  created_date: "Data utworzenia"
+  last_used: "Ostatnie użycie"
+  reason: "Powód"
+
+sort:
+  created: "Utworzenie"
+  last_used: "Użycie"
+  newest_first: "od najnowszych"
+  oldest_first: "od najstarszych"
+
+# one = singular, many = plural
+time:
+  second:
+    one: "{count} s"
+    many: "{count} s"
+  minute:
+    one: "{count} min"
+    many: "{count} min"
+  hour:
+    one: "{count} h"
+    many: "{count} h"
+  day:
+    one: "{count} dzień"
+    many: "{count} dni"
+  month:
+    one: "{count} miesiąc"
+    many: "{count} mies."
+  year:
+    one: "{count} rok"
+    many: "{count} lat"
+  ago: "{time} temu"
+  and: "{first} i {second}"
+
 gui:
   back_button:
     name: "Wróć"
     # {previous} = Previous visited GUI (e.g. SMP Profile)
-    line_1: "Wróć do {previous}"
+    line_1: "Wróć do: {previous}."
   close_button:
     name: "Zamknij"
     # {server} = server name (Ultra SMP)
-    line_1: "Wróć do {server}"
+    line_1: "Wróć na {server}."
   next_page: "Następna strona"
   previous_page: "Poprzednia strona"
+  to_page: "Do strony {page}"
+  page_indicator: "Strona {page}/{pages}"
+  filter: "Filtr"
   right: "Prawy"
   left: "Lewy"
+
+# {click} = left / right
+hint:
+  teleport: "{click} klik: teleportuj się."
+  sort_method: "{click} klik: zmień metodę."
+  sort_reverse: "{click} klik: odwróć kolejność."
+
 stat:
   biome: "Biom"
   inventory: "Ekwipunek"
+
+# Date, time and season lines (/calendar and RealisticSeasons)
+season_info:
+  date: "Data: {date}"
+  time: "Godzina: {time}"
+  current_season: "Obecna pora roku: {season}"
+  outside_temperature: "Temperatura na zewnątrz: {temperature}"
+
 label:
-  note: "NOTATKA"
+  note: "UWAGA"
   warning: "UWAGA!"
   reminder: "PAMIĘTAJ!"
   includes: "Zawiera:"
-  fame: "Punkty"
+  fame: "Sława"
   reputation: "Reputacja"
   console: "konsola"
+  instructions: "INSTRUKCJE"
+
 toggle:
   enabled: "Włączono: {setting}."
   disabled: "Wyłączono: {setting}."
+
 error:
   player_name_required: "Podaj nazwę gracza."
-  player_offline: "{player} jest niedostępny."
+  player_offline: "{player} jest offline."
+  player_never_played: "{player} jeszcze nie grał(a) na tym serwerze!"
+  player_unknown: "Nie znam żadnego gracza o tej nazwie!"
+  players_only: "Tylko gracze mogą wykonać tę komendę."
+  incomplete_command: "Niekompletna komenda."
+  unknown_parameter: "Nieznany parametr."
+  unknown_command: "Nieznana komenda."
+  no_data: "Nie znaleziono danych gracza {player}."
+  incomplete_or_unknown: "Niekompletna komenda lub nieznany parametr."
+  no_extra_parameters: "Ta komenda nie wymaga dodatkowych parametrów."
+  number_greater_than_zero: "Liczba musi być większa od 0!"
+  number_positive: "Liczba musi być dodatnia!"
+  self_target:
+    male: "Nie możesz użyć tej komendy na samym sobie!"
+    female: "Nie możesz użyć tej komendy na samej sobie!"
+  try_later: "Spróbuj ponownie później."
+
+effect:
+  unluck: "Pech"
+  weakness: "Słabość"
+  mining_fatigue: "Wyczerpanie"
+  slowness: "Spowolnienie"
+  blindness: "Oślepienie"
+  strength: "Siła"
+  luck: "Szczęście"
+  haste: "Pośpiech"
+  resistance: "Odporność"
+  regeneration: "Regeneracja"
+  speed: "Szybkość"
+  hero_of_the_village: "Bohater wioski"
+
+# Reputation names. male/female = grammatical gender of the player (same text if the language has no gender)
+ranks:
+  minus_5:
+    male: "Perfidny"
+    female: "Perfidna"
+  minus_4:
+    male: "Nikczemny"
+    female: "Nikczemna"
+  minus_3:
+    male: "Podły"
+    female: "Podła"
+  minus_2:
+    male: "Niegodziwy"
+    female: "Niegodziwa"
+  minus_1:
+    male: "Agresywny"
+    female: "Agresywna"
+  zero:
+    male: "Neutralny"
+    female: "Neutralna"
+  plus_1:
+    male: "Porządny"
+    female: "Porządna"
+  plus_2:
+    male: "Uprzejmy"
+    female: "Uprzejma"
+  plus_3:
+    male: "Rzetelny"
+    female: "Rzetelna"
+  plus_4:
+    male: "Altruista"
+    female: "Altruistka"
+  plus_5:
+    male: "Życzliwy"
+    female: "Życzliwa"
+  plus_6:
+    male: "Nieskazitelny"
+    female: "Nieskazitelna"
+  plus_7:
+    male: "Najlepszy"
+    female: "Najlepsza"
+  plus_8:
+    male: "Wyjątkowy"
+    female: "Wyjątkowa"
+  plus_9:
+    male: "Niesamowity"
+    female: "Niesamowita"
+  plus_10:
+    male: "Wspaniały"
+    female: "Wspaniała"
+  plus_11:
+    male: "Nerd"
+    female: "Nerd"
+
+# Kick screen shown when the server is about to close. Lines 1 and 2 form one sentence
+shutdown_screen:
+  line_1: "{server} zostanie za chwilę zamknięty,"
+  # Used instead of line 1 when the server restarts
+  restart_line_1: "{server} zostanie za chwilę zrestartowany,"
+  line_2: "dlatego {early_exit}."
+  early_exit: "rozłączam Cię nieco wcześniej"
+
+button:
+  accept: "AKCEPTUJ"
+  deny: "ODRZUĆ"
+  cancel: "ANULUJ"
+  block: "ZABLOKUJ"
+
+request:
+  # {time} = e.g. "30 secondi"
+  # male/female = gender of the other player
+  time_to_accept:
+    male: "Czas na akceptację: {time}."
+    female: "Czas na akceptację: {time}."
+  you_have_time_to_accept: "Czas na akceptację: {time}."
+  to_cancel: "Aby anulować prośbę:"
+  accept_hover: "Kliknij, aby zaakceptować prośbę gracza {player}"
+  deny_hover: "Kliknij, aby odrzucić prośbę gracza {player}"
+  block_hover: "Kliknij, aby zablokować gracza {player}"
+  you_accepted: "Zaakceptowano prośbę gracza {player}."
+  # male/female = gender of {player}
+  player_quit:
+    male: "{player} opuścił serwer: prośba anulowana."
+    female: "{player} opuściła serwer: prośba anulowana."
+  # Shown to both players, followed by the time left. {player} = the other player
+  bossbar:
+    teleport: "Prośba o teleportację: {player}"
+    duel: "Wyzwanie na pojedynek: {player}"
+    trade: "Prośba o wymianę: {player}"
+
+help_list:
+  this_list: "Pokazuje tę listę."
+
+combat:
+  kills: "Zabójstwa"
+  deaths: "Śmierci"
+  assists: "Asysty"
+  damage_inflicted: "Zadane"
+  damage_suffered: "Otrzymane"
+  arena_wins: "Wygrane areny"
+  statistics: "Statystyki"
+  damage: "Obrażenia"
+  # Number of kills in a sentence. one = singular, many = plural
+  kill_count:
+    one: "zabójstwa: {count}"
+    many: "zabójstwa: {count}"
+
+difficulty:
+  name:
+    peaceful: "Pokojowy"
+    easy: "Łatwy"
+    normal: "Normalny"
+    hard: "Trudny"
+    hardcore: "Hardcore"
+
+pvp:
+  status:
+    enabled: "PvP włączone"
+    disabled: "PvP wyłączone"
+  announcement:
+    global_enabled: "Globalne PvP włączone!"
+    global_disabled: "Globalne PvP wyłączone!"
+  action_bar:
+    prepare_weapons: "Przygotuj broń."
+    time_to_fight: "Czas na walkę!"
+    put_away_weapons: "Odłóż broń."
+    no_more_fighting: "Nie musisz już walczyć!"
+  error:
+    pvp_disabled: "PvP jest wyłączone!"
+
+uptime:
+  # {start_date} = date and time the server started
+  online_since: "Serwer działa od {days}, {hours}, {minutes} i {seconds} ({start_date})."
+  action_bar:
+    server_uptime: "Czas działania serwera: {time}"
+
+notification:
+  disable_in_settings: "Możesz wyłączyć to powiadomienie tutaj: {settings_link} ({profile_name})."
+  settings_link_hover: "Kliknij, aby otworzyć ustawienia"
+
+name:
+  allowed_characters: "Możesz używać tylko liter {not} znaków diakrytycznych, cyfr, myślników i podkreśleń."
+  not_word: "BEZ"
+
+beta_notice:
+  title: "OGŁOSZENIE {server}"
+  still_in_beta: "Serwer jest nadal w fazie {beta_label} i możesz napotkać {bugs_label} oraz {instability_label}."
+  features_may_change: "Funkcje mogą {may_change_label} lub {may_be_removed_label} w trakcie rozwoju."
+  check_progress: "Możesz sprawdzić {progress_table_label}, klikając {link_label}."
+  read_changelog: "Możesz przeczytać {latest_changelog_label}, klikając {link_label}."
+  term:
+    beta: "BETA"
+    bugs: "bugi"
+    instability_problems: "problemy ze stabilnością"
+    may_change: "się zmienić"
+    may_be_removed: "zostać usunięte"
+    progress_table: "tabelę postępów"
+    latest_changelog: "najnowszy changelog"

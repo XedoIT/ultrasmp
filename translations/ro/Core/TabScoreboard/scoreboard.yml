@@ -1,23 +1,27 @@
 season:
-  fall: "Autunno"
-  winter: "Inverno"
-  spring: "Primavera"
-  summer: "Estate"
+  fall: "Toamnă"
+  winter: "Iarnă"
+  spring: "Primăvară"
+  summer: "Vară"
+
 weekday:
-  # Short day name (3 letters) shown in the scoreboard date line
+  # Short day name shown in the scoreboard date line
   monday: "Lun"
   tuesday: "Mar"
-  wednesday: "Mer"
-  thursday: "Gio"
-  friday: "Ven"
-  saturday: "Sab"
-  sunday: "Dom"
+  wednesday: "Mie"
+  thursday: "Joi"
+  friday: "Vin"
+  saturday: "Sâm"
+  sunday: "Dum"
+
 common:
-  health: "Vita: {health}"
+  health: "Viață: {health}"
+
 main:
-  coordinates_title: "Coordinate"
+  coordinates_title: "Coordonate"
   # {weather} is a weather icon
-  season_with_weather: "Stagione {weather}"
+  season_with_weather: "Anotimp {weather}"
+
 direction:
   # Short compass direction (1-2 letters) shown next to the coordinates
   north: "N"
@@ -25,53 +29,46 @@ direction:
   east: "E"
   south_east: "SE"
   south: "S"
-  south_west: "SO"
-  west: "O"
-  north_west: "NO"
+  south_west: "SV"
+  west: "V"
+  north_west: "NV"
+
 inventory:
-  full: "PIENO!"
-  empty: "VUOTO!"
-  error: "ERRORE"
+  full: "PLIN!"
+  empty: "GOL!"
+  error: "EROARE"
   # {free} is a number like 5/35
   slots_free:
-    singular: "{free} slot libero"
-    plural: "{free} slot liberi"
+    singular: "{free} slot liber"
+    plural: "{free} sloturi libere"
+
 arena:
-  statistics_title: "Statistiche"
-  kills: "Uccisioni: {kills}"
-  deaths: "Morti: {deaths}"
-  assists: "Assist: {assists}"
-  damage_title: "Danni"
-  damage_dealt: "Inflitti: {damage}"
-  damage_taken: "Subiti: {damage}"
   # {command} is a command like /example
-  exit_hint: "Esci: {command}"
+  exit_hint: "Ieși: {command}"
+
 duel:
-  opponent_title: "Avversario:"
-  history_title: "Storico duelli:"
-  wins: "Vittorie: {wins}"
-  losses: "Sconfitte: {losses}"
-  cancel_hint: "Annulla: {command}"
+  opponent_title: "Adversar:"
+  history_title: "Istoric dueluri:"
+  wins: "Victorii: {wins}"
+  losses: "Înfrângeri: {losses}"
+  cancel_hint: "Abandonează: {command}"
+
 reminder:
-  title: "PROMEMORIA SCOREBOARD"
-  still_hidden: "La tua scoreboard è ancora nascosta."
-  make_visible: "Rendila visibile con {command} per avere tutte le informazioni di cui hai bisogno a vista d'occhio."
+  title: "MEMENTO SCOREBOARD"
+  still_hidden: "Scoreboardul tău este încă ascuns."
+  make_visible: "Fă-l vizibil cu {command} pentru a avea la vedere toate informațiile de care ai nevoie."
   # Hover text. Do not use straight quotes (' or ")
-  make_visible_hover: "Clicca qui per rendere visibile la scoreboard"
-  # {settings} is a clickable word, {profile} is the name of the profile menu
-  disable_notification: "Puoi disattivare questa notifica dalle {settings}, nel tuo {profile}."
-  # Hover text. Do not use straight quotes (' or ")
-  settings_hover: "Clicca per aprire le impostazioni"
+  make_visible_hover: "Click aici pentru a face scoreboardul vizibil"
+
 command:
-  console_cannot_manage_own: "Solo i giocatori possono gestire la propria scoreboard!"
-  shown_own: "Hai mostrato la tua scoreboard."
-  hidden_own: "Hai nascosto la tua scoreboard."
-  no_extra_arguments: "Questo comando non richiede parametri aggiuntivi."
+  console_cannot_manage_own: "Doar jucătorii își pot gestiona propriul scoreboard!"
+  shown_own: "Ți-ai afișat scoreboardul."
+  hidden_own: "Ți-ai ascuns scoreboardul."
   enabled_by:
-    player: "La tua scoreboard è stata attivata da {player}."
-    console: "La tua scoreboard è stata attivata dalla {console}."
+    player: "Scoreboardul tău a fost activat de {player}."
+    console: "Scoreboardul tău a fost activat de {console}."
   disabled_by:
-    player: "La tua scoreboard è stata disattivata da {player}."
-    console: "La tua scoreboard è stata disattivata dalla {console}."
-  enabled_for_target: "Scoreboard attivata per {player}."
-  disabled_for_target: "Scoreboard disattivata per {player}."
+    player: "Scoreboardul tău a fost dezactivat de {player}."
+    console: "Scoreboardul tău a fost dezactivat de {console}."
+  enabled_for_target: "Scoreboard activat pentru {player}."
+  disabled_for_target: "Scoreboard dezactivat pentru {player}."

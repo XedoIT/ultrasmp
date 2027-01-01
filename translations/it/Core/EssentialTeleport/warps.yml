@@ -5,16 +5,12 @@ argument:
 name:
   no_spaces: "Il nome del warp non può contenere spazi! Riprova."
   invalid_characters: "Il nome del warp che hai inserito contiene caratteri non supportati. Riprova."
-  # {not} = the "not_word" below, underlined
-  allowed_characters: "Puoi usare soltanto lettere {not} accentate, numeri, trattini e trattini bassi."
-  not_word: "NON"
   too_long: "Il nome del warp non può contenere più di {max} caratteri! Riprova."
   already_used: "Esiste già un warp con quel nome!"
 
 error:
   password_spaces: "La password non può contenere spazi! Inseriscine un'altra e riprova."
   wrong_password: "Password non corretta! Riprova."
-  wrong_warp_password: "Password del warp non corretta! Riprova."
   not_found: "Non esiste nessun warp con quel nome!"
   world_not_loaded: "Il mondo di questo warp non è caricato!"
   warp_name_required: "Specifica il nome di un warp!"
@@ -96,14 +92,13 @@ help:
   delwarp: "Elimina un warp."
   movewarp: "Sposta un warp alla tua posizione."
   lockwarp: "Blocca un warp non protetto con una password."
-  unlockwarp: "Sblocca un warp protetto e rendilo non protetto."
+  unlockwarp: "Togli la password a un warp protetto."
   renwarp: "Rinomina un warp."
-  transferwarp: "Trasferisce un tuo warp a un altro giocatore."
-  warp: "Vai in un warp."
+  transferwarp: "Trasferisci un tuo warp a un altro giocatore."
+  warp: "Vai a un warp."
   warps: "Mostra tutti i warp del server."
   warpinfo: "Mostra le informazioni di un determinato warp."
-  warphelp: "Mostra questa lista."
-  console_transferwarp: "Trasferisce un warp a un altro giocatore."
+  console_transferwarp: "Trasferisci un warp a un altro giocatore."
   console_warp: "Porta un giocatore a un warp."
 
 debug:
@@ -135,7 +130,6 @@ gui:
   sort_title: "Ordina i warp per:"
   item:
     created: "Creato"
-    unknown: "Sconosciuto"
     # {click} = left / right
     password_click: "Click {click}: {action}"
     password_action: "inserisci password."

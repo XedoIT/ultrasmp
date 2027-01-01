@@ -13,40 +13,14 @@ import:
 #  Richiede: skript-reflect, Paper 1.20.5+
 #  Permesso: invsee.use
 # ==========================================================
+
 options:
     prefix: &c[&e&lINV&d&lENDER&6&lSEE&c]
     # --- Cartella delle copie offline (un file .dat per giocatore) ---
     dir: plugins/Skript/Dati/InvSee
 
-    # --- Titoli GUI (%{_c}% = colore del pallino, %{_n}% = nome del giocatore osservato) ---
-    title_inv: %{_c}%| &rInventario di %{_n}%
-    title_ender: %{_c}%| &rEnderchest di %{_n}%
-
-    # --- Pulsanti ---
-    btn_close_name: &cChiudi
-    btn_close_lore: &7Torna alla Ultra SMP
-    btn_to_ender: &dEnderchest di %{_n}%
-    btn_to_inv: &6Inventario di %{_n}%
-    # btn_lore: &7Clicca per aprire
-
-    # --- Messaggi ---
-    msg_self: &cNon puoi aprire il tuo inventario.
-    msg_never_played: &cQuesto giocatore non è mai entrato nel server.
-    msg_no_data: &cNon ho trovato dati per &6%{_t}%&c.
+    # --- Messaggi (i testi sono in invendersee.yml) ---
     #msg_offline_edit: &eGiocatore offline, le modifiche verranno applicate al suo prossimo ingresso.
-    msg_drop_offline: &cNon puoi droppare oggetti di un giocatore offline.
-    msg_target_left_m: &cLa GUI di &6%player% &cè stata chiusa perché è uscito dal server.
-    msg_target_left_f: &cLa GUI di &6%player% &cè stata chiusa perché è uscita dal server.
-    msg_target_joined_m: &cLa GUI di &6%player% &cè stata chiusa perché è rientrato nel server. Aprila nuovamente per vederla live.
-    msg_target_joined_f: &cLa GUI di &6%player% &cè stata chiusa perché è rientrata nel server. Aprila nuovamente per vederla live.
-
-    # --- Pannelli di vetro ---
-    helmet_slot: &cSlot elmetto
-    chest_slot: &cSlot corazza
-    leggings_slot: &cSlot pantaloni
-    boots_slot: &cSlot stivali
-    main_hand: &aMano principale
-    offhand: &dMano secondaria
 
     # --- Pulizia automatica copie offline ---
     # snap_days: 7
@@ -56,27 +30,24 @@ options:
     # --- Salvataggio periodico (copia di sicurezza per i crash) ---
     snapshot_interval: 1 minute
 
-command /invsee <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/invsee <&egiocatore&6>&c.
-    permission: invsee.use
-    aliases: /oi
-    suggestions:
-        set the suggestions for offline player argument to {players::*}
-    executable by: player
-    trigger:
-        oiOpen(player, {_target}, false)
+# ---------------------- FUNZIONI ----------------------
 
-command /endersee <target: offline player>:
-    usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/endersee <&egiocatore&6>&c.
-    permission: invsee.use
-    aliases: /oe
-    suggestions:
-        set the suggestions for offline player argument to {players::*}
-    executable by: player
-    trigger:
-        oiOpen(player, {_target}, true)
+# Testo di "usage:" per /invsee e /endersee
+function oiUsage(s: object, cmd: string) :: string:
+    set {_arg} to tc_arg({_s}, "global", "argument.player")
+    return tc_usage_text({_s}, "{@prefix}", "error.incomplete_command", "/%{_cmd}% %{_arg}%")
 
-# ---------- FUNZIONI ----------
+# "Inventario di X" / "Enderchest di X". k = "inventory_of" o "enderchest_of"
+function oiName(v: player, k: string, n: string, base: string) :: string:
+    return trv({_v}, "invendersee", "gui.%{_k}%", {_base}, "player", {_n})
+
+# Vetro segnaposto (i nomi degli slot sono gli stessi del Profilo SMP)
+function oiSlotName(v: player, k: string, base: string) :: string:
+    return tr({_v}, "smpprofile", "equipment_gui.%{_k}%.name", {_base})
+
+# Avvisa chi guardava p che la GUI è stata chiusa. k = "player_left" o "player_joined"
+function oiClosed(v: player, p: offlineplayer, k: string):
+    tg_sendv({_v}, "{@prefix}", {_p}, "invendersee", "closed.%{_k}%", "&c", "player", "&6%nick({_p})%")
 
 # Controlla se esiste il file <uuid>.<ext> nella cartella delle copie
 function oiHas(u: text, ext: text) :: boolean:
@@ -85,7 +56,7 @@ function oiHas(u: text, ext: text) :: boolean:
 
 # Salva la lista di 69 oggetti nel file <uuid>.dat (formato YAML, scritto da Bukkit)
 # Nel file: i.0-i.40 = inventario, e.0-e.26 = enderchest, held = slot selezionato
-# (in memoria: indici 0-40 inventario, 41-67 enderchest, 68 = barriera con quantita' = slot selezionato + 1)
+# (in memoria: indici 0-40 inventario, 41-67 enderchest, 68 = barriera con quantità = slot selezionato + 1)
 function oiSave(u: text, l: object):
     set {_f} to new File("{@dir}/%{_u}%.dat")
     {_f}.getParentFile().mkdirs()
@@ -163,7 +134,7 @@ function oiSyncSlot(v: player, g: inventory, m: inventory, gi: number, mi: numbe
                 delete {_a}
     set {_lg} to {-invsee::%{_v}%::lg::%{_gi}%}
     set {_lm} to {-invsee::%{_v}%::lm::%{_gi}%}
-    # la GUI e' cambiata rispetto all'ultima sincronizzazione? (modifica dell'admin)
+    # la GUI è cambiata rispetto all'ultima sincronizzazione? (modifica dell'admin)
     set {_gc} to false
     if {_a} is set:
         if {_lg} is set:
@@ -173,7 +144,7 @@ function oiSyncSlot(v: player, g: inventory, m: inventory, gi: number, mi: numbe
             set {_gc} to true
     else if {_lg} is set:
         set {_gc} to true
-    # l'inventario del giocatore e' cambiato rispetto all'ultima sincronizzazione?
+    # l'inventario del giocatore è cambiato rispetto all'ultima sincronizzazione?
     set {_mc} to false
     if {_gc} is false:
         if {_b} is set:
@@ -254,50 +225,64 @@ function oiSync(v: player):
             set {_mi} to {_h}
         oiSyncSlot({_v}, {_g}, {_m}, {_gs::%loop-value%}, {_mi}, {_k}, {_off}, {_t})
 
-# Apre la GUI (e = false: inventario, e = true: enderchest)
-function oiOpen(v: player, t: offlineplayer, e: boolean):
+# Apre la GUI (e = false: inventario, e = true: enderchest). whois = true se aperta da /whois: aggiunge il pulsante per tornarci
+function oiOpen(v: player, t: offlineplayer, e: boolean, whois: boolean = false):
     # blocco che avvisa l'impossibilità di aprire il proprio inventario
     #if "%uuid of {_t}%" is "%uuid of {_v}%":
-        #send "{@prefix} {@msg_self}" to {_v}
+        #(avviso da aggiungere in invendersee.yml: "Non puoi aprire il tuo inventario.")
         #stop
     set {_off} to false
     if {_t} is not online:
-        if {_t}.hasPlayedBefore() is false:
-            send "{@prefix} {@msg_never_played}" to {_v}
-            stop
+        # Se la copia esiste si apre sempre: hasPlayedBefore() è falso per chi è appena uscito dalla sua prima sessione
         if oiHas("%uuid of {_t}%", "dat") is false:
-            send "{@prefix} {@msg_no_data}" to {_v}
+            if {_t}.hasPlayedBefore() is false:
+                tr_sendv({_v}, "{@prefix}", "global", "error.player_never_played", "&c", "player", "&6%nick({_t})%")
+                stop
+            tr_sendv({_v}, "{@prefix}", "global", "error.no_data", "&c", "player", "&6%nick({_t})%")
             stop
         set {_off} to true
-    set {_n} to {_t}.getName()
+    set {_n} to nick({_t})
     set {_c} to "&2"
     if {_off} is true:
         set {_c} to "&4"
     # oggetti fissi della GUI
     set {_f} to black stained glass pane named ""
-    set {_close} to barrier named "{@btn_close_name}" with lore "{@btn_close_lore}"
+    set {_close} to pf_close_button({_v})
     if {_e} is true:
-        set {_g} to chest inventory with 4 rows named "{@title_ender}"
-        set {_btn} to chest named "{@btn_to_inv}" #with lore "{@btn_lore}"
+        set {_title} to "%{_c}%| &r%oiName({_v}, "enderchest_of", {_n}, "")%"
+        set {_g} to chest inventory with 4 rows named {_title}
+        set {_btn_name} to oiName({_v}, "inventory_of", {_n}, "&6")
+        set {_btn} to chest named {_btn_name}
         loop integers from 27 to 35:
             set slot loop-value of {_g} to {_f}
         set slot 31 of {_g} to {_close}
         set slot 32 of {_g} to {_btn}
+        set {_back} to 30
     else:
-        set {_g} to chest inventory with 6 rows named "{@title_inv}"
-        set {_btn} to ender chest named "{@btn_to_ender}" #with lore "{@btn_lore}"
-        set {_close} to barrier named "{@btn_close_name}" with lore "{@btn_close_lore}"
+        set {_title} to "%{_c}%| &r%oiName({_v}, "inventory_of", {_n}, "")%"
+        set {_g} to chest inventory with 6 rows named {_title}
+        set {_btn_name} to oiName({_v}, "enderchest_of", {_n}, "&d")
+        set {_btn} to ender chest named {_btn_name}
         loop integers from 36 to 53:
             if loop-value is not between 37 and 42:
                 set slot loop-value of {_g} to {_f}
-        set slot 37 of {_g} to red stained glass pane named "{@helmet_slot}"
-        set slot 38 of {_g} to red stained glass pane named "{@chest_slot}"
-        set slot 39 of {_g} to red stained glass pane named "{@leggings_slot}"
-        set slot 40 of {_g} to red stained glass pane named "{@boots_slot}"
-        set slot 41 of {_g} to magenta stained glass pane named "{@offhand}"
-        set slot 42 of {_g} to lime stained glass pane named "{@main_hand}"
+        set {_helmet} to oiSlotName({_v}, "helmet", "&c")
+        set {_chestplate} to oiSlotName({_v}, "chestplate", "&c")
+        set {_leggings} to oiSlotName({_v}, "leggings", "&c")
+        set {_boots} to oiSlotName({_v}, "boots", "&c")
+        set {_off_hand} to oiSlotName({_v}, "off_hand", "&d")
+        set {_main_hand} to oiSlotName({_v}, "main_hand", "&a")
+        set slot 37 of {_g} to red stained glass pane named {_helmet}
+        set slot 38 of {_g} to red stained glass pane named {_chestplate}
+        set slot 39 of {_g} to red stained glass pane named {_leggings}
+        set slot 40 of {_g} to red stained glass pane named {_boots}
+        set slot 41 of {_g} to magenta stained glass pane named {_off_hand}
+        set slot 42 of {_g} to lime stained glass pane named {_main_hand}
         set slot 43 of {_g} to {_btn}
         set slot 49 of {_g} to {_close}
+        set {_back} to 48
+    if {_whois} is true:
+        set slot {_back} of {_g} to wiBackButton({_v}, trv({_v}, "whois", "gui.title", "&7", "player", wiName({_t})))
     # giocatore offline: inventario virtuale costruito dall'ultima copia salvata
     set {_held} to 0
     if {_off} is true:
@@ -317,7 +302,7 @@ function oiOpen(v: player, t: offlineplayer, e: boolean):
                 if {_i}.getType().isAir() is false:
                     {_m}.setItem(loop-value, {_i})
     open {_g} to {_v}
-    # sessione (dopo l'open, cosi' la chiusura della GUI precedente non la cancella)
+    # sessione (dopo l'open, così la chiusura della GUI precedente non la cancella)
     delete {-invsee::%{_v}%::*}
     set {-invsee::%{_v}%::gui} to {_g}
     set {-invsee::%{_v}%::target} to {_t}
@@ -325,6 +310,7 @@ function oiOpen(v: player, t: offlineplayer, e: boolean):
     set {-invsee::%{_v}%::ender} to {_e}
     set {-invsee::%{_v}%::off} to {_off}
     set {-invsee::%{_v}%::held} to {_held}
+    set {-invsee::%{_v}%::whois} to {_whois}
     if {_off} is true:
         set {-invsee::%{_v}%::model} to {_m}
     if {_e} is false:
@@ -350,34 +336,33 @@ function oiOpen(v: player, t: offlineplayer, e: boolean):
     #if {_off} is true:
         #send "{@prefix} {@msg_offline_edit}" to {_v}
 
-# Elimina le copie dei giocatori offline piu' vecchie del limite impostato nelle options
-# function oiCleanup():
-#     set {_dir} to new File("{@dir}")
-#     if {_dir}.exists() is false:
-#         stop
-#     set {_fs} to {_dir}.listFiles()
-#     set {_len} to JArray.getLength({_fs})
-#     if {_len} <= 0:
-#         stop
-#     set {_max} to {@snap_days} * 86400
-#     set {_now} to unix timestamp of now
-#     set {_n} to 0
-#     loop integers from 0 to ({_len} - 1):
-#         set {_f} to JArray.get({_fs}, loop-value)
-#         set {_name} to {_f}.getName()
-#         if {_name} ends with ".dat":
-#             set {_u} to {_name}
-#             replace ".dat" in {_u} with ""
-#             # salto chi ha modifiche in attesa di essere applicate
-#             if oiHas({_u}, "pending") is false:
-#                 set {_age} to {_now} - ({_f}.lastModified() / 1000)
-#                 if {_age} > {_max}:
-#                     {_f}.delete()
-#                     add 1 to {_n}
-#     if {_n} > 0:
-#         send "{@prefix} {@msg_cleanup}" to console
+# ---------------------- COMANDI ----------------------
 
-# ---------- EVENTI ----------
+command /invsee [<target: offline player>]:
+    permission: invsee.use
+    aliases: /oi
+    suggestions:
+        set the suggestions for offline player argument to {players::*}
+    executable by: player
+    trigger:
+        if {_target} is not set:
+            send colored oiUsage(sender, "invsee") to sender
+            stop
+        oiOpen(player, {_target}, false)
+
+command /endersee [<target: offline player>]:
+    permission: invsee.use
+    aliases: /oe
+    suggestions:
+        set the suggestions for offline player argument to {players::*}
+    executable by: player
+    trigger:
+        if {_target} is not set:
+            send colored oiUsage(sender, "endersee") to sender
+            stop
+        oiOpen(player, {_target}, true)
+
+# ---------------------- EVENTI ----------------------
 
 on inventory click:
     set {_v} to player
@@ -391,6 +376,17 @@ on inventory click:
         stop
     set {_s} to index of event-slot
     set {_t} to {-invsee::%{_v}%::target}
+    set {_whois} to {-invsee::%{_v}%::whois}
+    # Torna a /whois
+    if {_whois} is true:
+        set {_back} to 48
+        if {-invsee::%{_v}%::ender} is true:
+            set {_back} to 30
+        if {_s} is {_back}:
+            cancel event
+            wait 1 tick
+            openWhoIs({_v}, {_t})
+            stop
     if {-invsee::%{_v}%::ender} is true:
         if {_s} is 31:
             cancel event
@@ -399,7 +395,7 @@ on inventory click:
         if {_s} is 32:
             cancel event
             wait 1 tick
-            oiOpen({_v}, {_t}, false)
+            oiOpen({_v}, {_t}, false, {_whois})
             stop
         if {_s} > 26:
             cancel event
@@ -412,7 +408,7 @@ on inventory click:
         if {_s} is 43:
             cancel event
             wait 1 tick
-            oiOpen({_v}, {_t}, true)
+            oiOpen({_v}, {_t}, true, {_whois})
             stop
         if {_s} is 35 or 36:
             cancel event
@@ -456,7 +452,7 @@ on inventory click:
     if {_isdrop} is true:
         cancel event
         if {-invsee::%{_v}%::off} is true:
-            send "{@prefix} {@msg_drop_offline}" to {_v}
+            tr_send({_v}, "{@prefix}", "invendersee", "error.cannot_drop_offline", "&c")
             stop
         set {_it} to {_g}.getItem({_s})
         if {_it} is not set:
@@ -507,10 +503,7 @@ on quit:
         if loop-value is not player:
             if {-invsee::%loop-value%::tu} is {_u}:
                 wait 1 tick
-                if {genre.%player%} is "%{-server.genre.male}%":
-                    send "{@prefix} {@msg_target_left_m}" to loop-value
-                else:
-                    send "{@prefix} {@msg_target_left_f}" to loop-value
+                oiClosed(loop-value, player, "player_left")
                 close loop-value's inventory
     # se era lui a guardare un inventario
     if {-invsee::%player%::gui} is set:
@@ -518,16 +511,18 @@ on quit:
         delete {-invsee::%player%::*}
         remove player from {-invsee::viewers::*}
 
+# Se il server si chiude senza /stop (es. Ctrl + C), "on quit" non parte per chi è ancora dentro
+on skript stop:
+    loop all players:
+        oiSnapshot(loop-player)
+
 on join:
     set {_u} to "%uuid of player%"
     # chi stava guardando questo giocatore da offline: chiudo la GUI
     loop {-invsee::viewers::*}:
         if {-invsee::%loop-value%::tu} is {_u}:
             wait 1 tick
-            if {genre.%player%} is "%{-server.genre.male}%":
-                send "{@prefix} {@msg_target_joined_m}" to loop-value
-            else:
-                send "{@prefix} {@msg_target_joined_f}" to loop-value
+            oiClosed(loop-value, player, "player_joined")
             close loop-value's inventory
     # applico le modifiche fatte mentre era offline
     if oiHas({_u}, "pending") is true:
@@ -548,12 +543,42 @@ on join:
 # copia di sicurezza periodica (utile se il server va in crash)
 every {@snapshot_interval}:
     loop all players:
-        oiSnapshot(loop-player)
+        if loop-player is online:
+            oiSnapshot(loop-player)
+            # Un giocatore ogni 2 tick: salvarli tutti insieme causerebbe uno scatto del server
+            wait 2 ticks
 
 on load:
     loop all players:
         oiSnapshot(loop-player)
     # oiCleanup()
+
+# Elimina le copie dei giocatori offline più vecchie del limite impostato nelle options
+# function oiCleanup():
+#     set {_dir} to new File("{@dir}")
+#     if {_dir}.exists() is false:
+#         stop
+#     set {_fs} to {_dir}.listFiles()
+#     set {_len} to JArray.getLength({_fs})
+#     if {_len} <= 0:
+#         stop
+#     set {_max} to {@snap_days} * 86400
+#     set {_now} to unix timestamp of now
+#     set {_n} to 0
+#     loop integers from 0 to ({_len} - 1):
+#         set {_f} to JArray.get({_fs}, loop-value)
+#         set {_name} to {_f}.getName()
+#         if {_name} ends with ".dat":
+#             set {_u} to {_name}
+#             replace ".dat" in {_u} with ""
+#             # salto chi ha modifiche in attesa di essere applicate
+#             if oiHas({_u}, "pending") is false:
+#                 set {_age} to {_now} - ({_f}.lastModified() / 1000)
+#                 if {_age} > {_max}:
+#                     {_f}.delete()
+#                     add 1 to {_n}
+#     if {_n} > 0:
+#         send "{@prefix} {@msg_cleanup}" to console
 
 # every {@cleanup_interval}:
 #     oiCleanup()

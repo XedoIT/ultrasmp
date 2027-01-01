@@ -1,49 +1,21 @@
 options:
     prefix: &8[&2&lXP&8]
 
-    bottle_name: &6|   Esperienza in Bottiglia   |
-    bottle_lore: &eRaccolta: &6
+    giving_exp: play sound "entity.player.levelup" with volume 1
+    filling_bottle: play sound "item.bottle.fill_dragonbreath" with volume 1
 
-    giving_exp: entity.player.levelup
-    filling_bottle: item.bottle.fill_dragonbreath
+# ---------------------- FUNZIONI ----------------------
 
-command /bottle:
-    subcommand [help]:
-        trigger:
-            bottleHelp(player)
+# Sintassi di /bottle until e /bottle store, nella lingua di p
+function bottleSyntax(p: object, sub: string) :: string:
+    if {_sub} is "until":
+        return "/bottle until %tc_arg({_p}, "bottledexp", "argument.level")%"
+    set {_levels} to tr({_p}, "bottledexp", "argument.levels")
+    return "/bottle store <&exp&6/&e%{_levels}%&6/&emax&6>"
 
-    subcommand until <level: text>:
-        usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/bottle until &6<&elivello&6>
-        suggestions:
-            set {_next} to player's level + 1
-            set the suggestions for the text argument to "%{_next}%"
-        trigger:
-            bottleUntil(player, {_level})
-
-    subcommand store <amount: text>:
-        usage: {@prefix} &cComando incompleto.%nl%{@prefix} &cUtilizza &6/bottle store &6<&exp&6/&elivelli&6/&emax&6>
-        suggestions:
-            set the suggestions for the text argument to "100", "3L" and "max"
-        trigger:
-            bottleStore(player, {_amount})
-
-# Tasto destro su una bottiglia salvata: riscatta l'EXP invece di lanciarla
-on right click with experience bottle:
-    if player's tool is not event-item:
-        stop
-    set {_s} to storedXp(event-item)
-    if {_s} <= 0:
-        stop
-    cancel event
-    set {_have} to item amount of player's tool
-    if {_have} <= 1:
-        set player's tool to air
-    else:
-        set item amount of player's tool to ({_have} - 1)
-    set player's total experience to (player's total experience + {_s})
-    send "{@prefix} &aHai ottenuto &e%{_s}% EXP &ada un'ampolla d'esperienza." to player
-    play sound "{@giving_exp}" with volume 1 at player for player
-
+# Testo di "usage:"
+function bottleUsage(p: object, sub: string) :: string:
+    return tc_usage_text({_p}, "{@prefix}", "error.incomplete_command", bottleSyntax({_p}, {_sub}))
 
 # EXP totale necessaria per raggiungere un certo livello (formula vanilla)
 function xpForLevel(l: number) :: number:
@@ -55,23 +27,22 @@ function xpForLevel(l: number) :: number:
         return round((2.5 * ({_l} ^ 2)) - (40.5 * {_l}) + 360)
     return round((4.5 * ({_l} ^ 2)) - (162.5 * {_l}) + 2220)
 
-# Legge l'EXP salvata in una bottiglia creata con /bottle store (0 se è una bottiglia normale)
+# Legge l'EXP salvata in una bottiglia creata con /bottle store (0 se è una bottiglia normale).
+# Il testo dipende dalla lingua di chi l'ha creata, quindi conta solo il numero nella prima riga della lore
 function storedXp(i: item) :: number:
     set {_l::*} to lore of {_i}
     if {_l::1} is not set:
         return 0
     set {_t} to uncolored {_l::1}
-    if {_t} does not contain "Raccolta: ":
-        return 0
-    replace all "Raccolta: " with "" in {_t}
-    set {_v} to {_t} parsed as integer
+    set {_t} to {_t}.replaceAll("[^0-9]", "")
+    set {_v} to "%{_t}%" parsed as integer
     if {_v} is not set:
         return 0
     return {_v}
 
 function bottleStore(p: player, a: text = ""):
     if {_p}'s tool is not glass bottle:
-        send "{@prefix} &cDevi tenere in mano un'ampolla di vetro vuota." to {_p}
+        tr_send({_p}, "{@prefix}", "bottledexp", "error.empty_bottle_required", "&c")
         stop
     set {_total} to {_p}'s total experience
     set {_arg} to lowercase {_a}
@@ -81,35 +52,38 @@ function bottleStore(p: player, a: text = ""):
         replace all "l" with "" in {_arg}
         set {_lv} to {_arg} parsed as integer
         if {_lv} is not set:
-            send "{@prefix} &cIl valore deve essere un numero." to {_p}
+            tr_send({_p}, "{@prefix}", "bottledexp", "error.not_a_number", "&c")
             stop
         if {_lv} <= 0:
-            send "{@prefix} &cNon puoi conservare 0 livelli EXP." to {_p}
+            tr_send({_p}, "{@prefix}", "bottledexp", "error.zero_levels", "&c")
             stop
         set {_cur} to {_p}'s level
         if {_lv} > {_cur}:
-            send "{@prefix} &cNon hai abbastanza livelli per farlo." to {_p}
+            tr_send({_p}, "{@prefix}", "bottledexp", "error.not_enough_levels", "&c")
             stop
         set {_cost} to xpForLevel({_cur}) - xpForLevel({_cur} - {_lv})
     else:
         set {_cost} to {_arg} parsed as integer
         if {_cost} is not set:
-            send "{@prefix} &cIl valore deve essere un numero." to {_p}
+            tr_send({_p}, "{@prefix}", "bottledexp", "error.not_a_number", "&c")
             stop
         if {_cost} <= 0:
-            send "{@prefix} &cNon puoi conservare 0 EXP." to {_p}
+            tr_send({_p}, "{@prefix}", "bottledexp", "error.zero_exp", "&c")
             stop
     if {_cost} <= 0:
-        send "{@prefix} &cNon hai abbastanza EXP." to {_p}
+        tr_send({_p}, "{@prefix}", "bottledexp", "error.not_enough_exp", "&c")
         stop
     if {_cost} > {_total}:
-        send "{@prefix} &cNon hai abbastanza EXP." to {_p}
+        tr_send({_p}, "{@prefix}", "bottledexp", "error.not_enough_exp", "&c")
         stop
-    set {_bottle} to experience bottle named "{@bottle_name}" with lore "{@bottle_lore}%{_cost}%"
+    set {_name} to tr({_p}, "bottledexp", "bottle.name")
+    set {_name} to colored "&6|   %{_name}%   |"
+    set {_lore} to trv({_p}, "bottledexp", "bottle.collected", "&e", "amount", "&6%{_cost}%")
+    set {_bottle} to experience bottle named {_name} with lore {_lore}
     set {_have} to item amount of {_p}'s tool
     if {_have} > 1:
         if {_p} can't hold {_bottle}:
-            send "{@prefix} &cNon hai abbastanza spazio nell'inventario." to {_p}
+            tr_send({_p}, "{@prefix}", "bottledexp", "error.not_enough_space", "&c")
             stop
     if {_have} <= 1:
         set {_p}'s tool to air
@@ -117,28 +91,90 @@ function bottleStore(p: player, a: text = ""):
         set item amount of {_p}'s tool to ({_have} - 1)
     set {_p}'s total experience to ({_total} - {_cost})
     give {_bottle} to {_p}
-    send "{@prefix} &aHai conservato &e%{_cost}% EXP &ain un'ampolla d'esperienza." to {_p}
-    play sound "{@filling_bottle}" with volume 1 at {_p} for {_p}
+    tr_sendv({_p}, "{@prefix}", "bottledexp", "message.stored", "&a", "exp", "&e%{_cost}% EXP")
+    {@filling_bottle} at {_p} for {_p}
 
 function bottleUntil(p: player, a: text = ""):
     set {_lv} to {_a} parsed as integer
     if {_lv} is not set:
-        send "{@prefix} &cParametro non valido." to {_p}
-        send "{@prefix} &cUtilizza &6/bottle until &6<&elivello&6>" to {_p}
+        tr_send({_p}, "{@prefix}", "bottledexp", "error.invalid_parameter", "&c")
+        tr_sendv({_p}, "{@prefix}", "global", "command.use_sentence", "&c", "command", "&6%bottleSyntax({_p}, "until")%")
         stop
     set {_need} to xpForLevel({_lv}) - {_p}'s total experience
     if {_need} <= 0:
-        send "{@prefix} &cHai già raggiunto il &6livello %{_lv}%&c." to {_p}
+        set {_level} to trv({_p}, "bottledexp", "message.level_number", "&6", "number", {_lv})
+        tr_sendv({_p}, "{@prefix}", "bottledexp", "error.level_already_reached", "&c", "level", {_level})
         stop
-    if {_need} > 1:
-        send "{@prefix} &eHai bisogno di altri &a%{_need}% EXP &eper arrivare al &alivello %{_lv}%&e." to {_p}
-    else:
-        send "{@prefix} &eHai bisogno di &a%{_need}% EXP &eper arrivare al &alivello %{_lv}%&e." to {_p}
+    set {_level} to trv({_p}, "bottledexp", "message.level_number", "&a", "number", {_lv})
+    set {_k} to tc_pkey({_p}, "message.exp_needed", {_need})
+    tr_sendv({_p}, "{@prefix}", "bottledexp", {_k}, "&e", ("exp", "level"), ("&a%{_need}% EXP", {_level}))
 
-function bottleHelp(p: player):
+# incomplete = true: il giocatore ha scritto solo /bottle
+function bottleHelp(p: player, incomplete: boolean = false):
     send "" to {_p}
-    send "&cComando incompleto." to {_p}
+    if {_incomplete} is true:
+        send tc({_p}, "error.incomplete_command", "&c") to {_p}
+    else:
+        send tc({_p}, "command.available", "&7") to {_p}
     send "" to {_p}
-    send " &cUtilizza &6/bottle &euntil <livello>&7: &oCalcola l'esperienza da accumulare per avanzare di livello." to {_p}
-    send " &cUtilizza &6/bottle &estore <xp&6/&elivelli&6/&emax>&7: &oConserva la tua esperienza in ampolle d'esperienza. Utile per metterla da parte o per scambiarla con qualcuno." to {_p}
+    bottleHelpLine({_p}, "until")
+    bottleHelpLine({_p}, "store")
     send "" to {_p}
+
+function bottleHelpLine(p: player, sub: string):
+    set {_c} to "&6%bottleSyntax({_p}, {_sub})%"
+    set {_d} to tr({_p}, "bottledexp", "help.%{_sub}%", "&7&o")
+    set {_line} to trv({_p}, "bottledexp", "help.line", "&c", ("command", "description"), ({_c}, {_d}))
+    send " %{_line}%" to {_p}
+
+# ---------------------- COMANDI ----------------------
+
+command /bottle:
+    executable by: player
+    trigger:
+        bottleHelp(player, true)
+
+    subcommand help:
+        trigger:
+            bottleHelp(player)
+
+    subcommand until [<level: text>]:
+        suggestions:
+            set {_next} to player's level + 1
+            set the suggestions for the text argument to "%{_next}%"
+        trigger:
+            if {_level} is not set:
+                send colored bottleUsage(sender, "until") to sender
+                stop
+            bottleUntil(player, {_level})
+
+    subcommand store [<amount: text>]:
+        suggestions:
+            set the suggestions for the text argument to "100", "3L" and "max"
+        trigger:
+            if {_amount} is not set:
+                send colored bottleUsage(sender, "store") to sender
+                stop
+            bottleStore(player, {_amount})
+
+# ---------------------- EVENTI ----------------------
+
+# Tasto destro su una bottiglia salvata: riscatta l'EXP invece di lanciarla
+on right click with experience bottle:
+    if player's tool is not event-item:
+        # Mano secondaria: lanciandola si perderebbe quasi tutta l'EXP salvata
+        if storedXp(event-item) > 0:
+            cancel event
+        stop
+    set {_s} to storedXp(event-item)
+    if {_s} <= 0:
+        stop
+    cancel event
+    set {_have} to item amount of player's tool
+    if {_have} <= 1:
+        set player's tool to air
+    else:
+        set item amount of player's tool to ({_have} - 1)
+    set player's total experience to (player's total experience + {_s})
+    tr_sendv(player, "{@prefix}", "bottledexp", "message.redeemed", "&a", "exp", "&e%{_s}% EXP")
+    {@giving_exp} at player for player

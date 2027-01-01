@@ -1,0 +1,35 @@
+bottle:
+  name: "Doświadczenie w Butelce"
+  # Do not add other numbers here. {amount} = stored EXP
+  collected: "Zebrane: {amount}"
+
+argument:
+  level: "poziom"
+  levels: "poziomy"
+
+message:
+  # {exp} = e.g. "150 EXP"
+  redeemed: "Otrzymujesz {exp} z butelki doświadczenia."
+  stored: "Zachowano {exp} w butelce doświadczenia."
+  # {level} = "level_number" below
+  exp_needed:
+    one: "Potrzebujesz {exp}, aby osiągnąć {level}."
+    many: "Potrzebujesz jeszcze {exp}, aby osiągnąć {level}."
+  level_number: "poziom {number}"
+
+error:
+  empty_bottle_required: "Musisz trzymać w ręce pustą szklaną butelkę."
+  not_a_number: "Wartość musi być liczbą."
+  zero_levels: "Nie możesz zachować 0 poziomów EXP."
+  zero_exp: "Nie możesz zachować 0 EXP."
+  not_enough_levels: "Nie masz na to wystarczająco poziomów."
+  not_enough_exp: "Nie masz wystarczająco EXP."
+  not_enough_space: "Nie masz wystarczająco miejsca w ekwipunku."
+  invalid_parameter: "Nieprawidłowy parametr."
+  level_already_reached: "Masz już {level}."
+
+help:
+  # {command} = command syntax
+  line: "Użyj {command}: {description}"
+  until: "Oblicza doświadczenie potrzebne do awansu na wyższy poziom."
+  store: "Zachowuje Twoje doświadczenie w butelkach. Przydatne, by je odłożyć lub wymienić z kimś."

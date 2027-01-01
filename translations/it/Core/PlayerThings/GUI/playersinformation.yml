@@ -1,0 +1,63 @@
+# Profile of another player
+title: "Profilo di {player}"
+
+error:
+  cannot_view: "Non puoi consultare il profilo di {player}!"
+  cannot_view_anymore: "Non puoi più consultare il profilo di {player}!"
+  # {setting} = name of the setting, {tab} = name of the settings page
+  you_disabled_profiles: "Hai disattivato \"{setting}\" dalle tue Impostazioni di {tab}."
+  # male/female = gender of the other player
+  target_disabled_profile:
+    male: "Ha disattivato la possibilità di farlo per chiunque."
+    female: "Ha disattivato la possibilità di farlo per chiunque."
+  too_far:
+    male: "{player} si è allontanato troppo: il suo profilo è stato chiuso."
+    female: "{player} si è allontanata troppo: il suo profilo è stato chiuso."
+
+# Button that shows/hides the viewer's own statistics (its name is in settings.yml: setting.compare_own_stats)
+stats_comparison:
+  enabled:
+    line_1: "I valori tra parentesi"
+    line_2: "sono le tue statistiche."
+  disabled:
+    line_1: "Mostra le tue statistiche"
+    line_2: "accanto a quelle di {player}."
+
+admin_bypass:
+  name: "Bypass amministratore"
+  line_1: "Stai consultando un profilo"
+  line_2: "bloccato per tutti."
+
+duel:
+  name: "Sfida a duello"
+  line_1: "Chiedi a {player} di affrontarti"
+  line_2: "in un duello {one_vs_one}."
+  one_vs_one: "uno contro uno"
+  disabled:
+    name: "Duelli disattivati"
+    line_1: "{player} non può duellare."
+
+trade:
+  name: "Scambia"
+  line_1: "Chiedi a {player} di avviare"
+  line_2: "una sessione di scambio."
+  disabled:
+    name: "Scambi disattivati"
+    line_1: "{player} non può scambiare."
+
+# Line 1 is "not_wearing" (armor) or "not_holding" (hands), line 2 is the item: together they form one sentence
+empty_slot:
+  not_wearing: "{player} non sta"
+  not_holding: "{player} non ha"
+  helmet: "indossando nessun elmetto."
+  chestplate: "indossando nessuna corazza."
+  leggings: "indossando gambiere."
+  boots: "indossando stivali."
+  # male/female = gender of the other player
+  off_hand:
+    male: "oggetti nella seconda mano."
+    female: "oggetti nella seconda mano."
+  # male/female = gender of the other player
+  main_hand:
+    male: "nulla in mano."
+    female: "nulla in mano."

@@ -1,0 +1,311 @@
+# Chiusura e riavvio programmati del server.
+#
+# type = "autoshutdown" o "autorestart": è insieme il nome del comando, dei permessi e del file di lingua.
+# Se ne può programmare uno solo alla volta:
+#   {-autoclose.type} = quale dei due è programmato
+#   {-autoclose.end}  = istante esatto in cui scatta (secondi unix). Il tempo rimasto si ricava sempre da qui,
+#                       quindi quello comunicato coincide con quello reale, anche se il server lagga.
+#   {-autoclose.last} = secondi rimasti all'ultimo controllo, per i promemoria
+#   {-autoclose.total} = durata totale in secondi, serve solo per la percentuale della bossbar
+#
+# PERMESSI: autoshutdown.set, .cancel, .add, .remove, .info e gli stessi con autorestart
+# (con autoshutdown.* o autorestart.* il comando senza parametri mostra la sintassi, agli altri mostra il tempo rimasto)
+
+options:
+    prefix_shutdown: &4[&6AUTOSHUTDOWN&4]
+    prefix_restart: &4[&6AUTORESTART&4]
+
+# ---------------------- FUNZIONI ----------------------
+
+function asPrefix(type: string) :: string:
+    if {_type} is "autorestart":
+        return "{@prefix_restart}"
+    return "{@prefix_shutdown}"
+
+# Secondi rimasti (0 se non c'è nulla di programmato)
+function asLeft() :: number:
+    if {-autoclose.end} is not set:
+        return 0
+    return max(0, round({-autoclose.end} - (unix timestamp of now)))
+
+# Programma la chiusura o il riavvio tra "secs" secondi e lo annuncia a tutti
+function asSchedule(type: string, secs: number):
+    # Con add e remove la durata totale cambia quanto il tempo rimasto (asLeft() è ancora quello di prima)
+    set {-autoclose.total} to max({_secs}, ({-autoclose.total} ? 0) + {_secs} - asLeft())
+    set {-autoclose.type} to {_type}
+    set {-autoclose.end} to (unix timestamp of now) + {_secs}
+    set {-autoclose.last} to {_secs}
+    asAnnounce({_type}, {_secs})
+    asBar({_type}, {_secs})
+
+function asClear():
+    delete {-autoclose.type}
+    delete {-autoclose.end}
+    delete {-autoclose.last}
+    delete {-autoclose.total}
+    loop all players:
+        barHide(loop-player, "autoclose.bossbar.%loop-player's uuid%")
+
+# Crea o aggiorna la bossbar col tempo rimasto, a tutti (anche in duello e nell'Arena). Rossa per la chiusura, gialla per il riavvio
+function asBar(type: string, left: number):
+    set {_color} to "red"
+    if {_type} is "autorestart":
+        set {_color} to "yellow"
+    set {_pct} to ({_left} / {-autoclose.total}) * 100
+    set {_time} to "%barTimeColor({_pct})%%FlyEventTimeText({_left})%"
+    loop all players:
+        set {_title} to tr(loop-player, {_type}, "bossbar.title", "&6&l")
+        barShow(loop-player, "autoclose.bossbar.%loop-player's uuid%", "%{_title}% &f- %{_time}%", {_pct}, {_color})
+
+# "Il server verrà chiuso/riavviato tra ...", a tutti
+function asAnnounce(type: string, secs: number):
+    loop all players:
+        asSendTime(loop-player, {_type}, "announcement.closing_in", "&c", {_secs}, "&6")
+    asSendTime(console, {_type}, "announcement.closing_in", "&c", {_secs}, "&6")
+
+# Messaggio semplice, tra due righe vuote
+function asSend(s: commandsender, type: string, k: string, base: string = "&c"):
+    send "" to {_s}
+    tr_send({_s}, asPrefix({_type}), {_type}, {_k}, {_base})
+    send "" to {_s}
+
+# Messaggio con {time}, tra due righe vuote
+function asSendTime(s: commandsender, type: string, k: string, base: string, secs: number, color: string):
+    send "" to {_s}
+    tr_sendv({_s}, asPrefix({_type}), {_type}, {_k}, {_base}, "time", tc_duration({_s}, {_secs}, {_color}, {_base}))
+    send "" to {_s}
+
+# Cosa è programmato e quanto manca. type = comando usato, serve solo se non c'è nulla di programmato
+function asInfo(s: commandsender, type: string):
+    if {-autoclose.end} is not set:
+        asSend({_s}, {_type}, "info.none")
+        stop
+    set {_type} to {-autoclose.type}
+    set {_left} to asLeft()
+    # Singolare solo se il tempo è una sola unità (es. "Rimane 1 minuto")
+    set {_k} to "info.time_left.many"
+    if {_left} is 1, 60, 3600 or 86400:
+        set {_k} to "info.time_left.one"
+    send "" to {_s}
+    tr_send({_s}, asPrefix({_type}), {_type}, "info.active", "&a")
+    tr_sendv({_s}, asPrefix({_type}), {_type}, {_k}, "&6", "time", tc_duration({_s}, {_left}, "&c", "&6"))
+    send "" to {_s}
+
+# Sintassi del comando
+function asUsage(s: commandsender, type: string):
+    set {_prefix} to asPrefix({_type})
+    set {_arg} to tc({_s}, "argument.duration")
+    set {_cmd} to "&6/%{_type}% <&eset &6| &eadd &6| &eremove&6> <&e%{_arg}%&6>"
+    set {_a} to tc({_s}, "error.incomplete_command", "&c")
+    set {_b} to trv({_s}, {_type}, "error.usage", "&c", ("command", "cancel_command", "info_command"), ({_cmd}, "&6/%{_type}% &ecancel", "&6/%{_type}% &einfo"))
+    send colored "%{_prefix}% %{_a}%" to {_s}
+    send colored "%{_prefix}% %{_b}%" to {_s}
+
+# Comando senza parametri, o con un parametro che non esiste
+function asDefault(s: commandsender, type: string):
+    if {_s} has permission "%{_type}%.*":
+        asUsage({_s}, {_type})
+    else:
+        asInfo({_s}, {_type})
+
+# Durata scritta come in /flyevent ("30s", "10m", "2h", "1d") in secondi. Se non è valida avvisa e restituisce -1
+function asGetSeconds(s: commandsender, type: string, t: text) :: number:
+    if {_t} is "":
+        asUsage({_s}, {_type})
+        return -1
+    set {_secs} to FlyEventParseDuration({_t})
+    if {_secs} < 0:
+        tr_sendv({_s}, asPrefix({_type}), "fly", "event.error.invalid_duration", "&c", "examples", "&630s&c, &690m&c, &62h&c, &62d")
+        return -1
+    if {_secs} is 0:
+        tr_send({_s}, asPrefix({_type}), "fly", "event.error.duration_zero", "&c")
+        return -1
+    return {_secs}
+
+# Avvisa che c'è già una chiusura o un riavvio, con i comandi per gestirlo
+function asAlreadyScheduled(s: commandsender):
+    set {_type} to {-autoclose.type}
+    send "" to {_s}
+    tr_send({_s}, asPrefix({_type}), {_type}, "error.already_scheduled", "&c")
+    tr_sendv({_s}, asPrefix({_type}), {_type}, "error.manage_time", "&6", ("add_command", "remove_command", "cancel_command"), ("&e/%{_type}% add", "&e/%{_type}% remove", "&e/%{_type}% cancel"))
+    send "" to {_s}
+
+# Se "type" non è programmato avvisa e restituisce true
+function asNoneScheduled(s: commandsender, type: string) :: boolean:
+    if {-autoclose.end} is set:
+        if {-autoclose.type} is {_type}:
+            return false
+        # È programmato l'altro
+        asAlreadyScheduled({_s})
+        return true
+    set {_arg} to tc_arg({_s}, "global", "argument.duration")
+    send "" to {_s}
+    tr_send({_s}, asPrefix({_type}), {_type}, "error.none_scheduled", "&c")
+    tr_sendv({_s}, asPrefix({_type}), {_type}, "error.schedule_first", "&6", "command", "&e/%{_type}% set %{_arg}%")
+    send "" to {_s}
+    return true
+
+# ---------- Sottocomandi, uguali per /autoshutdown e /autorestart ----------
+
+function asSet(s: commandsender, type: string, duration: text):
+    set {_secs} to asGetSeconds({_s}, {_type}, {_duration})
+    if {_secs} < 0:
+        stop
+    if {-autoclose.end} is set:
+        asAlreadyScheduled({_s})
+        stop
+    asSchedule({_type}, {_secs})
+
+function asCancel(s: commandsender, type: string):
+    if asNoneScheduled({_s}, {_type}) is true:
+        stop
+    asClear()
+    loop all players:
+        asSend(loop-player, {_type}, "announcement.cancelled", "&a")
+    asSend(console, {_type}, "announcement.cancelled", "&a")
+
+function asAdd(s: commandsender, type: string, duration: text):
+    set {_secs} to asGetSeconds({_s}, {_type}, {_duration})
+    if {_secs} < 0:
+        stop
+    if asNoneScheduled({_s}, {_type}) is true:
+        stop
+    asSendTime({_s}, {_type}, "message.you_added", "&a", {_secs}, "&e")
+    asSchedule({_type}, asLeft() + {_secs})
+
+function asRemove(s: commandsender, type: string, duration: text):
+    set {_secs} to asGetSeconds({_s}, {_type}, {_duration})
+    if {_secs} < 0:
+        stop
+    if asNoneScheduled({_s}, {_type}) is true:
+        stop
+    set {_left} to asLeft()
+    if {_secs} >= {_left}:
+        send "" to {_s}
+        tr_sendv({_s}, asPrefix({_type}), {_type}, "error.time_left_is", "&c", ("time", "command"), (tc_duration({_s}, {_left}, "&6", "&c"), "&6/%{_type}% cancel"))
+        send "" to {_s}
+        stop
+    asSendTime({_s}, {_type}, "message.you_removed", "&a", {_secs}, "&e")
+    asSchedule({_type}, {_left} - {_secs})
+
+# ---------------------- COMANDI ----------------------
+
+command /autoshutdown:
+    description: Gestisci la chiusura programmata del server.
+    executable by: player and console
+    trigger:
+        asDefault(sender, "autoshutdown")
+
+    subcommand set [<duration: text>]:
+        permission: autoshutdown.set
+        suggestions:
+            set the suggestions for the text argument to "30s", "5m", "10m", "30m", "1h"
+        trigger:
+            asSet(sender, "autoshutdown", {_duration} ? "")
+
+    subcommand cancel:
+        permission: autoshutdown.cancel
+        trigger:
+            asCancel(sender, "autoshutdown")
+
+    subcommand add [<duration: text>]:
+        permission: autoshutdown.add
+        suggestions:
+            set the suggestions for the text argument to "30s", "5m", "10m", "30m", "1h"
+        trigger:
+            asAdd(sender, "autoshutdown", {_duration} ? "")
+
+    subcommand remove [<duration: text>]:
+        permission: autoshutdown.remove
+        suggestions:
+            set the suggestions for the text argument to "30s", "5m", "10m", "30m", "1h"
+        trigger:
+            asRemove(sender, "autoshutdown", {_duration} ? "")
+
+    subcommand info:
+        permission: autoshutdown.info
+        trigger:
+            asInfo(sender, "autoshutdown")
+
+    subcommand <unknown: text>:
+        trigger:
+            asDefault(sender, "autoshutdown")
+
+command /autorestart:
+    description: Gestisci il riavvio programmato del server.
+    executable by: player and console
+    trigger:
+        asDefault(sender, "autorestart")
+
+    subcommand set [<duration: text>]:
+        permission: autorestart.set
+        suggestions:
+            set the suggestions for the text argument to "30s", "5m", "10m", "30m", "1h"
+        trigger:
+            asSet(sender, "autorestart", {_duration} ? "")
+
+    subcommand cancel:
+        permission: autorestart.cancel
+        trigger:
+            asCancel(sender, "autorestart")
+
+    subcommand add [<duration: text>]:
+        permission: autorestart.add
+        suggestions:
+            set the suggestions for the text argument to "30s", "5m", "10m", "30m", "1h"
+        trigger:
+            asAdd(sender, "autorestart", {_duration} ? "")
+
+    subcommand remove [<duration: text>]:
+        permission: autorestart.remove
+        suggestions:
+            set the suggestions for the text argument to "30s", "5m", "10m", "30m", "1h"
+        trigger:
+            asRemove(sender, "autorestart", {_duration} ? "")
+
+    subcommand info:
+        permission: autorestart.info
+        trigger:
+            asInfo(sender, "autorestart")
+
+    subcommand <unknown: text>:
+        trigger:
+            asDefault(sender, "autorestart")
+
+# ---------------------- EVENTI ----------------------
+
+on join:
+    wait 2 seconds
+    if player is online:
+        if {-autoclose.end} is set:
+            asInfo(player, {-autoclose.type})
+
+every second:
+    {-autoclose.end} is set
+    set {_type} to {-autoclose.type}
+    set {_left} to asLeft()
+    if {_left} is 0:
+        # Senza queste variabili il timer è fermo e non si può più annullare
+        asClear()
+        set {_action} to "stop"
+        if {_type} is "autorestart":
+            set {_action} to "restart"
+        # Avvisa in chat, espelle tutti e poi chiude o riavvia (vedi CoreCodes.sk)
+        serverClose({_action}, asPrefix({_type}))
+        stop
+    asBar({_type}, {_left})
+    # Promemoria: scatta quando si supera una soglia, così non viene saltato nemmeno se il server lagga
+    loop 300, 240, 180, 120, 60, 30, 10, 5, 4, 3, 2 and 1:
+        if {-autoclose.last} > loop-value:
+            if {_left} <= loop-value:
+                set {_announce} to loop-value
+    set {-autoclose.last} to {_left}
+    if {_announce} is set:
+        asAnnounce({_type}, {_left})
+
+on load:
+    # Vecchia variabile (minuti rimasti): da togliere al primo avvio dopo l'Update
+    delete {autoshutdown.cooldown}
+
+on unload:
+    asClear()

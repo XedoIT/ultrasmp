@@ -1,0 +1,138 @@
+import:
+    org.bukkit.event.block.BlockDropItemEvent
+
+options:
+    toggle_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+
+# Oggetti che crollano da soli un pezzo alla volta quando si rompe il blocco che li regge
+function telekinesisIsChain(b: block) :: boolean:
+    if "%type of {_b}%" contains "sugar cane" or "bamboo" or "cactus" or "kelp" or "vine" or "chorus":
+        return true
+    return false
+
+# Quanti pezzi ci sono di seguito a partire dal blocco b, nella direzione d (massimo 26)
+function telekinesisCount(b: block, d: vector) :: number:
+    set {_n} to 0
+    set {_x} to block at (location of {_b} ~ {_d})
+    while {_n} < 26:
+        if telekinesisIsChain({_x}) is false:
+            stop loop
+        add 1 to {_n}
+        set {_x} to block at (location of {_x} ~ {_d})
+    return {_n}
+
+# true se l'oggetto può essere stato rilasciato da uno dei blocchi indicati (es. "kelp plant" rilascia "kelp")
+function telekinesisMatches(i: item, types: objects) :: boolean:
+    set {_name} to "%type of {_i}%"
+    loop {_types::*}:
+        if "%loop-value%" contains {_name}:
+            return true
+        if {_name} contains "chorus":
+            if "%loop-value%" contains "chorus":
+                return true
+    return false
+
+command /telekinesis [<target: offline player>]:
+    permission: telekinesis.use
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to suggestOnline(sender)
+    trigger:
+        if {_target} is not set:
+            if sender is not player:
+                tr_send(sender, "%{-server.prefix::main}%", "global", "error.players_only", "&c")
+                stop
+            else:
+                if {telekinesis.%player%} is not set:
+                    set {telekinesis.%player%} to true
+                    tr_send(sender, "%{-server.prefix::main}%", "telekinesis", "loot.to_inventory", "&a")
+                else:
+                    delete {telekinesis.%player%}
+                    tr_send(sender, "%{-server.prefix::main}%", "telekinesis", "loot.to_ground", "&c")
+                {@toggle_sound} at player for player
+                stop
+        else:
+            if {_target} is not online:
+                tc_offline(sender, "%{-server.prefix::main}%", {_target})
+                stop
+            else:
+                if {telekinesis.%{_target}%} is not set:
+                    set {telekinesis.%{_target}%} to true
+                    tr_send({_target}, "%{-server.prefix::main}%", "telekinesis", "loot.to_inventory", "&a")
+                    tr_sendv(sender, "%{-server.prefix::main}%", "telekinesis", "target.enabled", "&a", "player", "&b%nick({_target})%")
+                else:
+                    delete {telekinesis.%{_target}%}
+                    tr_send({_target}, "%{-server.prefix::main}%", "telekinesis", "loot.to_ground", "&c")
+                    tr_sendv(sender, "%{-server.prefix::main}%", "telekinesis", "target.disabled", "&c", "player", "&6%nick({_target})%")
+                {@toggle_sound} at {_target} for {_target}
+
+# Gli oggetti rilasciati davvero dal blocco (e da ciò che ci era attaccato) vanno nell'inventario:
+# essendo quelli originali non possono duplicarsi e l'esperienza dei minerali non va persa
+on BlockDropItemEvent:
+    set {_p} to event.getPlayer()
+    if {telekinesis.%{_p}%} is not true:
+        stop
+    set {_drops::*} to ...event.getItems()
+    loop {_drops::*}:
+        set {_e} to loop-value
+        set {_item} to {_e}.getItemStack()
+        if {_p} can hold {_item}:
+            give {_item} to {_p}
+            event.getItems().remove({_e})
+
+# Canna da zucchero, cactus, alghe...: i pezzi successivi cadono nei tick seguenti, senza che nessuno li abbia rotti
+on break with priority highest:
+    if {telekinesis.%player%} is true:
+        if player's gamemode is not creative:
+            set {_b} to event-block
+            set {_p} to player
+            set {_up} to telekinesisCount({_b}, vector(0,1,0))
+            set {_down} to telekinesisCount({_b}, vector(0,-1,0))
+            set {_n} to {_up} + {_down}
+            if {_n} is 0:
+                stop
+            loop blocks within (location of {_b} ~ vector(0,{_down} * -1,0)) and (location of {_b} ~ vector(0,{_up},0)):
+                add type of loop-block to {_types::*}
+            set {_l} to location of {_b}
+            loop ({_n} + 3) times:
+                wait 1 tick
+                if {_p} is not online:
+                    stop
+                loop all dropped items in radius ({_n} + 2) of {_l}:
+                    set {_e} to loop-value-2
+                    # Solo oggetti appena comparsi, non lanciati da un giocatore e sulla colonna del blocco
+                    if {_e}.getTicksLived() <= 2:
+                        if {_e}.getThrower() is not set:
+                            set {_item} to {_e}.getItemStack()
+                            if telekinesisMatches({_item}, {_types::*}) is true:
+                                if {_p} can hold {_item}:
+                                    give {_item} to {_p}
+                                    {_e}.remove()
+
+on death of living entity:
+    if victim is not a player:
+        if attacker is a player:
+            if {telekinesis.%attacker%} is true:
+                # Prima copio la lista: togliendo oggetti mentre la si legge, alcuni verrebbero saltati
+                set {_drops::*} to drops
+                clear drops
+                loop {_drops::*}:
+                    if attacker can hold loop-value:
+                        give loop-value to attacker
+                    else:
+                        add loop-value to drops
+
+on join:
+    # Il client invia la sua lingua poco dopo l'ingresso
+    wait 1 second
+    if player is not online:
+        stop
+    if {telekinesis.%player%} is true:
+        if player does not have permission "telekinesis.keep":
+            delete {telekinesis.%player%}
+            tr_send(player, "%{-server.prefix::main}%", "telekinesis", "on_join.disabled", "&c")
+            tr_send(player, "%{-server.prefix::main}%", "telekinesis", "on_join.disabled_info", "&c")
+        else:
+            tr_send(player, "%{-server.prefix::main}%", "telekinesis", "on_join.still_active", "&a")
+            tr_send(player, "%{-server.prefix::main}%", "telekinesis", "on_join.still_active_info", "&a")
+        {@toggle_sound} at player for player

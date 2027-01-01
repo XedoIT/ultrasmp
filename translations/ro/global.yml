@@ -1,126 +1,321 @@
 common:
-  smp_profile: "Profilo SMP"
-  here: "qui"
-  to_enable: "Clicca per attivare."
-  to_disable: "Clicca per disattivare."
-  settings: "Impostazioni"
+  smp_profile: "Profil SMP"
+  here: "aici"
+  to_enable: "Click pentru a activa."
+  to_disable: "Click pentru a dezactiva."
+  settings: "Setări"
+  answer_yes: "Da"
+  answer_no: "Nu"
+  you: "Tu"
+  you_are_ghost: "Ești o fantomă!"
+  never: "Niciodată"
+  line_to_teleport: "pentru a te teleporta."
+  selected: "SELECTAT!"
+  to_select: "Click pentru a selecta."
+  unknown_player: "Necunoscut"
+  unknown_dimension: "Necunoscută"
+  server_utility: "Utilități server"
+  # {season} = season name, {time} = e.g. "12 giorni"
+  next_season: "Următorul anotimp: {season} (peste {time})"
+
 argument:
   # Name of a command argument. The < > or [ ] around it are added by the script
-  player: "giocatore"
+  player: "jucător"
+  new_name: "nume nou"
+  number: "număr"
+  whole_number: "număr întreg"
+  minutes: "minute"
+  duration: "durată"
+  command: "comandă"
+
 command:
   # {command} = command syntax
-  usage: "Utilizzo: {command}"
-  use: "Utilizza {command}"
-  available: "Comandi che puoi eseguire:"
+  usage: "Utilizare: {command}"
+  use: "Folosește {command}"
+  use_sentence: "Folosește {command}."
+  available: "Comenzi pe care le poți folosi:"
+
 format:
   label_value: "{label}: {value}"
-  fame_amount: "{amount} Fama"
-  fame_total: "({total} totale)"
+  fame_amount: "{amount} Faimă"
+  fame_total: "({total} în total)"
+
+field:
+  player: "Jucător"
+  name: "Nume"
+  owner: "Proprietar"
+  position: "Poziție"
+  dimension: "Dimensiune"
+  playtime_hours: "Ore de joc"
+  created_date: "Data creării"
+  last_used: "Ultima utilizare"
+  reason: "Motiv"
+
+sort:
+  created: "Creare"
+  last_used: "Utilizare"
+  newest_first: "de la cele mai recente"
+  oldest_first: "de la cele mai vechi"
+
+# one = singular, many = plural
+time:
+  second:
+    one: "{count} s"
+    many: "{count} s"
+  minute:
+    one: "{count} min"
+    many: "{count} min"
+  hour:
+    one: "{count} h"
+    many: "{count} h"
+  day:
+    one: "{count} zi"
+    many: "{count} zile"
+  month:
+    one: "{count} lună"
+    many: "{count} luni"
+  year:
+    one: "{count} an"
+    many: "{count} ani"
+  ago: "acum {time}"
+  and: "{first} și {second}"
+
 gui:
   back_button:
-    name: "Indietro"
+    name: "Înapoi"
     # {previous} = Previous visited GUI (e.g. SMP Profile)
-    line_1: "Torna a {previous}."
+    line_1: "Înapoi la {previous}."
   close_button:
-    name: "Chiudi"
+    name: "Închide"
     # {server} = server name (Ultra SMP)
-    line_1: "Torna alla {server}."
-  next_page: "Pagina successiva"
-  previous_page: "Pagina precedente"
-  right: "destro"
-  left: "sinistro"
+    line_1: "Înapoi pe {server}."
+  next_page: "Pagina următoare"
+  previous_page: "Pagina anterioară"
+  to_page: "La pagina {page}"
+  page_indicator: "Pagina {page}/{pages}"
+  filter: "Filtru"
+  right: "dreapta"
+  left: "stânga"
+
+# {click} = left / right
+hint:
+  teleport: "Click {click}: teleportează-te."
+  sort_method: "Click {click}: schimbă metoda."
+  sort_reverse: "Click {click}: inversează ordinea."
+
 stat:
-  biome: "Bioma"
-  inventory: "Inventario"
+  biome: "Biom"
+  inventory: "Inventar"
+
+# Date, time and season lines (/calendar and RealisticSeasons)
+season_info:
+  date: "Data: {date}"
+  time: "Ora: {time}"
+  current_season: "Anotimpul actual: {season}"
+  outside_temperature: "Temperatura exterioară: {temperature}"
+
 label:
-  note: "NOTA"
-  warning: "ATTENZIONE!"
-  reminder: "RICORDA!"
+  note: "NOTĂ"
+  warning: "ATENȚIE!"
+  reminder: "NU UITA!"
   includes: "Include:"
-  fame: "Fama"
-  reputation: "Reputazione"
-  console: "console"
+  fame: "Faimă"
+  reputation: "Reputație"
+  console: "consolă"
+  instructions: "INSTRUCȚIUNI"
+
 toggle:
-  enabled: "Hai attivato: {setting}."
-  disabled: "Hai disattivato: {setting}."
+  enabled: "Ai activat: {setting}."
+  disabled: "Ai dezactivat: {setting}."
+
 error:
-  player_name_required: "Specifica il nome di un giocatore."
-  player_offline: "{player} è offline."
-  player_never_played: "{player} non ha ancora giocato in questo server!"
-  players_only: "Solo i giocatori possono eseguire questo comando."
-  incomplete_command: "Comando incompleto."
-  unknown_parameter: "Parametro sconosciuto."
-  unknown_command: "Comando sconosciuto!"
-  incomplete_or_unknown: "Comando incompleto o parametro sconosciuto."
-  no_extra_parameters: "Questo comando non richiede parametri aggiuntivi."
-  number_greater_than_zero: "Il numero deve essere maggiore di 0!"
-  number_positive: "Il numero deve essere positivo!"
+  player_name_required: "Specifică numele unui jucător."
+  player_offline: "{player} este offline."
+  player_never_played: "{player} nu a jucat încă pe acest server!"
+  player_unknown: "Nu cunosc niciun jucător cu acel nume!"
+  players_only: "Doar jucătorii pot folosi această comandă."
+  incomplete_command: "Comandă incompletă."
+  unknown_parameter: "Parametru necunoscut."
+  unknown_command: "Comandă necunoscută."
+  no_data: "Nu am găsit date pentru {player}."
+  incomplete_or_unknown: "Comandă incompletă sau parametru necunoscut."
+  no_extra_parameters: "Această comandă nu necesită parametri suplimentari."
+  number_greater_than_zero: "Numărul trebuie să fie mai mare decât 0!"
+  number_positive: "Numărul trebuie să fie pozitiv!"
   self_target:
-    male: "Non puoi eseguire questo comando su te stesso!"
-    female: "Non puoi eseguire questo comando su te stessa!"
+    male: "Nu poți folosi această comandă asupra ta!"
+    female: "Nu poți folosi această comandă asupra ta!"
+  try_later: "Încearcă din nou mai târziu."
+
 effect:
-  unluck: "Sfortuna"
-  weakness: "Debolezza"
-  mining_fatigue: "Affaticamento"
-  slowness: "Lentezza"
-  blindness: "Cecità"
-  strength: "Forza"
-  luck: "Fortuna"
-  haste: "Sollecitudine"
-  resistance: "Resistenza"
-  regeneration: "Rigenerazione"
-  speed: "Velocità"
-  hero_of_the_village: "Eroicità"
+  unluck: "Ghinion"
+  weakness: "Slăbiciune"
+  mining_fatigue: "Istovire"
+  slowness: "Încetineală"
+  blindness: "Orbire"
+  strength: "Forță"
+  luck: "Noroc"
+  haste: "Grabă"
+  resistance: "Rezistență"
+  regeneration: "Regenerare"
+  speed: "Viteză"
+  hero_of_the_village: "Eroul satului"
+
 # Reputation names. male/female = grammatical gender of the player (same text if the language has no gender)
 ranks:
   minus_5:
-    male: "Perfido"
-    female: "Perfida"
+    male: "Perfid"
+    female: "Perfidă"
   minus_4:
-    male: "Malvagio"
-    female: "Malvagia"
+    male: "Malefic"
+    female: "Malefică"
   minus_3:
-    male: "Vile"
-    female: "Vile"
+    male: "Josnic"
+    female: "Josnică"
   minus_2:
-    male: "Spregevole"
-    female: "Spregevole"
+    male: "Detestabil"
+    female: "Detestabilă"
   minus_1:
-    male: "Aggressivo"
-    female: "Aggressiva"
+    male: "Agresiv"
+    female: "Agresivă"
   zero:
-    male: "Neutrale"
-    female: "Neutrale"
+    male: "Neutru"
+    female: "Neutră"
   plus_1:
-    male: "Perbene"
-    female: "Perbene"
+    male: "Cumsecade"
+    female: "Cumsecade"
   plus_2:
-    male: "Gentile"
-    female: "Gentile"
+    male: "Amabil"
+    female: "Amabilă"
   plus_3:
-    male: "Affidabile"
-    female: "Affidabile"
+    male: "De încredere"
+    female: "De încredere"
   plus_4:
-    male: "Altruista"
-    female: "Altruista"
+    male: "Altruist"
+    female: "Altruistă"
   plus_5:
-    male: "Affabile"
-    female: "Affabile"
+    male: "Prietenos"
+    female: "Prietenoasă"
   plus_6:
-    male: "Puro"
-    female: "Pura"
+    male: "Pur"
+    female: "Pură"
   plus_7:
-    male: "Migliore"
-    female: "Migliore"
+    male: "Cel mai bun"
+    female: "Cea mai bună"
   plus_8:
-    male: "Speciale"
-    female: "Speciale"
+    male: "Special"
+    female: "Specială"
   plus_9:
-    male: "Strepitoso"
-    female: "Strepitosa"
+    male: "Extraordinar"
+    female: "Extraordinară"
   plus_10:
-    male: "Stupendo"
-    female: "Stupenda"
+    male: "Minunat"
+    female: "Minunată"
   plus_11:
-    male: "Nerd"
-    female: "Nerd"
+    male: "Tocilar"
+    female: "Tocilară"
+
+# Kick screen shown when the server is about to close. Lines 1 and 2 form one sentence
+shutdown_screen:
+  line_1: "{server} se va închide în câteva momente,"
+  # Used instead of line 1 when the server restarts
+  restart_line_1: "{server} se va reporni în câteva momente,"
+  line_2: "așa că {early_exit}."
+  early_exit: "te-am deconectat mai devreme"
+
+button:
+  accept: "ACCEPTĂ"
+  deny: "REFUZĂ"
+  cancel: "ANULEAZĂ"
+  block: "BLOCHEAZĂ"
+
+request:
+  # {time} = e.g. "30 secondi"
+  # male/female = gender of the other player
+  time_to_accept:
+    male: "Are {time} pentru a accepta."
+    female: "Are {time} pentru a accepta."
+  you_have_time_to_accept: "Ai {time} pentru a accepta."
+  to_cancel: "Pentru a anula cererea:"
+  accept_hover: "Click pentru a accepta cererea lui {player}"
+  deny_hover: "Click pentru a refuza cererea lui {player}"
+  block_hover: "Click pentru a-l bloca pe {player}"
+  you_accepted: "Ai acceptat cererea lui {player}."
+  # male/female = gender of {player}
+  player_quit:
+    male: "{player} a ieșit de pe server: cerere anulată."
+    female: "{player} a ieșit de pe server: cerere anulată."
+  # Shown to both players, followed by the time left. {player} = the other player
+  bossbar:
+    teleport: "Cerere de teleportare: {player}"
+    duel: "Provocare la duel: {player}"
+    trade: "Cerere de schimb: {player}"
+
+help_list:
+  this_list: "Afișează această listă."
+
+combat:
+  kills: "Ucideri"
+  deaths: "Decese"
+  assists: "Asistențe"
+  damage_inflicted: "Provocate"
+  damage_suffered: "Primite"
+  arena_wins: "Arene câștigate"
+  statistics: "Statistici"
+  damage: "Daune"
+  # Number of kills in a sentence. one = singular, many = plural
+  kill_count:
+    one: "ucideri: {count}"
+    many: "ucideri: {count}"
+
+difficulty:
+  name:
+    peaceful: "Pașnică"
+    easy: "Ușoară"
+    normal: "Normală"
+    hard: "Grea"
+    hardcore: "Hardcore"
+
+pvp:
+  status:
+    enabled: "PvP activat"
+    disabled: "PvP dezactivat"
+  announcement:
+    global_enabled: "PvP global activat!"
+    global_disabled: "PvP global dezactivat!"
+  action_bar:
+    prepare_weapons: "Pregătește-ți armele."
+    time_to_fight: "Este timpul să lupți!"
+    put_away_weapons: "Pune armele deoparte."
+    no_more_fighting: "Nu mai trebuie să lupți!"
+  error:
+    pvp_disabled: "PvP-ul este dezactivat!"
+
+uptime:
+  # {start_date} = date and time the server started
+  online_since: "Serverul este online de {days}, {hours}, {minutes} și {seconds} ({start_date})."
+  action_bar:
+    server_uptime: "Timp de funcționare a serverului: {time}"
+
+notification:
+  disable_in_settings: "Poți dezactiva această notificare de aici: {settings_link} ({profile_name})."
+  settings_link_hover: "Click pentru a deschide setările"
+
+name:
+  allowed_characters: "Poți folosi doar litere {not} diacritice, cifre, cratime și liniuțe de subliniere."
+  not_word: "FĂRĂ"
+
+beta_notice:
+  title: "ANUNȚ {server}"
+  still_in_beta: "Serverul este încă în {beta_label} și ai putea întâlni {bugs_label} și {instability_label}."
+  features_may_change: "Funcționalitățile ar putea {may_change_label} sau {may_be_removed_label} în timpul dezvoltării."
+  check_progress: "Poți consulta {progress_table_label} dând click {link_label}."
+  read_changelog: "Poți consulta {latest_changelog_label} dând click {link_label}."
+  term:
+    beta: "BETA"
+    bugs: "buguri"
+    instability_problems: "probleme de instabilitate"
+    may_change: "suferi modificări"
+    may_be_removed: "fi eliminate"
+    progress_table: "tabelul progresului"
+    latest_changelog: "cel mai recent changelog"

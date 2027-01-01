@@ -1,0 +1,95 @@
+error:
+  self:
+    male: "You can't challenge yourself!"
+    female: "You can't challenge yourself!"
+  cannot_receive: "{player} can't receive duel challenges."
+  blocked_you: "{player} has blocked your duel challenges."
+  already_challenged: "You have already challenged {player}! Wait for a reply."
+  # {button} = clickable accept button
+  already_challenged_you: "{player} has already challenged you! Click {button} to start the duel."
+  not_challenged_you: "{player} hasn't challenged you recently."
+  you_did_not_challenge: "You haven't challenged {player} recently."
+  not_in_duel: "You are not in a duel!"
+# Reasons why a duel cannot start
+problem:
+  self:
+    in_duel: "You are already in a duel!"
+    in_arena: "You are in the Arena!"
+    gamemode: "You are in a game mode that doesn't allow duels!"
+    god: "You are in God mode!"
+  other:
+    in_duel: "{player} is already in a duel!"
+    in_arena: "{player} is in the Arena!"
+    gamemode: "{player} is in a game mode that doesn't allow duels!"
+    ghost: "{player} is a ghost!"
+    god: "{player} is in God mode!"
+request:
+  sent: "You have challenged {player} to a duel."
+  received: "{player} has challenged you to a duel!"
+  safety: "During the duel, nobody will lose item durability, inventory, experience or Fame."
+  accept_hover: "Click to accept {player}'s challenge"
+  deny_hover: "Click to deny {player}'s challenge"
+  expired_sender: "{player} didn't accept your challenge in time."
+  expired_receiver: "The duel challenge from {player} has expired."
+  you_denied: "You have denied {player}'s challenge."
+  player_denied: "{player} has denied your duel challenge."
+  you_cancelled: "You have cancelled the challenge to {player}."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} has cancelled the challenge he sent you."
+    female: "{player} has cancelled the challenge she sent you."
+toggle:
+  enabled: "You have enabled receiving duel challenges for {player}."
+  enabled_target: "From now on, other players can challenge you to a duel."
+  disabled: "You have disabled receiving duel challenges for {player}."
+  disabled_target: "From now on, other players can no longer challenge you to a duel."
+block:
+  already: "You have already blocked {player}'s challenges!"
+  done: "From now on, {player} can no longer challenge you to a duel."
+  not_blocked: "You haven't blocked {player}'s challenges!"
+  removed: "From now on, {player} can challenge you to a duel."
+help:
+  title: "DUEL COMMAND LIST"
+  duel: "Challenge a player."
+  accept: "Accept a player's duel challenge."
+  deny: "Deny a player's duel challenge."
+  cancel: "Cancel the duel challenge sent to a player."
+  block: "Prevent a player from challenging you to a duel."
+  unblock: "Allow a player to challenge you to a duel again."
+  toggle: "Enable or disable receiving duel challenges for a player."
+start:
+  preparing: "The duel against {player} is about to start: get ready!"
+  countdown_subtitle: "Get ready to duel!"
+  go_title: "GO!"
+  go_subtitle: "May the best player win!"
+  # Shown when the challenge is accepted outside Survival or in God mode. {gamemode} = Survival
+  gamemode_reset: "You are back in {gamemode} for the duel."
+  god_disabled: "Your God mode has been disabled for the duel."
+protection:
+  # {time} = e.g. "8 secondi"
+  started: "You are immune to damage and glowing for {time}."
+  ended: "Immunity and glowing have ended."
+result:
+  ko:
+    winner: "You won the duel against {player}!"
+    loser: "You lost the duel against {player}."
+  forfeit:
+    winner: "{player} has forfeited the duel: you win!"
+    loser: "You have forfeited the duel against {player}."
+  quit:
+    winner: "{player} has left {server}: you won the duel!"
+    loser: "You left {server} during the duel against {player}."
+  duration: "Duel duration: {duration}."
+  victory_title: "VICTORY!"
+  defeat_title: "DEFEAT"
+  broadcast: "{winner} won the duel against {loser}!"
+combat:
+  blocked_interaction: "You can't interact with that block during a duel."
+  only_opponent: "You can only attack your opponent."
+  # male/female = gender of {player}
+  target_in_duel:
+    male: "You can't attack {player}: he is in a duel."
+    female: "You can't attack {player}: she is in a duel."
+  no_commands: "You can't run commands during a duel!"
+bossbar:
+  in_duel: "Dueling {player}"

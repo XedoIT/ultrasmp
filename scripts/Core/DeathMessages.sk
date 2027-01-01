@@ -1,0 +1,97 @@
+# Messaggi di morte nella lingua scelta da ogni giocatore, con il solo nome del mob (senza livello e vita).
+#
+# Minecraft invia i messaggi di morte senza testo: la frase la scrive il client, nella lingua impostata in Minecraft.
+# Come per i nomi dei mob (Core/AuraMobs.sk), qui i testi vengono dati al server, che li invia a ciascun giocatore
+# nella lingua scelta (vedi Core/Impostazioni/LanguageSync.sk).
+#
+# - Frasi: "deathmessages.yml". Le chiavi sono quelle di Minecraft, con "-" al posto dei punti:
+#   "mob-item" dentro "attack" è "death.attack.mob.item". Se una frase manca, la scrive il client
+# - Nomi dei mob: gli stessi usati da Core/AuraMobs.sk
+# - Oggetti che uccidono senza un responsabile (es. la freccia di un distributore): "object" in "deathmessages.yml"
+
+import:
+    java.text.MessageFormat
+    java.util.ArrayList
+    java.util.Locale
+    net.kyori.adventure.key.Key
+    net.kyori.adventure.text.Component
+    net.kyori.adventure.text.TranslatableComponent
+    net.kyori.adventure.text.event.HoverEvent
+    net.kyori.adventure.text.serializer.json.JSONComponentSerializer
+    net.kyori.adventure.translation.GlobalTranslator
+    net.kyori.adventure.translation.TranslationStore
+
+# ---------------------- FUNZIONI ----------------------
+
+function dmUnload():
+    if {-dm.store} is set:
+        GlobalTranslator.translator().removeSource({-dm.store})
+    delete {-dm.store}
+
+function dmLoad():
+    dmUnload()
+    set {_store} to TranslationStore.messageFormat(Key.key("ultrasmp", "death_messages"))
+    {_store}.defaultLocale(Locale.forLanguageTag("en"))
+    loop {-tr::locales::*}:
+        set {_lang} to loop-value
+        set {_loc} to Locale.forLanguageTag({_lang})
+        loop {-tr::cfg::%{_lang}%::deathmessages::*}:
+            set {_cfg} to loop-value-2
+            loop ...{_cfg}.getKeys(true):
+                if {_cfg}.isString(loop-value-3) is true:
+                    # Java usa i numeri al posto dei nomi dei segnaposti e vuole gli apostrofi raddoppiati
+                    set {_t} to {_cfg}.getString(loop-value-3).replace("'", "''")
+                    set {_t} to {_t}.replace("{player}", "{0}").replace("{message}", "{0}").replace("{killer}", "{1}").replace("{link}", "{1}").replace("{item}", "{2}")
+                    {_store}.register("death.%loop-value-3.replace("-", ".")%", {_loc}, new MessageFormat({_t}, {_loc}))
+    GlobalTranslator.translator().addSource({_store})
+    set {-dm.store} to {_store}
+
+# "[Lv. 4] Zombie | 45/45 ❤" -> "Zombie". Il nome completo si legge passandoci sopra con il mouse.
+# Giocatori e mob rinominati con una targhetta non cambiano
+function dmShort(m: object) :: object:
+    if {_m} is not an instance of TranslatableComponent:
+        return {_m}
+    set {_args} to new ArrayList()
+    loop ...{_m}.arguments():
+        set {_a} to loop-value.asComponent()
+        set {_hover} to {_a}.hoverEvent()
+        if {_hover} is set:
+            set {_json} to JSONComponentSerializer.json().serialize({_a})
+            # Nome creato da AuraMobs (con il livello) oppure nome normale di Minecraft
+            if {_json} contains "ultrasmp.mob_level" or "entity.minecraft.":
+                set {_type} to {_hover}.value().type().value()
+                if {-am.mob::%{_type}%} is set:
+                    if {_json} contains "ultrasmp.mob_level":
+                        set {_hover} to HoverEvent.showText({_a})
+                    # Il riquadro va sul testo esterno: la traduzione dei nomi dei mob restituisce solo il testo
+                    set {_a} to Component.text("").append(Component.translatable("ultrasmp.mobs.%{_type}%")).hoverEvent({_hover})
+                else if {-dm.store}.contains("death.object.%{_type}%") is true:
+                    set {_a} to Component.translatable("death.object.%{_type}%").hoverEvent({_hover})
+        {_args}.add({_a})
+    return {_m}.arguments({_args})
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Attende che Translations.sk abbia caricato le lingue
+    wait 1 second
+    dmLoad()
+
+on unload:
+    dmUnload()
+
+# Dopo gli altri script, che possono togliere il messaggio
+on death of player with priority highest:
+    set {_m} to event.deathMessage()
+    if {_m} is set:
+        event.deathMessage(dmShort({_m}))
+
+on command:
+    # Solo console e staff: altrimenti chiunque potrebbe appesantire il server scrivendo un comando con "reload"
+    if sender is a player:
+        if sender is not op:
+            if sender doesn't have permission "debug.commands":
+                stop
+    if command contains "reload":
+        wait 2 seconds
+        dmLoad()

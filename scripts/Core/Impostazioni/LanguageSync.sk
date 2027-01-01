@@ -1,0 +1,120 @@
+# Applica la lingua scelta dal giocatore (Impostazioni o rilevamento automatico) anche agli altri plugin.
+# Non serve attivare il riconoscimento della lingua nei loro config.
+#
+# - AuraSkills: ha una lingua per ogni giocatore
+# - GSit, WorldEdit e gli altri plugin che leggono la lingua del client: vedono quella scelta qui
+# - AuraMobs: i nomi dei mob vengono tradotti da Core/AuraMobs.sk
+# - RealisticSeasons: ha una sola lingua per tutti, quindi è gestito a parte (Core/Stagioni/RealisticSeasons.sk)
+#
+# Se un plugin non ha la lingua del giocatore, usa l'inglese.
+
+import:
+    io.papermc.paper.adventure.PaperAdventure
+    java.util.Locale
+    org.bukkit.Bukkit
+
+# ---------------------- FUNZIONI ----------------------
+
+# "it" -> "it_it" (codice usato da Minecraft)
+function langSyncCode(lang: string) :: string:
+    if {-langsync.code::%{_lang}%} is set:
+        return {-langsync.code::%{_lang}%}
+    return "%{_lang}%_%{_lang}%"
+
+# Lingua del client vista dai plugin (quella vera resta in {-tr.client::*}, vedi Translations.sk)
+function langSyncClient(p: player, code: string):
+    set {_h} to {_p}.getHandle()
+    set {_h}.language to {_code}
+    set {_tag} to {_code}
+    replace all "_" with "-" in {_tag}
+    set {_loc} to Locale.forLanguageTag({_tag})
+    set {_h}.adventure$locale to {_loc}
+    # Lingua usata dal server per i testi traducibili che invia (es. i nomi dei mob)
+    set {_attr} to {_h}.connection.connection.channel.attr(PaperAdventure.LOCALE_ATTRIBUTE)
+    if {_attr}.get() is {_loc}:
+        # Se è cambiata la lingua del client, il server l'ha già applicata da solo
+        if {-langsync.sent::%{_p}%} is {_code}:
+            stop
+    {_attr}.set({_loc})
+    set {-langsync.sent::%{_p}%} to {_code}
+    amRefresh({_p})
+
+function langSyncGSit(code: string):
+    set {_pl} to Bukkit.getPluginManager().getPlugin("GSit")
+    if {_pl} is not set:
+        stop
+    if {_pl}.isEnabled() is not true:
+        stop
+    # Solo in memoria: il config di GSit non viene modificato
+    set {_cfg} to {_pl}.getConfigService()
+    set {_cfg}.L_CLIENT_LANG to true
+    set {_service} to {_pl}.getMessageService()
+    set {_field} to {_service}.getClass().getSuperclass().getDeclaredField("messages")
+    {_field}.setAccessible(true)
+    set {_msgs} to {_field}.get({_service})
+    if {_msgs}.containsKey({_code}) is false:
+        if {_msgs}.containsKey("en_us") is true:
+            {_msgs}.put({_code}, {_msgs}.get("en_us"))
+
+# Restituisce false se AuraSkills non ha ancora caricato i dati del giocatore
+function langSyncAuraSkills(p: player, lang: string) :: boolean:
+    set {_pl} to Bukkit.getPluginManager().getPlugin("AuraSkills")
+    if {_pl} is not set:
+        return true
+    if {_pl}.isEnabled() is not true:
+        return true
+    if {_pl}.getUserManager().hasUser({_p}.getUniqueId()) is not true:
+        return false
+    set {_loc} to Locale.forLanguageTag({_lang})
+    if {_pl}.getMessageProvider().hasLocale({_loc}) is not true:
+        set {_loc} to Locale.forLanguageTag("en")
+    {_pl}.getUser({_p}).setLocale({_loc})
+    return true
+
+# Chiamata da Translations.sk a ogni cambio di lingua
+function langSync(p: player):
+    set {_lang} to tr_lang({_p})
+    set {_code} to langSyncCode({_lang})
+    langSyncClient({_p}, {_code})
+    langSyncGSit({_code})
+    loop 10 times:
+        if langSyncAuraSkills({_p}, {_lang}) is true:
+            stop
+        wait 1 second
+        if {_p} is not online:
+            stop
+        set {_lang} to tr_lang({_p})
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Una riga per lingua (nome della cartella -> codice di Minecraft)
+    delete {-langsync.code::*}
+    set {-langsync.code::it} to "it_it"
+    set {-langsync.code::en} to "en_us"
+    set {-langsync.code::pl} to "pl_pl"
+    set {-langsync.code::ro} to "ro_ro"
+    # Attende che Translations.sk abbia caricato le lingue
+    wait 1 second
+    loop all players:
+        langSync(loop-player)
+
+on respawn:
+    wait 1 tick
+    if player is online:
+        langSync(player)
+
+# Il reload di un plugin ripristina i valori del suo config
+on command:
+    # Solo console e staff: altrimenti chiunque potrebbe appesantire il server scrivendo un comando con "reload"
+    if sender is a player:
+        if sender is not op:
+            if sender doesn't have permission "debug.commands":
+                stop
+    if command contains "reload":
+        wait 2 seconds
+        loop all players:
+            langSync(loop-player)
+
+on quit:
+    delete {-langsync.sent::%player%}

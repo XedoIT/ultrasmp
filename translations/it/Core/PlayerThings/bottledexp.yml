@@ -1,0 +1,35 @@
+bottle:
+  name: "Esperienza in Bottiglia"
+  # Do not add other numbers here. {amount} = stored EXP
+  collected: "Raccolta: {amount}"
+
+argument:
+  level: "livello"
+  levels: "livelli"
+
+message:
+  # {exp} = e.g. "150 EXP"
+  redeemed: "Hai ottenuto {exp} da un'ampolla d'esperienza."
+  stored: "Hai conservato {exp} in un'ampolla d'esperienza."
+  # {level} = "level_number" below
+  exp_needed:
+    one: "Hai bisogno di {exp} per arrivare al {level}."
+    many: "Hai bisogno di altri {exp} per arrivare al {level}."
+  level_number: "livello {number}"
+
+error:
+  empty_bottle_required: "Devi tenere in mano un'ampolla di vetro vuota."
+  not_a_number: "Il valore deve essere un numero."
+  zero_levels: "Non puoi conservare 0 livelli EXP."
+  zero_exp: "Non puoi conservare 0 EXP."
+  not_enough_levels: "Non hai abbastanza livelli per farlo."
+  not_enough_exp: "Non hai abbastanza EXP."
+  not_enough_space: "Non hai abbastanza spazio nell'inventario."
+  invalid_parameter: "Parametro non valido."
+  level_already_reached: "Hai già raggiunto il {level}."
+
+help:
+  # {command} = command syntax
+  line: "Utilizza {command}: {description}"
+  until: "Calcola l'esperienza da accumulare per avanzare di livello."
+  store: "Conserva la tua esperienza in ampolle d'esperienza. Utile per metterla da parte o per scambiarla con qualcuno."

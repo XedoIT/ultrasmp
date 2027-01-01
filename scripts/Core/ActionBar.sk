@@ -1,20 +1,36 @@
 options:
     prefix: &e[&9&lActionBar&e]
-    
+
+function abSend(s: commandsender, k: string, base: string):
+    tr_send({_s}, "{@prefix}", "actionbar", {_k}, {_base})
+
+# Mostra solo le action bar che il giocatore può usare
+function abUsage(p: player, error: string):
+    if {_p} has permission "ab.maintenance":
+        add "maintenance" to {_o::*}
+    if {_p} has permission "ab.uptime":
+        add "uptime" to {_o::*}
+    add "playtime" to {_o::*}
+    set {_options} to join {_o::*} with "&6|&e"
+    tc_usage({_p}, "{@prefix}", {_error}, colored "/actionbar <&e%{_options}%&6>")
+
 command /actionbar:
+    executable by: player
     description: Attiva o disattiva la visualizzazione di una determinata action bar.
     aliases: /ab
+    trigger:
+        abUsage(player, "error.incomplete_command")
 
     subcommand maintenance:
         permission: ab.maintenance
         trigger:
             if {actionbar.maintenance.%player%} is true:
                 delete {actionbar.maintenance.%player%}
-                send "{@prefix} &cInfo della manutenzione sull'action bar disattivata."
+                abSend(sender, "maintenance.disabled", "&c")
                 stop
             else:
                 set {actionbar.maintenance.%player%} to true
-                send "{@prefix} &aInfo della manutenzione sull'action bar attivata."
+                abSend(sender, "maintenance.enabled", "&a")
                 stop
 
     subcommand uptime:
@@ -22,11 +38,11 @@ command /actionbar:
         trigger:
             if {actionbar.uptime.%player%} is true:
                 delete {actionbar.uptime.%player%}
-                send "{@prefix} &cTempo di attività in tempo reale disattivato."
+                abSend(sender, "uptime.disabled", "&c")
                 stop
             else:
                 set {actionbar.uptime.%player%} to true
-                send "{@prefix} &aTempo di attività in tempo reale attivato."
+                abSend(sender, "uptime.enabled", "&a")
                 stop
 
     subcommand playtime:
@@ -35,10 +51,11 @@ command /actionbar:
                 delete {actionbar.playtime.session.%player%}
                 delete {actionbar.playtime.total.%player%}
                 delete {actionbar.playtime.both.%player%}
-                send "{@prefix} &cTempo di gioco in tempo reale disattivato."
+                abSend(sender, "playtime.disabled", "&c")
                 stop
             else:
-                send "{@prefix} &cSpecifica il tipo di action bar che vuoi visualizzare!"
+                abSend(sender, "playtime.type_required", "&c")
+                tr_sendv(sender, "{@prefix}", "global", "command.use_sentence", "&c", "command", "&6/actionbar playtime <&esession&6|&etotal&6|&eboth&6>")
                 stop
 
         subcommand session:
@@ -47,12 +64,12 @@ command /actionbar:
                     set {actionbar.playtime.session.%player%} to true
                     delete {actionbar.playtime.total.%player%}
                     delete {actionbar.playtime.both.%player%}
-                    send "{@prefix} &aTempo di gioco della sessione in tempo reale attivato."
+                    abSend(sender, "playtime.session.enabled", "&a")
                     stop
                 else:
                     delete {actionbar.playtime.session.%player%}
-                    send "{@prefix} &cTempo di gioco della sessione in tempo reale disattivato."
-                    send "{@prefix} &6Utilizza &e/playtime session &6per consultarlo singolarmente."
+                    abSend(sender, "playtime.session.disabled", "&c")
+                    tr_sendv(sender, "{@prefix}", "actionbar", "playtime.use_command_to_check", "&6", "command", "&e/playtime session")
                     stop
 
         subcommand total:
@@ -61,12 +78,12 @@ command /actionbar:
                     set {actionbar.playtime.total.%player%} to true
                     delete {actionbar.playtime.session.%player%}
                     delete {actionbar.playtime.both.%player%}
-                    send "{@prefix} &aTempo di gioco totale in tempo reale attivato."
+                    abSend(sender, "playtime.total.enabled", "&a")
                     stop
                 else:
                     delete {actionbar.playtime.total.%player%}
-                    send "{@prefix} &cTempo di gioco totale in tempo reale disattivato."
-                    send "{@prefix} &6Utilizza &e/playtime total &6per consultarlo singolarmente."
+                    abSend(sender, "playtime.total.disabled", "&c")
+                    tr_sendv(sender, "{@prefix}", "actionbar", "playtime.use_command_to_check", "&6", "command", "&e/playtime total")
                     stop
 
         subcommand both:
@@ -75,10 +92,14 @@ command /actionbar:
                     set {actionbar.playtime.both.%player%} to true
                     delete {actionbar.playtime.total.%player%}
                     delete {actionbar.playtime.session.%player%}
-                    send "{@prefix} &aDa adesso vedrai entrambi i tuoi tempi di gioco in tempo reale."
+                    abSend(sender, "playtime.both.enabled", "&a")
                     stop
                 else:
                     delete {actionbar.playtime.both.%player%}
-                    send "{@prefix} &cTempi di gioco in tempo reale disattivati."
-                    send "{@prefix} &6Utilizza &e/playtime session &6o &e/playtime total &6per consultarli singolarmente."
+                    abSend(sender, "playtime.both.disabled", "&c")
+                    tr_sendv(sender, "{@prefix}", "actionbar", "playtime.use_commands_to_check", "&6", ("session_command", "total_command"), ("&e/playtime session", "&e/playtime total"))
                     stop
+
+    subcommand <unknown: text>:
+        trigger:
+            abUsage(player, "error.unknown_parameter")

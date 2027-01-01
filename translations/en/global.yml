@@ -4,18 +4,75 @@ common:
   to_enable: "Click to enable."
   to_disable: "Click to disable."
   settings: "Settings"
+  answer_yes: "Yes"
+  answer_no: "No"
+  you: "You"
+  you_are_ghost: "You are a ghost!"
+  never: "Never"
+  line_to_teleport: "to teleport."
+  selected: "SELECTED!"
+  to_select: "Click to select."
+  unknown_player: "Unknown"
+  unknown_dimension: "Unknown"
+  server_utility: "Server Utility"
+  # {season} = season name, {time} = e.g. "12 giorni"
+  next_season: "Next season: {season} (in {time})"
 argument:
   # Name of a command argument. The < > or [ ] around it are added by the script
   player: "player"
+  new_name: "new name"
+  number: "number"
+  whole_number: "whole number"
+  minutes: "minutes"
+  duration: "duration"
+  command: "command"
 command:
   # {command} = command syntax
   usage: "Usage: {command}"
   use: "Use {command}"
+  use_sentence: "Use {command}."
   available: "Commands you can run:"
 format:
   label_value: "{label}: {value}"
   fame_amount: "{amount} Fame"
-  fame_total: "(Overall: {total})"
+  fame_total: "({total} total)"
+field:
+  player: "Player"
+  name: "Name"
+  owner: "Owner"
+  position: "Position"
+  dimension: "Dimension"
+  playtime_hours: "Hours played"
+  created_date: "Creation date"
+  last_used: "Last used"
+  reason: "Reason"
+sort:
+  created: "Creation"
+  last_used: "Last use"
+  newest_first: "newest first"
+  oldest_first: "oldest first"
+# one = singular, many = plural
+time:
+  second:
+    one: "{count} second"
+    many: "{count} seconds"
+  minute:
+    one: "{count} minute"
+    many: "{count} minutes"
+  hour:
+    one: "{count} hour"
+    many: "{count} hours"
+  day:
+    one: "{count} day"
+    many: "{count} days"
+  month:
+    one: "{count} month"
+    many: "{count} months"
+  year:
+    one: "{count} year"
+    many: "{count} years"
+  ago: "{time} ago"
+  and: "{first} and {second}"
 gui:
   back_button:
     name: "Back"
@@ -27,11 +84,25 @@ gui:
     line_1: "Back to {server}."
   next_page: "Next Page"
   previous_page: "Previous Page"
+  to_page: "To page {page}"
+  page_indicator: "Page {page}/{pages}"
+  filter: "Filter"
   right: "Right"
   left: "Left"
+# {click} = left / right
+hint:
+  teleport: "{click} click: teleport."
+  sort_method: "{click} click: change method."
+  sort_reverse: "{click} click: reverse order."
 stat:
   biome: "Biome"
   inventory: "Inventory"
+# Date, time and season lines (/calendar and RealisticSeasons)
+season_info:
+  date: "Date: {date}"
+  time: "Time: {time}"
+  current_season: "Current season: {season}"
+  outside_temperature: "Outdoor temperature: {temperature}"
 label:
   note: "NOTE"
   warning: "WARNING!"
@@ -40,6 +111,7 @@ label:
   fame: "Fame"
   reputation: "Reputation"
   console: "console"
+  instructions: "INSTRUCTIONS"
 toggle:
   enabled: "{setting} enabled."
   disabled: "{setting} disabled."
@@ -47,19 +119,22 @@ error:
   player_name_required: "Please specify a player."
   player_offline: "{player} is offline."
   player_never_played: "{player} hasn't played on this server yet!"
+  player_unknown: "I don't know any player with that name!"
   players_only: "Only players can run this command."
   incomplete_command: "Incomplete command."
   unknown_parameter: "Unknown argument."
-  unknown_command: "Unknown command!"
+  unknown_command: "Unknown command."
+  no_data: "I couldn't find any data for {player}."
   incomplete_or_unknown: "Incomplete command or unknown argument."
   no_extra_parameters: "This command doesn't require additional arguments."
-  number_greater_than_zero: "The value must be greater than 0!"
-  number_positive: "The value must be positive!"
+  number_greater_than_zero: "The number must be greater than 0!"
+  number_positive: "The number must be positive!"
   self_target:
     male: "You can't run this command on yourself!"
     female: "You can't run this command on yourself!"
+  try_later: "Please try again later."
 effect:
-  unluck: "Unluck"
+  unluck: "Bad Luck"
   weakness: "Weakness"
   mining_fatigue: "Mining Fatigue"
   slowness: "Slowness"
@@ -70,7 +145,7 @@ effect:
   resistance: "Resistance"
   regeneration: "Regeneration"
   speed: "Speed"
-  hero_of_the_village: "Hero of the village"
+  hero_of_the_village: "Hero of the Village"
 # Reputation names. male/female = grammatical gender of the player (same text if the language has no gender)
 ranks:
   minus_5:
@@ -124,3 +199,97 @@ ranks:
   plus_11:
     male: "Nerd"
     female: "Nerd"
+# Kick screen shown when the server is about to close. Lines 1 and 2 form one sentence
+shutdown_screen:
+  line_1: "{server} is about to be shut down,"
+  # Used instead of line 1 when the server restarts
+  restart_line_1: "{server} is about to be restarted,"
+  line_2: "so {early_exit}."
+  early_exit: "I disconnected you in advance"
+button:
+  accept: "ACCEPT"
+  deny: "DENY"
+  cancel: "CANCEL"
+  block: "BLOCK"
+request:
+  # {time} = e.g. "30 secondi"
+  # male/female = gender of the other player
+  time_to_accept:
+    male: "He has {time} to accept."
+    female: "She has {time} to accept."
+  you_have_time_to_accept: "You have {time} to accept."
+  to_cancel: "To cancel the request:"
+  accept_hover: "Click to accept {player}'s request"
+  deny_hover: "Click to deny {player}'s request"
+  block_hover: "Click to block {player}"
+  you_accepted: "You accepted {player}'s request."
+  # male/female = gender of {player}
+  player_quit:
+    male: "{player} has left the server: request cancelled."
+    female: "{player} has left the server: request cancelled."
+  # Shown to both players, followed by the time left. {player} = the other player
+  bossbar:
+    teleport: "Teleport request: {player}"
+    duel: "Duel challenge: {player}"
+    trade: "Trade request: {player}"
+help_list:
+  this_list: "Show this list."
+combat:
+  kills: "Kills"
+  deaths: "Deaths"
+  assists: "Assists"
+  damage_inflicted: "Dealt"
+  damage_suffered: "Taken"
+  arena_wins: "Arena Wins"
+  statistics: "Stats"
+  damage: "Damage"
+  # Number of kills in a sentence. one = singular, many = plural
+  kill_count:
+    one: "{count} kill"
+    many: "{count} kills"
+difficulty:
+  name:
+    peaceful: "Peaceful"
+    easy: "Easy"
+    normal: "Normal"
+    hard: "Hard"
+    hardcore: "Hardcore"
+pvp:
+  status:
+    enabled: "PvP enabled"
+    disabled: "PvP disabled"
+  announcement:
+    global_enabled: "Global PvP enabled!"
+    global_disabled: "Global PvP disabled!"
+  action_bar:
+    prepare_weapons: "Ready your weapons."
+    time_to_fight: "It's time to fight!"
+    put_away_weapons: "Put away your weapons."
+    no_more_fighting: "You won't have to fight anymore!"
+  error:
+    pvp_disabled: "PvP is disabled!"
+uptime:
+  # {start_date} = date and time the server started
+  online_since: "The server has been online for {days}, {hours}, {minutes} and {seconds} ({start_date})."
+  action_bar:
+    server_uptime: "Server uptime: {time}"
+notification:
+  disable_in_settings: "You can disable this alert in the {settings_link}, inside your {profile_name}."
+  settings_link_hover: "Click to open the Settings"
+name:
+  allowed_characters: "You can only use {not} letters, numbers, hyphens and underscores."
+  not_word: "UNACCENTED"
+beta_notice:
+  title: "{server} NOTICE"
+  still_in_beta: "The server is still in {beta_label} and you may experience {bugs_label} and {instability_label}."
+  features_may_change: "Features may be {may_change_label} or {may_be_removed_label} during development."
+  check_progress: "You can check the {progress_table_label} by clicking {link_label}."
+  read_changelog: "You can read the {latest_changelog_label} by clicking {link_label}."
+  term:
+    beta: "BETA"
+    bugs: "bugs"
+    instability_problems: "instability issues"
+    may_change: "changed"
+    may_be_removed: "removed"
+    progress_table: "progress board"
+    latest_changelog: "latest changelog"

@@ -1,8 +1,23 @@
+# ---------------------- FUNZIONI ----------------------
+
 # Usata solo per il file di log (sempre in italiano, anche durante lo spegnimento)
 function uptimeUnit(n: number, singular: text, plural: text) :: text:
     if {_n} = 1:
         return {_singular}
     return {_plural}
+
+# ---------------------- COMANDI ----------------------
+
+command /uptime:
+    trigger:
+        set {_d} to "&b%tc_time(sender, "day", {-uptime.days})%"
+        set {_h} to "&b%tc_time(sender, "hour", {-uptime.hours})%"
+        set {_m} to "&b%tc_time(sender, "minute", {-uptime.minutes})%"
+        set {_s} to "&b%tc_time(sender, "second", {-uptime.seconds})%"
+        set {_start} to "&b%{-uptime.time}%"
+        send tcv(sender, "uptime.online_since", "&a", ("days", "hours", "minutes", "seconds", "start_date"), ({_d}, {_h}, {_m}, {_s}, {_start})) to sender
+
+# ---------------------- EVENTI ----------------------
 
 on skript load:
     if {-uptime.time} is not set:
@@ -18,15 +33,6 @@ on skript stop:
     log "[UPTIME] Il server è stato chiuso dopo %{-uptime.days}% %{_giorni}%, %{-uptime.hours}% %{_ore}%, %{-uptime.minutes}% %{_minuti}% e %{-uptime.seconds}% %{_secondi}% di attività." to "uptime.log"
     send "&cÈ stato salvato un "".log"" con il tempo di attività del server per questa sessione." to console
     send "&6Per consultarlo, vai a ""/plugins/Skript/logs/uptime.log""." to console
-
-command /uptime:
-    trigger:
-        set {_d} to "&b%tc_time(sender, "day", {-uptime.days})%"
-        set {_h} to "&b%tc_time(sender, "hour", {-uptime.hours})%"
-        set {_m} to "&b%tc_time(sender, "minute", {-uptime.minutes})%"
-        set {_s} to "&b%tc_time(sender, "second", {-uptime.seconds})%"
-        set {_start} to "&b%{-uptime.time}%"
-        send tcv(sender, "uptime.online_since", "&a", ("days", "hours", "minutes", "seconds", "start_date"), ({_d}, {_h}, {_m}, {_s}, {_start})) to sender
 
 every second:
     add 1 to {-uptime.seconds}

@@ -1,0 +1,29 @@
+info:
+  active: "There is an active scheduled server restart:"
+  # {time} = e.g. "29 minutes and 12 seconds"
+  time_left:
+    one: "{time} left until the server restarts."
+    many: "{time} left until the server restarts."
+  none: "There is currently no scheduled server restart."
+
+announcement:
+  closing_in: "The server will restart in {time}!"
+  # Shown 2 seconds before players are kicked: when the countdown ends and with /restart
+  closing_now: "The server is about to restart!"
+  cancelled: "Scheduled server restart cancelled."
+
+# Boss bar title, followed by the time left, e.g. "Server restart - 04:59"
+bossbar:
+  title: "Server restart"
+
+message:
+  you_added: "You have added {time} to the scheduled server restart timer."
+  you_removed: "You have removed {time} from the scheduled server restart timer."
+
+error:
+  already_scheduled: "A server restart is already scheduled!"
+  manage_time: "Run {add_command} or {remove_command} to manage the scheduled restart time, or {cancel_command} to cancel it."
+  none_scheduled: "There is no scheduled server restart!"
+  schedule_first: "Run {command} to schedule a server restart."
+  time_left_is: "The time left is {time}. To cancel the restart, run {command}."
+  usage: "Use {command}, {cancel_command} or {info_command}."

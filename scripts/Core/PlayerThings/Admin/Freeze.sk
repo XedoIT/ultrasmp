@@ -5,67 +5,81 @@ options:
     confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
     error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
 
-    genre: {genre.%player%}
-    genre_arg: {genre.%{_target}%}
-    genre_p: {genre.%{_p}%}
+    # Comandi consentiti a chi è congelato
+    allowed_commands: "msg" or "tell" or "r" or "unfreeze"
+
     freeze: {playerinfo.freeze::%player%}
     freeze_arg: {playerinfo.freeze::%{_target}%}
     freeze_a: {playerinfo.freeze::%attacker%}
 
-command /freeze <target: offline player>:
+# ---------------------- FUNZIONI ----------------------
+
+function FreezedActionBar(p: player):
+    send action bar tg({_p}, {_p}, "freeze", "action_bar.you_are_frozen", "&c&l") to {_p}
+
+# ---------------------- COMANDI ----------------------
+
+command /freeze [<target: offline player>]:
     permission: command.freeze
     suggestions: 
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
+        if {_target} is not set:
+            send colored ccPlayerUsage(sender, {-server.prefix::main}, "freeze") to sender
+            stop
         if {_target} is player:
-            set {_a} to "o" if {@genre} is "%{-server.genre.male}%" else "a"
-            send "%{-server.prefix::main}% &cNon puoi immobilizzare te stess%{_a}%."
+            send "%{-server.prefix::main}% %tg(player, player, "freeze", "error.cannot_freeze_yourself", "&c")%"
             {@error_sound} at player for player
             stop
         if {_target} is not online:
-            send "%{-server.prefix::main}% &6%{_target}% &cè offline."
+            tc_offline(sender, "%{-server.prefix::main}%", {_target})
             stop
-        set {_a} to "o" if {@genre_arg} is "%{-server.genre.male}%" else "a"
         if {@freeze_arg} is true:
-            send "%{-server.prefix::main}% &6%{_target}% &cè già immobilizzat%{_a}%."
+            tg_sendv(sender, "%{-server.prefix::main}%", {_target}, "freeze", "error.already_frozen", "&c", "player", "&6%nick({_target})%")
             {@error_sound} at player for player
             stop
         set {@freeze_arg} to true
-        send "%{-server.prefix::main}% &cHai immobilizzato &6%{_target}%&c."
+        # Fermo anche se è su un veicolo o ha una GUI aperta (dalle case e dai warp potrebbe scappare)
+        make {_target} dismount
+        close {_target}'s inventory
+        tr_sendv(sender, "%{-server.prefix::main}%", "freeze", "message.you_froze", "&c", "player", "&6%nick({_target})%")
         {@confirm_sound} at player for player
         {@freeze_sound} at {_target} for {_target}
-        set {_who} to "&6%sender%" if sender is a player else "&cLa &6console"
-        send title "&c&lSTOP!" with subtitle "%{_who}% &cti ha immobilizzat%{_a}%!" to {_target} for 5 seconds
+        set {_title} to tr({_target}, "freeze", "screen_title.frozen", "&c&l")
+        set {_sub} to tc_by({_target}, sender, "freeze", "frozen", "&c", "&6", true)
+        send title {_title} with subtitle {_sub} to {_target} for 5 seconds
 
-command /unfreeze <target: offline player>:
+command /unfreeze [<target: offline player>]:
     permission: command.unfreeze
     suggestions: 
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
-        if {_target} is not online:
-            send "%{-server.prefix::main}% &6%{_target}% &cè offline."
+        if {_target} is not set:
+            send colored ccPlayerUsage(sender, {-server.prefix::main}, "unfreeze") to sender
             stop
-        set {_a} to "o" if {@genre_arg} is "%{-server.genre.male}%" else "a"
+        if {_target} is not online:
+            tc_offline(sender, "%{-server.prefix::main}%", {_target})
+            stop
         if {@freeze_arg} is not true:
-            send "%{-server.prefix::main}% &b%{_target}% &anon è immobilizzat%{_a}%."
+            tg_sendv(sender, "%{-server.prefix::main}%", {_target}, "freeze", "error.not_frozen", "&a", "player", "&b%nick({_target})%")
             {@error_sound} at player for player
             stop
         delete {@freeze_arg}
-        send "%{-server.prefix::main}% &aHai liberato &b%{_target}%&a."
+        tr_sendv(sender, "%{-server.prefix::main}%", "freeze", "message.you_unfroze", "&a", "player", "&b%nick({_target})%")
         {@confirm_sound} at player for player
         {@unfreeze_sound} at {_target} for {_target}
-        set {_who} to "&b%sender%" if sender is a player else "&aLa &bconsole"
-        send title "&a&lVIA LIBERA!" with subtitle "%{_who}% &ati ha liberat%{_a}%!" to {_target} for 5 seconds
+        set {_title} to tr({_target}, "freeze", "screen_title.unfrozen", "&a&l")
+        set {_sub} to tc_by({_target}, sender, "freeze", "unfrozen", "&a", "&b", true)
+        send title {_title} with subtitle {_sub} to {_target} for 5 seconds
 
-function FreezedActionBar(p: player):
-    set {_a} to "o" if {@genre_p} is "%{-server.genre.male}%" else "a"
-    send action bar "&c&lSei stat%{_a}% immobilizzat%{_a}%! Non puoi farlo." to {_p}
-    
+# ---------------------- EVENTI ----------------------
+
 on join:
     wait 30 ticks
     if {@freeze} is true:
-        set {_a} to "o" if {@genre_p} is "%{-server.genre.male}%" else "a"
-        send "", " &cSei ancora immobilizzat%{_a}%!" and ""
+        send ""
+        send " %tg(player, player, "freeze", "message.still_frozen", "&c")%"
+        send ""
 
 on player move:
     if {@freeze} is true:
@@ -83,6 +97,22 @@ on break:
         FreezedActionBar(player)
 
 on place:
+    if {@freeze} is true:
+        cancel event
+        FreezedActionBar(player)
+
+on command:
+    if {@freeze} is true:
+        set {_base} to last element of (command split at ":")
+        if {_base} is not {@allowed_commands}:
+            cancel event
+            FreezedActionBar(player)
+
+on inventory click:
+    if {@freeze} is true:
+        cancel event
+
+on drop:
     if {@freeze} is true:
         cancel event
         FreezedActionBar(player)

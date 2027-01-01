@@ -1,46 +1,25 @@
+# Difficoltà del server, compresa la modalità Hardcore con i suoi fantasmi
+
+import:
+    net.luckperms.api.LuckPermsProvider
+    org.bukkit.event.Event$Result as EventResult
+    org.bukkit.event.player.PlayerInteractEvent
+    org.bukkit.event.player.PlayerInteractEntityEvent
+    org.bukkit.event.player.PlayerInteractAtEntityEvent
+    org.bukkit.event.player.PlayerPickupArrowEvent
+    org.bukkit.event.entity.ProjectileLaunchEvent
+    org.bukkit.event.vehicle.VehicleEnterEvent
+    org.bukkit.event.vehicle.VehicleEntityCollisionEvent
+    org.bukkit.event.block.BlockReceiveGameEvent
+    com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent
+    io.papermc.paper.event.player.PrePlayerAttackEntityEvent
+
 options:
-    confirm_sound: block.note_block.pling
-    error_sound: entity.enderman.teleport
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    change_sound: play sound "entity.wither.spawn" with volume 1 and pitch 0
 
-on join:
-    if {difficulty.hardcore_mode} is true:
-        wait 1 second
-        if player is online:
-            set {_d} to difficulty_info(player)
-            set {_line1} to trv(player, "difficulty", "hardcore.server_set_to", "&c", "difficulty", {_d})
-            set {_line2} to tr(player, "difficulty", "hardcore.every_mistake_fatal", "&c")
-            send ""
-            send "&c&k&l0 %{_line1}% &c&k&l0" to player
-            send "&c&k&l0 %{_line2}% &c&k&l0" to player
-            send ""
-            play sound "entity.wither.spawn" with volume 1 and pitch 0 at player for player
-
-command /difficulty:
-    description: Modifica la difficoltà del server.
-    permission: minecraft.command.difficulty
-    executable by: player and console
-    trigger:
-        DifficultyHelpList(sender)
-
-    subcommand peaceful:
-        trigger:
-            SetPeacefulDifficulty(sender)
-
-    subcommand easy:
-        trigger:
-            SetEasyDifficulty(sender)
-
-    subcommand normal:
-        trigger:
-            SetNormalDifficulty(sender)
-
-    subcommand hard:
-        trigger:
-            SetHardDifficulty(sender)
-
-    subcommand hardcore:
-        trigger:
-            SetHardcoreDifficulty(sender)
+# ---------------------- FUNZIONI ----------------------
 
 # STATO DIFFICOLTÀ
 function difficulty_id() :: string:
@@ -108,7 +87,7 @@ function SetServerDifficulty(s: commandsender, id: string):
     if difficulty_id() is {_id}:
         tr_sendv({_s}, "%{-server.prefix::main}%", "difficulty", "error.already_set", "&c", "difficulty", difficulty_info({_s}))
         if {_s} is a player:
-            play sound "{@error_sound}" with volume 1 and pitch 0 at {_s} for {_s}
+            {@error_sound} at {_s} for {_s}
         stop
     if {_id} is "peaceful":
         set difficulty of all worlds to peaceful
@@ -123,12 +102,12 @@ function SetServerDifficulty(s: commandsender, id: string):
     else:
         delete {difficulty.hardcore_mode}
     if {_s} is a player:
-        play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_s} for {_s}
+        {@confirm_sound} at {_s} for {_s}
     tr_sendv(console, "%{-server.prefix::main}%", "difficulty", "announcement.difficulty_changed", "&7", "difficulty", difficulty_info(console))
     loop all players:
         difficulty_announce(loop-player, {_id})
     if {_id} is "hardcore":
-        play sound "entity.wither.spawn" with volume 1 and pitch 0 at all players
+        {@change_sound} at all players
 
 function difficulty_announce(p: player, id: string):
     set {_d} to difficulty_info({_p})
@@ -142,3 +121,346 @@ function difficulty_announce(p: player, id: string):
     set {_title} to "&c&k☠ %{_t}% &c&k☠"
     set {_sub} to tr({_p}, "difficulty", "hardcore.every_mistake_fatal", "&c")
     send {_p} title {_title} with subtitle {_sub} for 8 seconds with 0.5 seconds fade in and 1 seconds fade out
+
+# ============================================================
+# FANTASMI: chi muore in modalità Hardcore (testi in serverutility.yml)
+# ============================================================
+
+# "parent set death" toglie tutti i gruppi: li salvo per ridarli (lo Staff perderebbe il suo grado)
+function ghostSaveGroups(p: player):
+    set {_user} to LuckPermsProvider.get().getUserManager().getUser({_p}.getUniqueId())
+    if {_user} is not set:
+        stop
+    loop ...{_user}.getNodes():
+        set {_key} to loop-value.getKey()
+        if {_key} starts with "group.":
+            if loop-value.hasExpiry() is false:
+                set {_group} to {_key}.substring(6)
+                if {_group} is not "death":
+                    add {_group} to {_groups::*}
+    if {_groups::*} is set:
+        set {difficulty.info.groups::%{_p}%::*} to {_groups::*}
+
+function ghostRestoreGroups(p: player):
+    set {_groups::*} to {difficulty.info.groups::%{_p}%::*}
+    if {_groups::*} is not set:
+        set {_groups::*} to "default"
+    # Il primo sostituisce "death", gli altri si aggiungono
+    set {_how} to "set"
+    loop {_groups::*}:
+        execute console command "/lp user %{_p}% parent %{_how}% %loop-value%"
+        set {_how} to "add"
+    # Una alla volta: "delete {lista::*}" non toglie le voci da variables.db e tornerebbero al riavvio
+    loop {difficulty.info.groups::%{_p}%::*}:
+        delete {difficulty.info.groups::%{_p}%::%loop-index%}
+
+# Il fantasma sta in modalità avventura: ricordo quella di prima, per ridargliela quando torna in vita
+function ghostEnter(p: player):
+    # Se stava votando per l'Arena, verrebbe riportato in sopravvivenza alla sua apertura
+    arenaVoteLeave({_p})
+    if {difficulty.info.gamemode::%{_p}%} is not set:
+        set {difficulty.info.gamemode::%{_p}%} to gmId({_p})
+    gmSet({_p}, "adventure")
+
+# Ridà la modalità di prima. Se nel frattempo un admin ne ha scelta un'altra, resta quella
+function ghostLeave(p: player):
+    set {_id} to {difficulty.info.gamemode::%{_p}%} ? "survival"
+    delete {difficulty.info.gamemode::%{_p}%}
+    if gmId({_p}) is "adventure":
+        gmSet({_p}, {_id})
+
+# Il vuoto non uccide un fantasma: nell'End, all'altezza in cui il gioco inizia a ferire (-64), lo riporta sopra
+# il portale di ritorno. Cambiano solo le coordinate: visuale e volo restano com'erano
+function ghostVoidCheck(p: player):
+    set {_world} to {_p}'s world
+    if {_world}.getEnvironment().name() is not "THE_END":
+        stop
+    if {_p}'s y-coordinate >= -64:
+        stop
+    # Il /back non deve riportarlo nel vuoto
+    set {_back} to {-et.last_loc.%{_p}%}
+    set {_from} to {_p}.getLocation()
+    teleport {_p} to location(0.5, 200, 0.5, {_world}, {_from}.getYaw(), {_from}.getPitch())
+    if {_back} is set:
+        set {-et.last_loc.%{_p}%} to {_back}
+    else:
+        delete {-et.last_loc.%{_p}%}
+
+# Avviso di azione bloccata, al massimo uno al secondo. k = chiave dentro "ghost" in serverutility.yml
+function ghostWarn(p: player, k: string):
+    if difference between {-ghost.last_warn::%{_p}%} and now is less than 1 second:
+        stop
+    set {-ghost.last_warn::%{_p}%} to now
+    tr_send({_p}, "%{-server.prefix::main}%", "serverutility", "ghost.%{_k}%", "&c")
+
+# Tasto destro su un'entità: e è l'evento
+function ghostEntityClick(e: object):
+    set {_p} to {_e}.getPlayer()
+    if {difficulty.info.hardcore_death::%{_p}%} is not true:
+        stop
+    if {_e}.getRightClicked() is a player:
+        stop
+    {_e}.setCancelled(true)
+    if isProfileStar({_p}'s tool) is true:
+        stop
+    ghostWarn({_p}, "cannot_interact")
+
+# ---------------------- COMANDI ----------------------
+
+command /difficulty:
+    description: Modifica la difficoltà del server.
+    permission: minecraft.command.difficulty
+    executable by: player and console
+    trigger:
+        DifficultyHelpList(sender)
+
+    subcommand peaceful:
+        trigger:
+            SetPeacefulDifficulty(sender)
+
+    subcommand easy:
+        trigger:
+            SetEasyDifficulty(sender)
+
+    subcommand normal:
+        trigger:
+            SetNormalDifficulty(sender)
+
+    subcommand hard:
+        trigger:
+            SetHardDifficulty(sender)
+
+    subcommand hardcore:
+        trigger:
+            SetHardcoreDifficulty(sender)
+
+# ---------------------- EVENTI ----------------------
+
+on join:
+    if {difficulty.hardcore_mode} is true:
+        wait 1 second
+        if player is online:
+            set {_d} to difficulty_info(player)
+            set {_line1} to trv(player, "difficulty", "hardcore.server_set_to", "&c", "difficulty", {_d})
+            set {_line2} to tr(player, "difficulty", "hardcore.every_mistake_fatal", "&c")
+            send ""
+            send "&c&k&l0 %{_line1}% &c&k&l0" to player
+            send "&c&k&l0 %{_line2}% &c&k&l0" to player
+            send ""
+            {@change_sound} at player for player
+
+# ============================================================
+# FANTASMI: chi muore in modalità Hardcore
+# ============================================================
+
+# Un fantasma non può morire di nuovo. "invulnerable" non basta: non ferma chi colpisce in creativa, il vuoto e /kill
+on damage of player with priority lowest:
+    if {difficulty.info.hardcore_death::%victim%} is true:
+        cancel event
+
+# Rete di sicurezza per le morti che non passano da un danno (altri plugin)
+on death of player with priority lowest:
+    if {difficulty.info.hardcore_death::%victim%} is true:
+        cancel event
+
+on death of player:
+    if isInDuel(victim) is true:
+        stop
+    if arenaIn(victim) is true:
+        stop
+    if {difficulty.hardcore_mode} is true:
+        keep the inventory and experience
+        clear drops
+        set {difficulty.info.hardcore_death::%victim%} to true
+        set {difficulty.info.hardcore_death.%victim%.marker} to "&4☠"
+        ghostSaveGroups(victim)
+        ghostEnter(victim)
+        execute console command "/lp user %victim% parent set death"
+        set death message to ""
+        set {_dead} to victim
+        set {_name} to nick(victim)
+        loop all players:
+            send tgv(loop-player, {_dead}, "serverutility", "ghost.became_ghost", "&c", "player", {_name}) to loop-player
+        send tgv(console, {_dead}, "serverutility", "ghost.became_ghost", "&c", "player", {_name}) to console
+
+every second:
+    loop all players:
+        if {difficulty.hardcore_mode} is true:
+            if {difficulty.info.hardcore_death::%loop-player%} is true:
+                # La creativa e lo spettatore può sceglierli solo un admin, quindi restano
+                if gamemode of loop-player is survival:
+                    ghostEnter(loop-player)
+                # Attraversa mob e giocatori senza spingerli
+                loop-player.setCollidable(false)
+                apply infinite glowing 1 to loop-player:
+                    hide the particles
+                    hide the icon
+                apply infinite night vision 1 to loop-player:
+                    hide the particles
+                    hide the icon
+                make loop-player invulnerable
+                set loop-player's flight mode to true
+                ghostVoidCheck(loop-player)
+                set {_a} to tc(loop-player, "common.you_are_ghost", "&c")
+                set {_b} to tr(loop-player, "serverutility", "ghost.experience_changed", "&6")
+                send action bar "%{_a}% %{_b}%" to loop-player
+
+# ---------- I fantasmi non possono interagire col mondo ----------
+# La modalità avventura impedisce già di rompere e piazzare blocchi: qui blocco tutto il resto.
+# "any" serve perché i clic in aria risultano già annullati, "highest" perché la stella del profilo
+# (LockedItemHotbar.sk) deve poter ricevere il clic prima che venga annullato
+
+# Clic su blocchi e uso di oggetti, ma anche fili, campi coltivati e uova di tartaruga calpestati (PHYSICAL).
+# Porte, botole, cancelletti e pedane restano permessi: i fantasmi non attraversano i muri e devono potersi muovere
+on any PlayerInteractEvent with priority highest:
+    set {_p} to event.getPlayer()
+    if {difficulty.info.hardcore_death::%{_p}%} is not true:
+        stop
+    set {_action} to event.getAction().name()
+    if event.getClickedBlock() is set:
+        set {_type} to event.getClickedBlock().getType().name()
+        if {_action} is "PHYSICAL":
+            if {_type} contains "PRESSURE_PLATE":
+                stop
+        else if {_action} is "RIGHT_CLICK_BLOCK":
+            if {_type} contains "_DOOR" or "_TRAPDOOR" or "_FENCE_GATE":
+                # L'oggetto in mano resta bloccato, altrimenti abbassandosi si potrebbe usare contro la porta
+                event.setUseItemInHand(EventResult.DENY)
+                stop
+    event.setCancelled(true)
+    if {_action} is "PHYSICAL" or "LEFT_CLICK_AIR":
+        stop
+    if isProfileStar({_p}'s tool) is true:
+        stop
+    ghostWarn({_p}, "cannot_interact")
+
+# Tasto destro sulle entità. Sui giocatori resta permesso: serve solo ad aprire il loro profilo
+on any PlayerInteractEntityEvent with priority highest:
+    ghostEntityClick(event)
+
+on any PlayerInteractAtEntityEvent with priority highest:
+    ghostEntityClick(event)
+
+# Tasto sinistro su qualsiasi entità, comprese barche, carrelli, cornici e quadri
+on PrePlayerAttackEntityEvent:
+    set {_p} to event.getPlayer()
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        event.setCancelled(true)
+        ghostWarn({_p}, "cannot_hurt")
+
+# Frecce, perle, pozioni, uova, lenze...
+on ProjectileLaunchEvent:
+    set {_p} to event.getEntity().getShooter()
+    if {_p} is a player:
+        if {difficulty.info.hardcore_death::%{_p}%} is true:
+            event.setCancelled(true)
+            ghostWarn({_p}, "cannot_interact")
+
+on VehicleEnterEvent:
+    set {_p} to event.getEntered()
+    if {_p} is a player:
+        if {difficulty.info.hardcore_death::%{_p}%} is true:
+            event.setCancelled(true)
+            ghostWarn({_p}, "cannot_interact")
+
+# Non spinge barche e carrelli
+on VehicleEntityCollisionEvent:
+    set {_p} to event.getEntity()
+    if {_p} is a player:
+        if {difficulty.info.hardcore_death::%{_p}%} is true:
+            event.setCancelled(true)
+
+# I sensori e gli stridori di sculk non lo sentono
+on BlockReceiveGameEvent:
+    set {_p} to event.getEntity()
+    if {_p} is a player:
+        if {difficulty.info.hardcore_death::%{_p}%} is true:
+            event.setCancelled(true)
+
+# Reti di sicurezza: valgono anche se un admin mette il fantasma in creativa
+on break:
+    if {difficulty.info.hardcore_death::%player%} is true:
+        cancel event
+        ghostWarn(player, "cannot_interact")
+
+on place:
+    if {difficulty.info.hardcore_death::%player%} is true:
+        cancel event
+        ghostWarn(player, "cannot_interact")
+
+# Qualsiasi inventario che appartiene a un blocco o a un'entità (le GUI degli script non ne hanno uno)
+on inventory open:
+    if {difficulty.info.hardcore_death::%player%} is not true:
+        stop
+    set {_h} to event-inventory.getHolder()
+    if {_h} is not set:
+        stop
+    if {_h} is a player:
+        stop
+    set {_t} to event-inventory.getType().name()
+    if {_t} is "CHEST" or "BARREL" or "SHULKER_BOX" or "HOPPER" or "DROPPER" or "DISPENSER" or "FURNACE" or "BLAST_FURNACE" or "SMOKER" or "BREWING" or "CRAFTER" or "LECTERN" or "BEACON" or "SHELF" or "MERCHANT":
+        cancel event
+        ghostWarn(player, "cannot_interact")
+
+on command:
+    if {difficulty.info.hardcore_death::%player%} is true:
+        if command isn't "home", "back", "msg" or "r":
+            cancel event
+            tr_send(player, "%{-server.prefix::main}%", "serverutility", "ghost.cannot_use_command", "&c")
+            # send "%{-server.prefix::main}% &6%player% &cha provato ad eseguire il comando &e/%command% &cda fantasma." to console
+
+on damage:
+    if attacker is a player:
+        if {difficulty.info.hardcore_death::%attacker%} is true:
+            cancel event
+            ghostWarn(attacker, "cannot_hurt")
+
+on food level change:
+    if {difficulty.info.hardcore_death::%player%} is true:
+        cancel event
+
+on drop:
+    if {difficulty.info.hardcore_death::%player%} is true:
+        cancel event
+        ghostWarn(player, "cannot_drop")
+
+on pickup:
+    if {difficulty.info.hardcore_death::%player%} is true:
+        cancel event
+
+on PlayerPickupArrowEvent:
+    set {_p} to event.getPlayer()
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        event.setCancelled(true)
+
+on PlayerPickupExperienceEvent:
+    set {_p} to event.getPlayer()
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        event.setCancelled(true)
+
+every second:
+    loop all players:
+        if {difficulty.hardcore_mode} is not true:
+            if {difficulty.info.hardcore_death::%loop-player%} is true:
+                # Prima di togliere lo stato di fantasma: così Gamemode.sk non cancella il /fly salvato
+                ghostLeave(loop-player)
+                loop-player.setCollidable(true)
+                delete {difficulty.info.hardcore_death::%loop-player%}
+                delete {difficulty.info.hardcore_death.%loop-player%.marker}
+                remove glowing from loop-player
+                remove night vision from loop-player
+                make loop-player vulnerable
+                ApplyGodState(loop-player)
+                if gamemode of loop-player is creative or spectator:
+                    set loop-player's flight mode to true
+                else:
+                    set loop-player's flight mode to false
+                    ApplyFlyState(loop-player)
+                ghostRestoreGroups(loop-player)
+                set {_color} to "&b"
+                if tc_gender(loop-player) is "female":
+                    set {_color} to "&d"
+                send "%{-server.prefix::main}% %tg(loop-player, loop-player, "serverutility", "ghost.revived", {_color})%" to loop-player
+
+on quit:
+    delete {-ghost.last_warn::%player%}

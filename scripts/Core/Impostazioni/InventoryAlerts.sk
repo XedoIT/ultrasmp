@@ -1,23 +1,15 @@
 options:
     inventory_full: sGet({_p}, "alerts.inventory_full")
 
+    full_sound: play sound "block.chest.open" with volume 1 and pitch 2
+
+# ---------------------- FUNZIONI ----------------------
 
 function ia(p: player, k: string, b: string = "", i: number = 0) :: string:
     return tr_indent(tr({_p}, "inventoryalerts", {_k}, {_b}), {_i})
 
 function iav(p: player, k: string, b: string, names: strings, vals: objects, i: number = 0) :: string:
     return tr_indent(trv({_p}, "inventoryalerts", {_k}, {_b}, {_names::*}, {_vals::*}), {_i})
-
-
-every 30 seconds:
-    loop players:
-        if gamemode of loop-player is survival or adventure:
-            if loop-player's inventory has not enough space for 1 saddle:
-                inventoryFullAlert(loop-player)
-
-on quit:
-    delete {-inventory_full.%player%}
-
 
 function inventoryFullAlert(p: player):
     if {@inventory_full} is not true:
@@ -36,27 +28,49 @@ function inventoryFullAlert(p: player):
     # Link al cestino
     set {_hover} to ia({_p}, "trash_command_hover")
     replace all "'" with "’" in {_hover}
-    set {_cmd} to "<hover:show_text:'%{_hover}%'><click:run_command:/cestino>&e&n/cestino</click></hover><reset>"
+    set {_cmd} to "<hover:show_text:'%{_hover}%'><click:run_command:'/trash'>&e&n/trash</click></hover>"
     set {_m} to iav({_p}, "lighten_inventory_with_trash_command", "&6", "trash_command", {_cmd}, 1)
     send formatted "%{_m}%" to {_p}
     send "" to {_p}
     send "" to {_p}
 
     # Link alle impostazioni
-    set {_hover2} to ia({_p}, "settings_link_hover")
+    set {_hover2} to tc({_p}, "notification.settings_link_hover")
     replace all "'" with "’" in {_hover2}
     set {_text} to tc({_p}, "common.settings")
-    set {_link} to "<hover:show_text:'%{_hover2}%'><click:run_command:/impostazioni alerts>&f&n%{_text}%</click></hover><reset>"
-    set {_prof} to tc_smp({_p}, "&7", "&7")
+    set {_link} to "<hover:show_text:'%{_hover2}%'><click:run_command:'/settings alerts'>&f&n%{_text}%</click></hover>"
+    set {_prof} to tc_smp({_p}, "&7")
     set {_prof} to "&7%{_prof}%"
-    set {_m2} to iav({_p}, "disable_notification_in_settings", "&e", ("settings_link", "profile_name"), ({_link}, {_prof}), 1)
-    send formatted "%{_m2}%" to {_p}
+    set {_m2} to tcv({_p}, "notification.disable_in_settings", "&e", ("settings_link", "profile_name"), ({_link}, {_prof}))
+    send formatted " %{_m2}%" to {_p}
     send "" to {_p}
-    play sound "block.chest.open" with volume 1 and pitch 2 at {_p} for {_p}
+    {@full_sound} at {_p} for {_p}
 
+# ---------------------- COMANDI ----------------------
+
+# ZONA DEBUG
+command /inventoryfull:
+    permission: debug.commands
+    executable by: player
+    trigger:
+        delete {-inventory_full.%player%}
+        inventoryFullAlert(player)
+
+# ---------------------- EVENTI ----------------------
+
+every 30 seconds:
+    loop players:
+        if gamemode of loop-player is survival or adventure:
+            if loop-player's inventory has not enough space for 1 saddle:
+                inventoryFullAlert(loop-player)
+
+on quit:
+    delete {-inventory_full.%player%}
 
 on join:
     wait 5 seconds
+    if player is not online:
+        stop
     if gamemode of player is survival or adventure:
         if player's inventory has not enough space for 1 saddle:
             inventoryFullAlert(player)
@@ -78,10 +92,3 @@ on pickup:
         if gamemode of player is survival or adventure:
             if player's inventory has not enough space for 1 saddle:
                 inventoryFullAlert(player)
-
-# ZONA DEBUG
-command /inventoryfull:
-    permission: debug.command
-    trigger:
-        delete {-inventory_full.%player%}
-        inventoryFullAlert(player)

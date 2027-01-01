@@ -1,22 +1,23 @@
 # ==========================================================
 #  WarpsGUI.sk - GUI dei warp (baule grande, 54 slot)
 #  Richiede: warps.sk v0.2 (funzioni wRead, wLock, ecc.)
-#            e la funzione setGuiSlot del file del profilo
+#            e la funzione setGuiSlot di CoreCodes.sk
 #  Per aprirla da un'altra GUI/comando:  openWarpsGUI(player)
 # ==========================================================
 import:
     java.time.LocalDateTime
     java.time.Duration
     java.time.format.DateTimeFormatter
+    org.bukkit.event.player.AsyncPlayerChatEvent
 
 options:
     prefix: &4[&6&lW&e&lA&6&lR&e&lP&6&lS&4]
 
-    confirm_sound: block.note_block.pling
-    error_sound: entity.enderman.teleport
-    click_sound: block.lever.click
-    fav_sound: ui.button.click
-    home_sound: block.wooden_door.open
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    click_sound: play sound "block.lever.click" with volume 1 and pitch 1.5
+    fav_sound: play sound "ui.button.click" with volume 1 and pitch 2
+    home_sound: play sound "block.wooden_door.open" with volume 1 and pitch 0.6
     
     glinted: "{enchantment_glint_override:true}"
 
@@ -196,7 +197,7 @@ function wGuiVersion() :: number:
         return 0
     return {-warpgui.version}
 
-# Chiave "yyyyMMddHHmm" da "dd/MM/yyyy, HH:mm" (per ordinare per data)
+# Chiave "yyyyMMddHHmmss" da "dd/MM/yyyy, HH:mm" (per ordinare per data)
 function wGuiDateKey(d: text) :: text:
     if length of {_d} < 17:
         return "00000000000000"
@@ -291,17 +292,12 @@ function wGuiWarpItem(p: player, k: text) :: itemtype:
     set {_fav} to wIsFav({_c}, {_p})
     if {_fav} is true:
         set {_i} to {_i} with nbt from {@glinted}
-    set {_wn} to tr({_p}, "warps", "gui.item.unknown")
+    set {_wn} to tc({_p}, "common.unknown_dimension")
     if {_w} is set:
         set {_wn} to wGuiWorldName("%{_w}%")
-    set {_on} to {_c}.getString("ownername")
-    if {_on} is not set:
-        set {_ou} to {_c}.getString("owner")
-        if {_ou} is set:
-            set {_op} to {_ou} parsed as offlineplayer
-            set {_on} to {_op}.getName()
-    if {_on} is not set:
-        set {_on} to tr({_p}, "warps", "gui.item.unknown", "&4")
+    set {_on} to wOwnerName({_c})
+    if {_on} is "":
+        set {_on} to tc({_p}, "common.unknown_player", "&4")
     set {_cr} to {_c}.getString("created")
     set {_lu} to wGetUsed({_c}, {_p})
     set {_ago} to tc({_p}, "common.never")
@@ -349,23 +345,19 @@ function wGuiBuild(p: player):
         set {_sk} to {_k}
         if {_mode} is 2:
             # Data di creazione (dal più recente)
-            set {_c} to wRead({_k})
-            set {_cr} to {_c}.getString("created")
+            set {_cr} to {_cf}.getString("created")
             if {_cr} is not set:
                 set {_cr} to ""
             set {_sk} to wGuiDateKey("%{_cr}%")
         else if {_mode} is 3:
             # Proprietario (A-Z)
-            set {_c} to wRead({_k})
-            set {_on} to {_c}.getString("ownername")
-            if {_on} is not set:
-                set {_on} to "zzz"
-            set {_onl} to {_on}.toLowerCase()
+            set {_onl} to wOwnerName({_cf}) in lowercase
+            if {_onl} is "":
+                set {_onl} to "zzz"
             set {_sk} to "%{_onl}%_%{_k}%"
         else if {_mode} is 4:
             # Dimensione: Overworld, Nether, End, altri
-            set {_c} to wRead({_k})
-            set {_w} to {_c}.getString("world")
+            set {_w} to {_cf}.getString("world")
             set {_ord} to 4
             if {_w} is "smp":
                 set {_ord} to 1
@@ -376,8 +368,7 @@ function wGuiBuild(p: player):
             set {_sk} to "%{_ord}%_%{_k}%"
         else if {_mode} is 5:
             # Ultimo utilizzo (dal più recente, mai usati in fondo)
-            set {_c} to wRead({_k})
-            set {_lu} to wGuiDateKey("%wGetUsed({_c}, {_p})%")
+            set {_lu} to wGuiDateKey("%wGetUsed({_cf}, {_p})%")
             set {_sk} to "%{_lu}%_%{_k}%"
         add "%{_sk}% %{_k}%" to {_items::*}
     sort {_items::*}
@@ -430,15 +421,15 @@ on inventory click:
                         {@warpsort_rev_on}
                     set {-warpgui::%player%::page} to 1
                     wGuiBuild(player)
-                    play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                    {@click_sound} at player for player
                     updateWarpsGuiSlots(player)
             if click type is left mouse button:
                 if index of event-slot is 3:
                     cancel event
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                    {@error_sound} at player for player
                 else if index of event-slot is 5:
                     openHomesGUI(player)
-                    #play sound "{@home_sound}" with volume 1 and pitch 0.6 at player for player
+                    #{@home_sound} at player for player
                 else if index of event-slot is 48:
                     openProfileGui(player)
                 else if index of event-slot is 49:
@@ -452,7 +443,7 @@ on inventory click:
                     {@warpsort_rev_off}
                     set {-warpgui::%player%::page} to 1
                     wGuiBuild(player)
-                    play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                    {@click_sound} at player for player
                     updateWarpsGuiSlots(player)
                 else if index of event-slot is 51:
                     if size of {-warpgui::%player%::favs::*} > 0:
@@ -462,7 +453,7 @@ on inventory click:
                             wMsgV(player, "gui.message.all_favorites_removed", "&6", "all", {_all})
                         else:
                             wMsgV(player, "gui.message.favorites_removed", "&6", "count", "&c%{_n}%")
-                        play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                        {@click_sound} at player for player
                         set {-warpgui::%player%::ver} to wGuiVersion()
                         wGuiBuild(player)
                         updateWarpsGuiSlots(player)
@@ -479,7 +470,7 @@ on inventory click:
                         stop
                     set {_c} to wRead({_key})
                     if {_c}.contains("name") is false:
-                        play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                        {@error_sound} at player for player
                         wMsg(player, "gui.message.not_existing")
                         wGuiBuild(player)
                         updateWarpsGuiSlots(player)
@@ -502,13 +493,13 @@ on inventory click:
                                 if {-warpgui.pw::%{_p}%} is set:
                                     delete {-warpgui.pw::%{_p}%}
                                     delete {-warpgui.pwpage::%{_p}%}
-                                    play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+                                    {@error_sound} at {_p} for {_p}
                                     wMsg({_p}, "gui.message.timeout")
                             stop
                     # WARP LIBERO (O PROPRIETARIO / BYPASS)
                     set {_loc} to wGetLoc({_c})
                     if {_loc} is not set:
-                        play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                        {@error_sound} at player for player
                         wMsg(player, "error.world_not_loaded")
                         stop
                     close player's inventory
@@ -521,7 +512,7 @@ on inventory click:
                     if {_key} is set:
                         set {_c} to wRead({_key})
                         if {_c}.contains("name") is false:
-                            play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                            {@error_sound} at player for player
                             wMsg(player, "gui.message.not_existing")
                             wGuiBuild(player)
                             updateWarpsGuiSlots(player)
@@ -529,14 +520,14 @@ on inventory click:
                         set {_name} to {_c}.getString("name")
                         if wIsFav({_c}, player) is false:
                             if size of {-warpgui::%player%::favs::*} >= {@fav_max}:
-                                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                                {@error_sound} at player for player
                                 wMsg(player, "gui.message.favorite_limit")
                                 stop
                         if wToggleFav({_c}, player) is true:
                             wMsgV(player, "gui.message.favorite_added", "&6", "warp", "&c%{_name}%")
                         else:
                             wMsgV(player, "gui.message.favorite_removed", "&6", "warp", "&c%{_name}%")
-                        play sound "{@fav_sound}" with volume 1 and pitch 2 at player for player
+                        {@fav_sound} at player for player
                         set {-warpgui::%player%::ver} to wGuiVersion()
                         wGuiBuild(player)
                         updateWarpsGuiSlots(player)
@@ -558,20 +549,25 @@ on quit:
     delete {-warpgui.pwpage::%player%}
 
 # PASSWORD SCRITTA IN CHAT PER UN WARP PROTETTO
-on chat:
-    if {-warpgui.pw::%player%} is not set:
+# Non "on chat": DiscordSRV ascolta questo evento, che arriva prima. Annullando solo l'altro la password
+# finirebbe su Discord. Annullando questo, anche "on chat" non parte
+on AsyncPlayerChatEvent with priority lowest:
+    set {_p} to event.getPlayer()
+    if {-warpgui.pw::%{_p}%} is not set:
         stop
-    cancel event
-    set {_msg} to message
-    set {_p} to player
-    set {_key} to {-warpgui.pw::%player%}
-    set {_pg} to {-warpgui.pwpage::%player%}
-    delete {-warpgui.pw::%player%}
-    delete {-warpgui.pwpage::%player%}
+    event.setCancelled(true)
+    set {_msg} to event.getMessage()
+    set {_key} to {-warpgui.pw::%{_p}%}
+    set {_pg} to {-warpgui.pwpage::%{_p}%}
+    delete {-warpgui.pw::%{_p}%}
+    delete {-warpgui.pwpage::%{_p}%}
     wait 1 tick
+    # Nel frattempo potrebbe essere iniziato un duello o l'Arena
+    if tpBusy({_p}, {_p}) is true:
+        stop
     set {_c} to wRead({_key})
     if {_c}.contains("name") is false:
-        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+        {@error_sound} at {_p} for {_p}
         wMsg({_p}, "gui.message.not_existing")
         openWarpsGUI({_p}, {_pg})
         stop
@@ -579,17 +575,17 @@ on chat:
     set {_lock} to wLock({_c})
     if {_lock} is set:
         if wPwOk({_msg}, {_lock}) is false:
-            play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+            {@error_sound} at {_p} for {_p}
             wMsg({_p}, "error.wrong_password")
             openWarpsGUI({_p}, {_pg})
             stop
     set {_loc} to wGetLoc({_c})
     if {_loc} is not set:
-        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+        {@error_sound} at {_p} for {_p}
         wMsg({_p}, "error.world_not_loaded")
         openWarpsGUI({_p}, {_pg})
         stop
-    play sound "{@confirm_sound}" with volume 1 and pitch 2 at {_p} for {_p}
+    {@confirm_sound} at {_p} for {_p}
     etTeleport({_p}, {_loc})
     wMarkUsed({_c}, {_p})
     wTeleported({_p}, "normal", {_name})

@@ -1,0 +1,31 @@
+PREMESSA:
+%player% include già l'UUID del giocatore, quindi non scrivere %uuid of player%.
+La cartella sorgente delle traduzioni è in ./plugins/Skript/translations/it (con all'interno altre cartelle, quindi bisogna anche fare in modo che vengano lette tutte le sottocartelle, a prescindere di come vengono organizzate).
+Ci sarà un file (./plugins/Skript/scripts/Translations.sk) con all'interno:
+- Il codice per creare e gestire cartelle e sottocartelle e i file di traduzioni al loro interno, tramite funzioni;
+- Un comando che serve a ricaricare i file di lingua nel caso in cui dovessero subire modifiche (anche l'aggiunta o la rimozione stessa dei file nelle cartelle);
+- La GUI per la selezione della lingua con un pulsante attivabile che, se attivato, si occupa di rilevare la lingua del client e di applicarla. Le icone delle lingue devono avere delle teste con la bandiera della lingua che rappresenta (ad esempio, il pulsante per impostare la lingua italiana, deve avere una testa di giocatore con la skin della bandiera italiana, e così via per le altre).
+Ci sarà un altro file (./plugins/Skript/translations/it/global.yml, per l'italiano, ma presente in ogni cartella di lingua) in cui ci saranno le stringhe comuni usate da tutti gli script, in modo da evitare ripetizioni nei file da tradurre. Quando si lavora su un nuovo file controllare se potrebbero esserci traduzioni duplicate: in caso, inserirle nel global.yml.
+
+COLORI
+- Negli script i colori e gli stili vanno scritti sempre con "&" (ad esempio "&6&lSMP", non "<gold><bold>SMP"), compresi i prefissi nelle "options".
+- I tag vanno usati solo per ciò che con "&" non si può fare, come i testi cliccabili ("<click:...>", "<hover:...>") nei "send formatted". Anche dentro questi tag i colori vanno con "&" (ad esempio "<click:run_command:'/fly'>&a&nqui</click>").
+- Fanno eccezione i testi letti direttamente da MiniMessage ("mini message from" e "MiniMessage.miniMessage().deserialize"), che non riconosce "&": lì servono i tag.
+- Prima il colore, poi gli stili ("&6&n&l"): un colore scritto dopo cancella gli stili.
+- I colori esadecimali si scrivono in minuscolo: "<##cd7f32>" oppure "&x&c&d&7&f&3&2".
+
+GESTIONE E DISPOSIZIONE DEI FILE
+- Tutte le stringhe contenenti testi in lingua italiana (che siano messaggi in chat, action bar, bossbar, nomi di GUI o altro) vanno separati dal file originale (in cui si trovano) e, al loro posto, vanno posizionate delle chiamate (funzioni gestite da Translations.sk, principalmente) che permettano il cambio di lingua di quella singola stringa (questo vale per giocatore, quindi si adatta lato client), recuperando la stringa da un file ".yml".
+- Per le GUI, se un oggetto ha più righe nella lore, devi creare più chiamate per quell'oggetto.
+- È necessario organizzare i file .yml seguendo il nome dello script da cui verranno lette le stringhe: ad esempio, se lo script si chiama "MSG.sk", il file di lingua dovrà chiamarsi "msg.yml".
+- Se necessario, ottimizza il codice per semplificare la disposizione delle stringhe.
+
+LAVORARE SU CROWDIN:
+Tradurremo su Crowdin, quindi è necessario creare e adattare i file da caricare lì:
+- Evita di inserire termini da tradurre dentro "<" e ">": Crowdin lo considera come codice (da non tradurre).
+- Per i segnaposti non usare i numeri ma qualcosa inerente a quello che la stringa contiene (quindi, ad esempio, "{0}" non va bene, "{player}" sì).
+- Lo stesso vale per i codici colore (di tutti i tipi; che siano scritti "<green>", "&2" o "§2"): se una stringa contiene "&aFatto!", va preso solo "Fatto!" senza il codice "&a".
+- La parola "SMP", se fa parte di "Profilo SMP",  va tenuta nel .yml ma nel codice deve essere sempre formattata in grassetto ("&lSMP&r", nei titoli GUI e "&7&lSMP" nelle lore).
+- Le chiamate devono essere auto-esplicative: già da sole devono spiegare ciò che fanno, senza inserire troppo contesto tra le stringhe (se proprio devi, metti l'indispensabile e in inglese), altrimenti si crea troppa confusione, in modo che chi traduce possa avere più informazioni sulla stringa che sta traducendo.
+- Va lasciata TUTTA la punteggiatura nelle stringhe che andremo a separare. Gestirla sarà compito dei traduttori su Crowdin.
+- I file su Crowdin li gestisco io manualmente, quindi non creare codice che richieda l'API: se serve, te lo chiederò io.

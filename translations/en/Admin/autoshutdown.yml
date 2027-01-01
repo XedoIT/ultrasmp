@@ -1,0 +1,29 @@
+info:
+  active: "There is an active scheduled server shutdown:"
+  # {time} = e.g. "29 minutes and 12 seconds"
+  time_left:
+    one: "{time} left until the server shuts down."
+    many: "{time} left until the server shuts down."
+  none: "There is currently no scheduled server shutdown."
+
+announcement:
+  closing_in: "The server will shut down in {time}!"
+  # Shown 2 seconds before players are kicked: when the countdown ends and with /stop
+  closing_now: "The server is about to shut down!"
+  cancelled: "Scheduled server shutdown cancelled."
+
+# Boss bar title, followed by the time left, e.g. "Server shutdown - 04:59"
+bossbar:
+  title: "Server shutdown"
+
+message:
+  you_added: "You have added {time} to the scheduled server shutdown timer."
+  you_removed: "You have removed {time} from the scheduled server shutdown timer."
+
+error:
+  already_scheduled: "A server shutdown is already scheduled!"
+  manage_time: "Run {add_command} or {remove_command} to manage the scheduled shutdown time, or {cancel_command} to cancel it."
+  none_scheduled: "There is no scheduled server shutdown!"
+  schedule_first: "Run {command} to schedule a server shutdown."
+  time_left_is: "The time left is {time}. To cancel the shutdown, run {command}."
+  usage: "Use {command}, {cancel_command} or {info_command}."

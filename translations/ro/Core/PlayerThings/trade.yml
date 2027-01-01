@@ -1,0 +1,126 @@
+error:
+  self:
+    male: "Nu poți face schimb de obiecte cu tine însuți!"
+    female: "Nu poți face schimb de obiecte cu tine însăți!"
+  you_are_ghost: "Nu poți face schimb de obiecte cât timp ești o fantomă."
+  player_is_ghost: "{player} este o fantomă și nu poate face schimb de obiecte."
+  cannot_receive: "{player} nu poate primi cereri de schimb."
+  you_are_trading: "Ești deja într-un schimb!"
+  player_is_trading: "{player} face deja un schimb. Încearcă din nou mai târziu."
+  already_sent: "I-ai trimis deja lui {player} o cerere de schimb!"
+
+request:
+  sent: "I-ai trimis lui {player} o cerere de schimb."
+  received: "{player} ar vrea să facă schimb de obiecte cu tine."
+  expired_sender: "{player} nu ți-a acceptat cererea de schimb în timpul limită."
+  expired_receiver: "Cererea de schimb a lui {player} a expirat."
+  none_received: "{player} nu ți-a trimis recent cereri de schimb."
+  none_sent: "Nu i-ai trimis recent lui {player} cereri de schimb."
+  player_accepted: "{player} ți-a acceptat cererea de schimb."
+  you_denied: "Ai refuzat cererea de schimb a lui {player}."
+  player_denied: "{player} ți-a refuzat cererea de schimb."
+  you_cancelled: "Ai anulat cererea de schimb către {player}."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} a anulat cererea de schimb pe care ți-o trimisese."
+    female: "{player} a anulat cererea de schimb pe care ți-o trimisese."
+
+toggle:
+  enabled: "Ai activat primirea cererilor de schimb pentru {player}."
+  enabled_target: "De acum, ceilalți jucători vor putea face schimb de obiecte cu tine."
+  disabled: "Ai dezactivat primirea cererilor de schimb pentru {player}."
+  disabled_target: "De acum, ceilalți jucători nu vor mai putea face schimb de obiecte cu tine."
+
+help:
+  title: "LISTA COMENZILOR PENTRU SCHIMBURI"
+  trade: "Cere-i unui jucător să înceapă un schimb."
+  accept: "Acceptă cererea de schimb a unui jucător."
+  deny: "Refuză cererea de schimb a unui jucător."
+  cancel: "Anulează cererea de schimb trimisă unui jucător."
+  toggle: "Activează sau dezactivează primirea cererilor de schimb pentru un jucător."
+
+gui:
+  title: "Schimb cu {player}"
+  your_offer:
+    name: "Oferta ta"
+    line_1: "Aici sunt obiectele"
+    line_2: "pe care le oferi."
+  partner_offer:
+    name: "Oferta lui {player}"
+    line_1: "Aici sunt obiectele pe care"
+    line_2: "le vei primi de la {player}."
+  cancel_button:
+    name: "Anulează schimbul"
+    line_1: "Obiectele se vor întoarce"
+    line_2: "la proprietari."
+  ready:
+    name:
+      male: "Pregătit"
+      female: "Pregătită"
+    line_1: "Gata! Așteaptă ca {player}"
+    line_2:
+      male: "să termine și să fie pregătit."
+      female: "să termine și să fie pregătită."
+    hint: "Click pentru a modifica."
+  not_ready:
+    name:
+      male: "Nepregătit"
+      female: "Nepregătită"
+    line_1: "Pregătește-te și gândește-te bine"
+    line_2: "ce vrei să schimbi!"
+    hint: "Click pentru a confirma."
+  partner_ready:
+    name:
+      male: "{player} este pregătit"
+      female: "{player} este pregătită"
+    line_1: "{player} a confirmat schimbul"
+    line_2: "și te așteaptă pe tine"
+    line_3: "pentru a-l încheia."
+  partner_not_ready:
+    name:
+      male: "{player} nu este pregătit"
+      female: "{player} nu este pregătită"
+    line_1: "{player} nu a terminat încă."
+
+status:
+  trade_modified: "Schimbul a fost modificat: confirmările au fost retrase."
+  offer_changed: "Oferta s-a schimbat: verific-o din nou și reconfirmă că ești gata."
+  you_not_ready:
+    male: "Nu mai ești pregătit."
+    female: "Nu mai ești pregătită."
+  player_not_ready:
+    male: "{player} nu mai este pregătit."
+    female: "{player} nu mai este pregătită."
+  you_ready:
+    male: "Ești pregătit. Se așteaptă {player}..."
+    female: "Ești pregătită. Se așteaptă {player}..."
+  player_ready:
+    male: "{player} este pregătit și te așteaptă."
+    female: "{player} este pregătită și te așteaptă."
+
+complete:
+  success: "Schimbul cu {player} s-a încheiat!"
+  nothing_offered: "Schimbul nu a putut fi încheiat: nimeni nu a oferit nimic."
+  # one = singular, many = plural
+  your_inventory_full:
+    one: "Inventarul tău nu are destul spațiu: eliberează cel puțin {slots} slot și încearcă din nou."
+    many: "Inventarul tău nu are destul spațiu (sloturi de eliberat: {slots}). Fă loc și încearcă din nou."
+  player_inventory_full: "{player} nu are destul spațiu în inventar pentru a primi obiectele."
+
+cancel:
+  by_you: "Ai anulat schimbul."
+  by_partner: "{player} a anulat schimbul."
+  interrupted: "{player} a întrerupt schimbul."
+  partner_quit:
+    male: "{player} a ieșit de pe server: schimb anulat."
+    female: "{player} a ieșit de pe server: schimb anulat."
+  reload: "Schimb anulat: sistemul a fost reîncărcat."
+  items_dropped: "Inventarul tău era plin: unele obiecte au fost lăsate pe jos, la picioarele tale!"
+  items_returned: "Obiectele tale s-au întors în inventar."
+
+log:
+  gave: "{player} a dat: {items}"
+  nothing: "nimic"
+  # Item details. {left}/{max} = remaining/maximum durability, {items} = items inside a shulker box or bundle
+  durability: "durabilitate: {left}/{max}"
+  contains: "conține: {items}"

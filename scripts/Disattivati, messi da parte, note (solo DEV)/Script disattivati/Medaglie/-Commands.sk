@@ -1,0 +1,135 @@
+options:
+    prefix: &8[&e&lMEDAGLIE&8]
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+
+# PERMESSI: medals.grant e medals.revoke (chi non li ha vede "Comando sconosciuto")
+command /medals:
+    description: Visualizza e gestisci le medaglie.
+    executable by: player and console
+    trigger:
+        if sender is a player:
+            openMedalsGui(player)
+        else:
+            send "{@prefix} &cSolo i giocatori possono eseguire questo comando."
+
+    subcommand grant <target: offline player> <medal: text>:
+        usage: {@prefix} &cUtilizzo: &6/medals grant <&egiocatore&6> <&emedaglia&6>
+        executable by: player and console
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+            set {_ids::*} to medalIds()
+            add "all" to {_ids::*}
+            set the suggestions for the text argument to {_ids::*}
+        trigger:
+            if sender doesn't have permission "medals.grant":
+                send "%{-server.prefix::main}% &cComando sconosciuto." to sender
+                stop
+            if {_target} is not online:
+                send "{@prefix} &6%{_target}% &cè offline." to sender
+                stop
+            set {_medal} to {_medal} in lower case
+            set {_ids::*} to medalIds()
+            set {_who} to "&6%sender%" if sender is a player else "&6la console"
+            if {_medal} is "all":
+                set {_n} to 0
+                loop {_ids::*}:
+                    if {medals::%{_target}%::%loop-value%::done} is not true:
+                        medalGrant({_target}, loop-value)
+                        add 1 to {_n}
+                if {_n} = 0:
+                    send "{@prefix} &6%{_target}% &cpossiede già tutte le medaglie!" to sender
+                    if sender is a player:
+                        {@error_sound} at player for player
+                    stop
+                send "{@prefix} %{_who}% &7ti ha dato tutte le medaglie mancanti." to {_target}
+                send "{@prefix} &aHai assegnato &e%{_n}% medaglie &aa &b%{_target}%&a." to sender
+                stop
+            if {_ids::*} does not contain {_medal}:
+                send "{@prefix} &cMedaglia sconosciuta." to sender
+                send "{@prefix} &6Disponibili: &e%join {_ids::*} with ""&6, &e""% &6e &eall&6." to sender
+                if sender is a player:
+                    {@error_sound} at player for player
+                stop
+            if {medals::%{_target}%::%{_medal}%::done} is true:
+                send "{@prefix} &6%{_target}% &cha già ottenuto la medaglia &e%medalName({_medal}, {_target})%&c." to sender
+                if sender is a player:
+                    {@error_sound} at player for player
+                stop
+            medalGrant({_target}, {_medal})
+            send "{@prefix} %{_who}% &7ti ha dato la medaglia &e%medalName({_medal}, {_target})%&7." to {_target}
+            send "{@prefix} &aHai assegnato la medaglia &e%medalName({_medal}, {_target})% &aa &b%{_target}%&a." to sender
+
+    subcommand revoke <target: offline player> <medal: text>:
+        usage: {@prefix} &cUtilizzo: &6/medals revoke <&egiocatore&6> <&emedaglia&6>
+        executable by: player and console
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+            set {_ids::*} to medalIds()
+            add "all" to {_ids::*}
+            set the suggestions for the text argument to {_ids::*}
+        trigger:
+            if sender doesn't have permission "medals.revoke":
+                send "%{-server.prefix::main}% &cComando sconosciuto." to sender
+                stop
+            if {_target} is not online:
+                send "{@prefix} &6%{_target}% &cè offline." to sender
+                stop
+            set {_medal} to {_medal} in lower case
+            set {_ids::*} to medalIds()
+            set {_who} to "&6%sender%" if sender is a player else "&6la console"
+            if {_medal} is "all":
+                set {_n} to 0
+                loop {_ids::*}:
+                    if {medals::%{_target}%::%loop-value%::done} is true:
+                        medalRevoke({_target}, loop-value)
+                        add 1 to {_n}
+                if {_n} = 0:
+                    send "{@prefix} &6%{_target}% &cnon possiede medaglie!" to sender
+                    if sender is a player:
+                        {@error_sound} at player for player
+                    stop
+                send "{@prefix} %{_who}% &7ti ha tolto tutte le medaglie." to {_target}
+                send "{@prefix} &7Hai tolto &c%{_n}% medaglie &7a &c%{_target}%&7." to sender
+                {@confirm_sound} at {_target} for {_target}
+                stop
+            if {_ids::*} does not contain {_medal}:
+                send "{@prefix} &cMedaglia sconosciuta." to sender
+                send "{@prefix} &6Disponibili: &e%join {_ids::*} with ""&6, &e""% &6e &eall&6." to sender
+                if sender is a player:
+                    {@error_sound} at player for player
+                stop
+            if {medals::%{_target}%::%{_medal}%::done} is not true:
+                send "{@prefix} &6%{_target}% &cnon ha ancora ottenuto la medaglia &e%medalName({_medal}, {_target})%&c." to sender
+                if sender is a player:
+                    {@error_sound} at player for player
+                stop
+            medalRevoke({_target}, {_medal})
+            send "{@prefix} %{_who}% &7ti ha tolto la medaglia &e%medalName({_medal}, {_target})%&7." to {_target}
+            send "{@prefix} &7Hai tolto la medaglia &e%medalName({_medal}, {_target})% &7a &c%{_target}%&7." to sender
+            {@confirm_sound} at {_target} for {_target}
+
+    subcommand <unknown: text>:
+        executable by: player and console
+        trigger:
+            if sender has permission "medals.grant" or "medals.revoke":
+                send "{@prefix} &cComando incompleto o sconosciuto." to sender
+                send "{@prefix} &cUtilizzo: &6/medals grant <&egiocatore&6> <&emedaglia&6>" to sender
+                send "{@prefix} &cUtilizzo: &6/medals revoke <&egiocatore&6> <&emedaglia&6>" to sender
+            else:
+                send "%{-server.prefix::main}% &cComando sconosciuto." to sender
+
+# ZONA DEBUG
+command /resetmedals [<target: offline player>]:
+    permission: debug.commands
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to {players::*}
+    trigger:
+        if {_target} is not set:
+            if sender is not a player:
+                send "&cSpecifica il nome di un giocatore."
+                stop
+            set {_target} to player
+        delete {medals::%{_target}%::*}
+        send "&cMedaglie di %{_target}% eliminate (oggetti ed effetti già dati restano)."

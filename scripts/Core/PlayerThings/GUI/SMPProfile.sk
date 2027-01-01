@@ -1,6 +1,15 @@
+import:
+    org.bukkit.event.player.AsyncPlayerChatEvent
+
 options:
-    confirm_sound: block.note_block.pling
-    error_sound: entity.enderman.teleport
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    open_sound: play sound "block.iron_door.open" with volume 1 and pitch 2
+    close_sound: play sound "block.iron_door.close" with volume 1 and pitch 0
+    check_sound: play sound "entity.player.levelup" with volume 1 and pitch 2
+    warning_sound: play sound "block.note_block.bass" with volume 1 and pitch 1
+    enderchest_open_sound: play sound "block.ender_chest.open" with volume 1 and pitch 0.7
+    enderchest_close_sound: play sound "block.ender_chest.close" with volume 1 and pitch 0.7
 
     glinted: "{enchantment_glint_override:true}"
     no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
@@ -8,24 +17,7 @@ options:
     genre: {genre.%{_p}%}
     gui_background: sGet({_p}, "customization.gui_background")
 
-  # FAMA MINIMA PER REPUTAZIONE
-    min_rank_-4: -999.99
-    min_rank_-3: -749.99
-    min_rank_-2: -499.99
-    min_rank_-1: -249.99
-    min_rank_0: -99.99
-    min_rank_1: 10000
-    min_rank_2: 20000
-    min_rank_3: 85000
-    min_rank_4: 150000
-    min_rank_5: 250000
-    min_rank_6: 400000
-    min_rank_7: 550000
-    min_rank_8: 750000
-    min_rank_9: 900000
-    min_rank_10: 2000000
-    min_rank_11: 15000000
-
+# ---------------------- FUNZIONI ----------------------
 
 # Wrapper: se cambia il nome del file yml si modifica solo qui. {server} viene sostituito in automatico.
 function pf_tr(p: object, k: string, base: string = "") :: string:
@@ -64,8 +56,8 @@ function pf_hint(p: object, key: string, click: string = "") :: string:
 
 # Righe fisse delle funzionalità non disponibili
 function pf_unavailable(p: object) :: strings:
-    set {_a} to pf_tr({_p}, "common.feature_unavailable.line_1", "&c&o")
-    set {_b} to pf_tr({_p}, "common.feature_unavailable.line_2", "&c&o")
+    set {_a} to pf_tr({_p}, "common.feature_not_available", "&c&o")
+    set {_b} to tc({_p}, "error.try_later", "&c&o")
     set {_c} to pf_trv({_p}, "common.available_with_update", "&6", "update", "&eProgress Update")
     return "", {_a}, {_b}, "" and {_c}
 
@@ -77,15 +69,21 @@ function pf_close_button(p: object) :: itemtype:
     set {_lore} to tc({_p}, "gui.close_button.line_1", "&7")
     return barrier named {_name} with lore {_lore}
 
-function pf_back_button(p: object) :: itemtype:
+# previous = nome della GUI precedente ("" = Profilo SMP)
+function pf_back_button(p: object, previous: string = "") :: itemtype:
     set {_name} to tc({_p}, "gui.back_button.name", "&a")
-    set {_prev} to pf_title({_p}, "&7")
-    set {_lore} to tcv({_p}, "gui.back_button.line_1", "&7", "previous", {_prev})
+    if {_previous} is "":
+        set {_previous} to pf_title({_p}, "&7")
+    set {_lore} to tcv({_p}, "gui.back_button.line_1", "&7", "previous", {_previous})
     return arrow named {_name} with lore {_lore}
 
 function pf_empty_slot(p: object, item: itemtype, color: string, key: string) :: itemtype:
     set {_name} to pf_tr({_p}, "equipment_gui.%{_key}%.name", {_color})
-    set {_lore::*} to pf_lines({_p}, "equipment_gui.%{_key}%", 2)
+    set {_lore::1} to pf_tr({_p}, "equipment_gui.%{_key}%.line_1", "&7")
+    if {_key} is "off_hand" or "main_hand":
+        set {_lore::2} to pf_tr({_p}, "equipment_gui.empty_hand_hint", "&7")
+    else:
+        set {_lore::2} to pf_tr({_p}, "equipment_gui.%{_key}%.line_2", "&7")
     return {_item} named {_name} with lore {_lore::*}
 
 # Titolo del Profilo con "SMP" in grassetto. "after" = colore da ripristinare subito dopo "SMP"
@@ -98,53 +96,11 @@ function pf_title(p: object, after: string = "&r") :: string:
 function pf_raw(p: object, k: string) :: string:
     return tr_raw(tr_lang({_p}), "smpprofile", {_k})
 
-# COMANDO PRINCIPALE
-command /profilo:
-    description: Apri e gestisci il tuo profilo SMP.
-    executable by: player
-    trigger:
-        openProfileGui(player)
-
-# CESTINO
-command /cestino:
-    description: "Utile per la spazzatura nel tuo inventario."
-    executable by: player
-    trigger:
-        openTrashGui(player)
-
-# WIKI
-command /wiki:
-    executable by: player and console
-    trigger:
-        set {_title} to pf_tr(sender, "wiki_command.title", "&a&l")
-        set {_intro} to pf_tr(sender, "wiki_command.intro", "&f")
-        set {_sec_server} to pf_tr(sender, "wiki_command.section.server", "&9&l")
-        set {_sec_updates} to pf_tr(sender, "wiki_command.section.updates", "&9&l")
-        set {_keys::*} to "introduction", "smp_profile", "fame_and_reputations", "skills" and "settings"
-        set {_urls::*} to "https://ultrasmp.gitbook.io/wiki", "https://ultrasmp.gitbook.io/wiki/il-server/profilo-smp", "https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni", "https://ultrasmp.gitbook.io/wiki/il-server/abilita" and "https://ultrasmp.gitbook.io/wiki/il-server/impostazioni"
-        send ""
-        send {_title}
-        send {_intro}
-        send ""
-        send " &9&l● %{_sec_server}%"
-        loop {_keys::*}:
-            if loop-value is "smp_profile":
-                set {_label} to tc_raw(sender, "common.smp_profile")
-            else if loop-value is "settings":
-                set {_label} to tc_raw(sender, "common.settings")
-            else if loop-value is "skills":
-                set {_label} to pf_raw(sender, "profile_gui.skills.name")
-            else:
-                set {_label} to pf_raw(sender, "wiki_command.page.%loop-value%")
-            if sender is a player:
-                send formatted "  &b● <link:%{_urls::%loop-index%}%>&b&n%{_label}%"
-            else:
-                send "  &b● &b&n%{_label}%&f: %{_urls::%loop-index%}%"
-        send ""
-
-
 # GUI PRINCIPALE
 function openProfileGui(p: player):
+    # Dal profilo si raggiungono case, warp ed Ender Chest: niente da fare durante un duello o l'Arena
+    if tpBusy({_p}, {_p}) is true:
+        stop
     delete metadata tag "SkillsFromProfile" of {_p}
     set {_title} to pf_title({_p})
     set {_gui} to a new chest inventory with 6 rows named {_title}
@@ -201,9 +157,12 @@ function openProfileGui(p: player):
 
     # Admin
     if {_p} has permission "admin.manage.server":
-        set {_name} to pf_tr({_p}, "profile_gui.server_utility.name", "&3")
+        set {_name} to tc({_p}, "common.server_utility", "&3")
         set {_lore::*} to pf_lines({_p}, "profile_gui.server_utility.lore", 2)
         set slot 48 of {_gui} to chest named {_name} with lore {_lore::*}
+    # Chi può aprire Utilità Server trova lì anche l'elenco dei giocatori
+    else if {_p} has permission "whois.use":
+        set slot 47 of {_gui} to wiListButton({_p})
 
     set {_name} to tc({_p}, "common.settings", "&f")
     set {_lore::*} to pf_lines({_p}, "profile_gui.settings.lore", 2)
@@ -336,14 +295,7 @@ function updateStatsGuiSlots(p: player):
     else:
         set {_female} to true
         set {_c} to "&5[&d♀&5] "
-    if {_p}'s ping is between 0 and 100:
-        set {_player_ping} to "&a%{_p}'s ping%"
-    else if {_p}'s ping is between 101 and 150:
-        set {_player_ping} to "&e%{_p}'s ping%"
-    else if {_p}'s ping is between 151 and 200:
-        set {_player_ping} to "&6%{_p}'s ping%"
-    else:
-        set {_player_ping} to "&c%{_p}'s ping%"
+    set {_player_ping} to pingColored({_p})
     set {_player_bug} to {stats.reported_bugs::%{_p}%}
     set {_player_feedback} to {stats.feedback_sent::%{_p}%}
     set {_player_hp} to placeholder "auraskills_hp" from {_p}
@@ -351,12 +303,7 @@ function updateStatsGuiSlots(p: player):
     set {_player_food} to ({_p}'s food level * 2)
     set {_player_xp_level} to placeholder "player_level" from {_p}
     set {_player_xp} to placeholder "player_current_exp" from {_p}
-    set {_player_biome} to placeholder "player_biome_capitalized" from {_p}
-    if {_player_biome} contains ":":
-        set {_player_biome} to last element of split {_player_biome} at ":"
-        if {_player_biome} contains "/":
-            set {_player_biome} to last element of split {_player_biome} at "/"
-        set {_player_biome} to "%first character of {_player_biome} in upper case%%last (length of {_player_biome} - 1) characters of {_player_biome}%"
+    set {_player_biome} to biomeName({_p})
     set {_player_inventory} to 0
     loop integers from 0 to 35:
         if loop-integer is not 8:
@@ -371,7 +318,11 @@ function updateStatsGuiSlots(p: player):
     set {_exp} to pf_trv({_p}, "stats.value.exp", "&2", ("levels", "points"), ({_player_xp_level}, "&a%regex({_player_xp})%"))
     set {_inv} to pf_trv({_p}, "stats.value.inventory_free", "&f", ("free", "total"), ({_player_inventory}, 35))
     set {_first_login} to pf_tr({_p}, "stats.first_login", "&7")
-    set {_lore::*} to pf_stat({_p}, "&e➹", "&e", "bugs_reported", {_player_bug}), pf_stat({_p}, "&6★", "&6", "feedback_sent", {_player_feedback}) and ""
+    # Con un soprannome il titolo non mostra più il nome vero: lo si legge qui
+    if {nick::%{_p}%} is set:
+        add pf_stat({_p}, "&b✎", "&b", "real_name", "%{_p}%") to {_lore::*}
+        add "" to {_lore::*}
+    add pf_stat({_p}, "&e➹", "&e", "bugs_reported", {_player_bug}), pf_stat({_p}, "&6★", "&6", "feedback_sent", {_player_feedback}) and "" to {_lore::*}
     add pf_stat({_p}, "&c❤", "&c", "health", "%regex({_player_hp})%/%regex({_player_hp_max})%") to {_lore::*}
     add pf_stat({_p}, "&6🍖", "&6", "satiety", "%regex({_player_food})%/20") to {_lore::*}
     add pf_stat({_p}, "&a❉", "&a", "exp", {_exp}) to {_lore::*}
@@ -383,7 +334,7 @@ function updateStatsGuiSlots(p: player):
     add pf_stat({_p}, "&9✿", "&9", "wisdom", "+%regex({_player_wisdom})%") to {_lore::*}
     add pf_stat({_p}, "&f➤", "&f", "speed", "+%regex({_player_speed})%") to {_lore::*}
     add "", colored " &7⌚ %{_first_login}%" and colored "     &f%{_player_first_login}%" to {_lore::*}
-    set {_item} to {_p}'s skull named "%{_c}%%{_p}% &7(&e%{_player_ping}% ms&7)" with lore {_lore::*}
+    set {_item} to {_p}'s skull named "%{_c}%%nick({_p})% &7(&e%{_player_ping}% ms&7)" with lore {_lore::*}
     setGuiSlot({_gui}, 3, {_item})
 
     # FAMA RIMANENTE E PROSSIMA REPUTAZIONE
@@ -391,12 +342,12 @@ function updateStatsGuiSlots(p: player):
     if {_fama} is not set:
         set {_fama} to 0
     set {_levels::*} to integers from -4 to 11
-    set {_mins::*} to {@min_rank_-4}, {@min_rank_-3}, {@min_rank_-2}, {@min_rank_-1}, {@min_rank_0}, {@min_rank_1}, {@min_rank_2}, {@min_rank_3}, {@min_rank_4}, {@min_rank_5}, {@min_rank_6}, {@min_rank_7}, {@min_rank_8}, {@min_rank_9}, {@min_rank_10} and {@min_rank_11}
+    # {-rk.min::*}: Fama minima di ogni reputazione, da -4 a 11 (Reputazioni/Ranks.sk)
     set {_max} to true
     loop {_levels::*}:
-        if {_fama} < {_mins::%loop-index%}:
+        if {_fama} < {-rk.min::%loop-index%}:
             set {_next_level} to loop-value
-            set {_next_min} to {_mins::%loop-index%}
+            set {_next_min} to {-rk.min::%loop-index%}
             set {_max} to false
             stop loop
     set {_name} to pf_tr({_p}, "equipment_gui.fame_and_reputation.name", "&b")
@@ -407,8 +358,7 @@ function updateStatsGuiSlots(p: player):
         set {_l2} to pf_trv({_p}, "equipment_gui.fame_and_reputation.max_reached.line_2", "&f", "congratulations", {_cong})
     else:
         set {_rem} to round(({_next_min} - {_fama}) * 100) / 100
-        set {_fame_label} to tc({_p}, "label.fame", "&d")
-        set {_needed} to "&d%regex({_rem})% %{_fame_label}%"
+        set {_needed} to "&d%famaImporto({_p}, {_rem})%"
         set {_next_name} to pf_rank_name({_p}, {_next_level}, {_female})
         set {_l1} to pf_trv({_p}, "equipment_gui.fame_and_reputation.next_reputation.line_1", "&f", "fame_needed", {_needed})
         set {_l2} to pf_trv({_p}, "equipment_gui.fame_and_reputation.next_reputation.line_2", "&f", "reputation", {_next_name})
@@ -420,7 +370,7 @@ function updateStatsGuiSlots(p: player):
 
     set {_player_kills} to {stats.kills::%{_p}%}
     set {_player_deaths} to {stats.deaths::%{_p}%}
-    if {stats.deaths::%{_p}%} != 0:
+    if ({stats.deaths::%{_p}%} ? 0) != 0:
         set {_kd} to {stats.kills::%{_p}%} / {stats.deaths::%{_p}%}
     else:
         set {_kd} to 0
@@ -483,7 +433,7 @@ function updateStatsGuiSlots(p: player):
 
 # CESTINO
 function openTrashGui(p: player):
-    play sound "block.iron_door.open" with volume 1 and pitch 2 at {_p} for {_p}
+    {@open_sound} at {_p} for {_p}
     set {_title} to pf_tr({_p}, "profile_gui.trash.name")
     set {_gui} to a new chest inventory with 6 rows named {_title}
     set metadata tag "SMPTrashGUI" of {_p} to {_gui}
@@ -514,6 +464,68 @@ function openTrashGui(p: player):
     set slot 45 of {_gui} to pf_back_button({_p})
     open {_gui} to {_p}
 
+# ENDERCHEST
+# La GUI è una copia dell'Enderchest vera (slot 0-26) con una riga di pulsanti: enderSync tiene uguali le due
+function openEnderchestGui(p: player):
+    # Se era già aperta, salva le ultime modifiche prima di sostituirla
+    enderSync({_p})
+    set {_title} to pf_tr({_p}, "enderchest_gui.title")
+    set {_gui} to a new chest inventory with 4 rows named {_title}
+    # Sempre riempita, anche senza sfondo GUI: con lo shift-click gli oggetti finirebbero negli slot vuoti
+    set {_black} to hideTip(black stained glass pane)
+    set slot 27, 28, 29, 32, 33, 34 and 35 of {_gui} to {_black}
+    set slot 30 of {_gui} to pf_back_button({_p})
+    set slot 31 of {_gui} to pf_close_button({_p})
+    delete {-ender.last::%{_p}%::*}
+    set metadata tag "SMPEnderGUI" of {_p} to {_gui}
+    enderSync({_p})
+    open {_gui} to {_p}
+    {@enderchest_open_sound} at {_p} for {_p}
+
+# Sincronizza tutta la GUI con l'Enderchest vera
+function enderSync(p: player):
+    set {_g} to metadata tag "SMPEnderGUI" of {_p}
+    if {_g} is not set:
+        stop
+    set {_ec} to {_p}.getEnderChest()
+    loop integers from 0 to 26:
+        enderSyncSlot("%uuid of {_p}%", {_g}, {_ec}, loop-value)
+
+# Sincronizza UNO slot tra GUI (g) ed Enderchest vera (m), confrontandoli con l'ultimo stato in comune.
+# id = UUID del giocatore, chiave di {-ender.last::*}
+function enderSyncSlot(id: text, g: inventory, m: inventory, s: number):
+    set {_a} to {_g}.getItem({_s})
+    set {_b} to {_m}.getItem({_s})
+    set {_last} to {-ender.last::%{_id}%::%{_s}%}
+    # Il giocatore ha modificato la GUI?
+    set {_changed} to false
+    if {_a} is set:
+        if {_last} is set:
+            if {_a}.equals({_last}) is false:
+                set {_changed} to true
+        else:
+            set {_changed} to true
+    else if {_last} is set:
+        set {_changed} to true
+    if {_changed} is true:
+        if {_a} is set:
+            {_m}.setItem({_s}, {_a})
+            set {-ender.last::%{_id}%::%{_s}%} to {_a}.clone()
+        else:
+            set slot {_s} of {_m} to air
+            delete {-ender.last::%{_id}%::%{_s}%}
+        stop
+    # L'Enderchest vera è cambiata altrove? (es. un admin con /endersee)
+    if {_b} is set:
+        if {_last} is set:
+            if {_b}.equals({_last}) is true:
+                stop
+        {_g}.setItem({_s}, {_b})
+        set {-ender.last::%{_id}%::%{_s}%} to {_b}.clone()
+    else if {_last} is set:
+        set slot {_s} of {_g} to air
+        delete {-ender.last::%{_id}%::%{_s}%}
+
 # WIKI
 function openMainWikiGUI(p: player):
     set {_wiki} to pf_tr({_p}, "profile_gui.wiki.name")
@@ -541,9 +553,330 @@ function openMainWikiGUI(p: player):
     set slot 49 of {_gui} to pf_close_button({_p})
     open {_gui} to {_p}
 
+# ============================================================
+# UTILITÀ SERVER
+# ============================================================
+# Solo per chi ha "admin.manage.server". Testi in serverutility.yml.
+# La pagina principale porta alle altre: difficoltà, modalità di gioco, ora di gioco (qui sotto), Spy (Spy.sk) e
+# Giocatori del server (WhoIs.sk). {-su.page::<giocatore>} = pagina aperta: "main", "difficulty", "gamemode" o "time"
+
+function su_tr(p: player, k: string, base: string = "") :: string:
+    return tr({_p}, "serverutility", {_k}, {_base})
+
+# Nuova pagina con lo sfondo e i pulsanti Indietro e Chiudi nell'ultima riga. previous = "" -> torna al Profilo SMP
+function su_page(p: player, page: string, title: string, rows: number, previous: string = "") :: inventory:
+    set {_gui} to a new chest inventory with {_rows} rows named {_title}
+    set {_last} to ({_rows} - 1) * 9
+    if sGet({_p}, "customization.gui_background") is true:
+        set {_black} to hideTip(black stained glass pane)
+        set {_gray} to hideTip(gray stained glass pane)
+        loop integers from 0 to {_last} + 8:
+            set {_column} to mod(loop-value, 9)
+            set {_pane} to {_gray}
+            if {_column} is 0 or 8:
+                set {_pane} to {_black}
+            else if loop-value < 9:
+                set {_pane} to {_black}
+            else if loop-value >= {_last}:
+                set {_pane} to {_black}
+            set slot loop-value of {_gui} to {_pane}
+    set slot ({_last} + 3) of {_gui} to pf_back_button({_p}, {_previous})
+    set slot ({_last} + 4) of {_gui} to pf_close_button({_p})
+    set metadata tag "ServerUtilityGUI" of {_p} to {_gui}
+    set {-su.page::%{_p}%} to {_page}
+    delete {-su.confirm::%{_p}%::*}
+    return {_gui}
+
+# PAGINA PRINCIPALE
+function openServerUtility(p: player):
+    set {_gui} to su_page({_p}, "main", tc({_p}, "common.server_utility"), 6)
+
+    # Chiusura e riavvio
+    if {_p} has permission "minecraft.command.stop":
+        set slot 10 of {_gui} to su_powerButton({_p}, "stop")
+    if {_p} has permission "bukkit.command.restart":
+        set slot 16 of {_gui} to su_powerButton({_p}, "restart")
+
+    # Giocatori del server (WhoIs.sk) e Spy (Spy.sk)
+    if {_p} has permission "whois.use":
+        set slot 12 of {_gui} to wiListButton({_p})
+    if {_p} has permission "spy.use":
+        set slot 14 of {_gui} to spyButton({_p})
+
+    # Difficoltà, modalità di gioco e ora di gioco
+    set slot 29 of {_gui} to su_difficultyInfo({_p})
+    set slot 31 of {_gui} to su_gamemodeInfo({_p})
+    set slot 33 of {_gui} to su_timeInfo({_p})
+    open {_gui} to {_p}
+
+# CHIUSURA E RIAVVIO: servono due click. action = "stop" o "restart", sure = in attesa della conferma
+function su_powerButton(p: player, action: string, sure: boolean = false) :: itemtype:
+    set {_color} to "&b"
+    if {_action} is "stop":
+        set {_color} to "&c"
+    set {_l::1} to su_tr({_p}, "power.%{_action}%.description_line_1", "&7")
+    set {_l::2} to su_tr({_p}, "power.%{_action}%.description_line_2", "&7")
+    set {_l::3} to ""
+    if {_sure} is true:
+        set {_name} to su_tr({_p}, "power.are_you_sure", "&4&l")
+        set {_l::4} to tc_hint({_p}, "serverutility", "power.click_again")
+    else:
+        set {_name} to su_tr({_p}, "power.%{_action}%.name", {_color})
+        set {_l::4} to tc_hint({_p}, "serverutility", "power.%{_action}%.hint")
+    if {_action} is "stop":
+        return barrier named {_name} with lore {_l::*}
+    return diamond block named {_name} with lore {_l::*}
+
+function su_powerSlot(action: string) :: number:
+    if {_action} is "stop":
+        return 10
+    return 16
+
+function su_powerClick(p: player, action: string):
+    if {_action} is "stop":
+        if {_p} does not have permission "minecraft.command.stop":
+            stop
+    else if {_p} does not have permission "bukkit.command.restart":
+        stop
+    set {_waiting} to {-su.confirm::%{_p}%::action}
+    if {_waiting} is {_action}:
+        # Un doppio click involontario non vale come conferma
+        if difference between {-su.confirm::%{_p}%::date} and now is less than 0.5 seconds:
+            stop
+        serverClose({_action})
+        stop
+    set {_gui} to metadata tag "ServerUtilityGUI" of {_p}
+    if {_waiting} is set:
+        setGuiSlot({_gui}, su_powerSlot({_waiting}), su_powerButton({_p}, {_waiting}))
+    set {_date} to now
+    set {-su.confirm::%{_p}%::action} to {_action}
+    set {-su.confirm::%{_p}%::date} to {_date}
+    setGuiSlot({_gui}, su_powerSlot({_action}), su_powerButton({_p}, {_action}, true))
+    {@warning_sound} at {_p} for {_p}
+    wait 5 seconds
+    # Nessuna conferma: il pulsante torna com'era
+    if {-su.confirm::%{_p}%::date} is {_date}:
+        delete {-su.confirm::%{_p}%::*}
+        setGuiSlot({_gui}, su_powerSlot({_action}), su_powerButton({_p}, {_action}))
+
+# DIFFICOLTÀ (la logica è in Difficulty.sk)
+function su_difficulties() :: strings:
+    return "peaceful", "easy", "normal", "hard" and "hardcore"
+
+function su_difficultyInfo(p: player) :: itemtype:
+    set {_name} to su_tr({_p}, "difficulty.item_name", "&2")
+    set {_l::1} to su_tr({_p}, "difficulty.item_description", "&7")
+    set {_l::2} to ""
+    set {_l::3} to trv({_p}, "serverutility", "difficulty.current", "&3", "difficulty", difficulty_info({_p}))
+    return compass named {_name} with lore {_l::*}
+
+function su_difficultyItem(p: player, id: string) :: itemtype:
+    set {_color} to difficulty_color({_id})
+    set {_title} to tc({_p}, "difficulty.name.%{_id}%", {_color})
+    set {_name} to tc({_p}, "difficulty.name.%{_id}%", "%{_color}%&l")
+    add su_tr({_p}, "difficulty.set_line_1", "&7") to {_l::*}
+    add trv({_p}, "serverutility", "difficulty.set_line_2", "&7", "difficulty", {_name}) to {_l::*}
+    add "" to {_l::*}
+    if {_id} is "hardcore":
+        add tc({_p}, "label.warning", "&4&l") to {_l::*}
+        add su_tr({_p}, "difficulty.hardcore_warning_line_1", "&c") to {_l::*}
+        add su_tr({_p}, "difficulty.hardcore_warning_line_2", "&c") to {_l::*}
+        add su_tr({_p}, "difficulty.hardcore_warning_line_3", "&4&l") to {_l::*}
+        add "" to {_l::*}
+    add difficulty_selection({_p}, {_id}) to {_l::*}
+    if {_id} is "peaceful":
+        set {_item} to white concrete
+    else if {_id} is "easy":
+        set {_item} to lime concrete
+    else if {_id} is "normal":
+        set {_item} to yellow concrete
+    else if {_id} is "hard":
+        set {_item} to orange concrete
+    else:
+        set {_item} to red concrete
+    if difficulty_id() is {_id}:
+        set {_item} to {_item} with nbt from {@glinted}
+    return {_item} named {_title} with lore {_l::*}
+
+function openSUDifficulty(p: player):
+    su_page({_p}, "difficulty", su_tr({_p}, "difficulty.item_name"), 5, tc({_p}, "common.server_utility", "&3"))
+    su_updateDifficulty({_p})
+    open (metadata tag "ServerUtilityGUI" of {_p}) to {_p}
+
+function su_updateDifficulty(p: player):
+    set {_gui} to metadata tag "ServerUtilityGUI" of {_p}
+    setGuiSlot({_gui}, 4, su_difficultyInfo({_p}))
+    set {_slot} to 20
+    loop su_difficulties():
+        setGuiSlot({_gui}, {_slot}, su_difficultyItem({_p}, loop-value))
+        add 1 to {_slot}
+
+# ORA DI GIOCO
+function su_timeInfo(p: player) :: itemtype:
+    set {_name} to su_tr({_p}, "time.item_name", "&b")
+    set {_lore} to su_tr({_p}, "time.item_description", "&7")
+    return clock named {_name} with lore {_lore}
+
+function su_timeItem(p: player, item: itemtype, k: string, color: string, time: string) :: itemtype:
+    set {_name} to su_tr({_p}, "time.%{_k}%", {_color})
+    set {_lore} to trv({_p}, "serverutility", "time.set_to_description", "&7", "time", "&c%{_time}%")
+    return {_item} named {_name} with lore {_lore}
+
+function openSUTime(p: player):
+    set {_gui} to su_page({_p}, "time", su_tr({_p}, "time.item_name"), 5, tc({_p}, "common.server_utility", "&3"))
+    set slot 4 of {_gui} to su_timeInfo({_p})
+    set slot 20 of {_gui} to su_timeItem({_p}, yellow stained glass pane, "dawn", "&e", "06:00")
+    set slot 21 of {_gui} to su_timeItem({_p}, orange stained glass pane, "early_morning", "&6", "09:00")
+    set slot 22 of {_gui} to su_timeItem({_p}, red stained glass pane, "noon", "&c", "12:00")
+    set slot 23 of {_gui} to su_timeItem({_p}, orange stained glass pane, "sunset", "&6", "18:30")
+    set slot 24 of {_gui} to su_timeItem({_p}, blue stained glass pane, "midnight", "&9", "00:00")
+    open {_gui} to {_p}
+
+function setSMPTime(p: player, t: time, label: text):
+    set time of the world "smp" to {_t}
+    tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "time.changed", "&7", "time", {_label})
+
+# MODALITÀ DI GIOCO (la logica è in Gamemode.sk)
+function su_gamemodeInfo(p: player) :: itemtype:
+    set {_name} to su_tr({_p}, "gamemode.item_name", "&e")
+    set {_l::1} to su_tr({_p}, "gamemode.item_description_line_1", "&7")
+    set {_l::2} to su_tr({_p}, "gamemode.item_description_line_2", "&7")
+    return skull of {_p} named {_name} with lore {_l::*}
+
+function su_gamemodeItem(p: player, item: itemtype, id: string, color: string) :: itemtype:
+    set {_title} to su_tr({_p}, "gamemode.name.%{_id}%", {_color})
+    set {_name} to su_tr({_p}, "gamemode.name.%{_id}%", "&e")
+    set {_l::1} to su_tr({_p}, "gamemode.set_line_1", "&7")
+    set {_l::2} to trv({_p}, "serverutility", "gamemode.set_line_2", "&7", "gamemode", {_name})
+    return {_item} named {_title} with lore {_l::*}
+
+function openSUGamemode(p: player):
+    set {_gui} to su_page({_p}, "gamemode", su_tr({_p}, "gamemode.item_name"), 5, tc({_p}, "common.server_utility", "&3"))
+    set slot 4 of {_gui} to su_gamemodeInfo({_p})
+    set slot 20 of {_gui} to su_gamemodeItem({_p}, iron sword with nbt from {@no_flags}, "survival", "&9")
+    set slot 21 of {_gui} to su_gamemodeItem({_p}, grass block, "creative", "&a")
+    set slot 23 of {_gui} to su_gamemodeItem({_p}, map, "adventure", "&2")
+    set slot 24 of {_gui} to su_gamemodeItem({_p}, ender eye, "spectator", "&b")
+    open {_gui} to {_p}
+
+# Chiede in chat il nome del giocatore (poi gestito da "on chat")
+function askGamemodeTarget(p: player, id: string):
+    close {_p}'s inventory
+    set {-su.pending_gamemode::%{_p}%} to {_id}
+    set {_gm_name} to su_tr({_p}, "gamemode.name_in_sentence.%{_id}%", "&f")
+    tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "gamemode.ask_target", "&7", "gamemode", {_gm_name})
+    {@check_sound} at {_p} for {_p}
+
+# Applica la modalità al giocatore scritto in chat
+function applyGamemode(p: player, name: text, id: string):
+    set {_target} to player({_name})
+    if {_target} is not set:
+        set {_offline} to "&6%{_name}%"
+        send "%{-server.prefix::main}% %tcv({_p}, "error.player_offline", "&c", "player", {_offline})%" to {_p}
+        {@error_sound} at {_p} for {_p}
+        openSUGamemode({_p})
+        stop
+    set {_gm_name} to su_tr({_p}, "gamemode.name_in_sentence.%{_id}%")
+    set {_target_name} to nick({_target})
+    if gmCombatLocked({_p}, "%{-server.prefix::main}%", {_target}, {_id}) is true:
+        {@error_sound} at {_p} for {_p}
+    else if gmId({_target}) is not {_id}:
+        gmSet({_target}, {_id})
+        set {_a} to "&c%{_gm_name}%"
+        set {_b} to "&e%{_target_name}%"
+        tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "gamemode.set_for_player", "&a", ("gamemode", "player"), ({_a}, {_b}))
+        set {_own} to su_tr({_target}, "gamemode.name_in_sentence.%{_id}%", "&c")
+        tr_sendv({_target}, "%{-server.prefix::main}%", "serverutility", "gamemode.you_are_now", "&a", "gamemode", {_own})
+        {@confirm_sound} at {_p} for {_p}
+        {@confirm_sound} at {_target} for {_target}
+    else:
+        set {_a} to "&6%{_target_name}%"
+        set {_b} to "&a%{_gm_name}%"
+        tr_sendv({_p}, "%{-server.prefix::main}%", "serverutility", "gamemode.already_in", "&c", ("player", "gamemode"), ({_a}, {_b}))
+        {@error_sound} at {_p} for {_p}
+    openSUGamemode({_p})
+
+# ---------------------- COMANDI ----------------------
+
+# COMANDO PRINCIPALE
+command /profile:
+    description: Apri e gestisci il tuo profilo SMP.
+    executable by: player
+    trigger:
+        openProfileGui(player)
+
+# CESTINO
+command /trash:
+    description: "Utile per la spazzatura nel tuo inventario."
+    executable by: player
+    trigger:
+        openTrashGui(player)
+
+# WIKI
+command /wiki:
+    executable by: player and console
+    trigger:
+        set {_title} to pf_tr(sender, "wiki_command.title", "&a&l")
+        set {_intro} to pf_tr(sender, "wiki_command.intro", "&f")
+        set {_sec_server} to pf_tr(sender, "wiki_command.section.server", "&9&l")
+        set {_sec_updates} to pf_tr(sender, "wiki_command.section.updates", "&9&l")
+        set {_keys::*} to "introduction", "smp_profile", "fame_and_reputations", "skills" and "settings"
+        set {_urls::*} to "https://ultrasmp.gitbook.io/wiki", "https://ultrasmp.gitbook.io/wiki/il-server/profilo-smp", "https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni", "https://ultrasmp.gitbook.io/wiki/il-server/abilita" and "https://ultrasmp.gitbook.io/wiki/il-server/impostazioni"
+        send ""
+        send {_title}
+        send {_intro}
+        send ""
+        send " &9&l● %{_sec_server}%"
+        loop {_keys::*}:
+            if loop-value is "smp_profile":
+                set {_label} to tc_raw(sender, "common.smp_profile")
+            else if loop-value is "settings":
+                set {_label} to tc_raw(sender, "common.settings")
+            else if loop-value is "skills":
+                set {_label} to pf_raw(sender, "profile_gui.skills.name")
+            else:
+                set {_label} to pf_raw(sender, "wiki_command.page.%loop-value%")
+            if sender is a player:
+                send formatted "  &b● <click:open_url:'%{_urls::%loop-index%}%'>&n%{_label}%</click>"
+            else:
+                send "  &b● &b&n%{_label}%&f: %{_urls::%loop-index%}%"
+        send ""
+
+# ZONA DEBUG
+command /resetenderchest [<target: offline player>]:
+    permission: debug.commands
+    executable by: player and console
+    suggestions: 
+        set suggestions for the offline player argument to suggestKnown(sender)
+    trigger:
+        if {_target} is not set:
+            if sender is player:
+                if {playerinfo.enderchest_unlocked::%player%} is not true:
+                    set {_m} to pf_tr(sender, "debug.enderchest.own_already_locked", "&c")
+                    send "%{-server.prefix::main}% %{_m}%"
+                    stop
+                else:
+                    delete {playerinfo.enderchest_unlocked::%player%}
+                    set {_m} to pf_tr(sender, "debug.enderchest.own_locked_again", "&a")
+                    send "%{-server.prefix::main}% %{_m}%"
+                    stop
+            else:
+                set {_m} to tc(sender, "error.player_name_required", "&c")
+                send "%{-server.prefix::main}% %{_m}%"
+                stop
+        else:
+            if {playerinfo.enderchest_unlocked::%{_target}%} is not true:
+                set {_m} to pf_trv(sender, "debug.enderchest.target_already_locked", "&c", "player", nick({_target}))
+                send "%{-server.prefix::main}% %{_m}%"
+            else:
+                delete {playerinfo.enderchest_unlocked::%{_target}%}
+                set {_m} to pf_trv(sender, "debug.enderchest.target_locked_again", "&a", "player", "&f%nick({_target})%")
+                send "%{-server.prefix::main}% %{_m}%"
+
+# ---------------------- EVENTI ----------------------
 
 # GUI DINAMICHE
-every 2 ticks:
+every 5 ticks:
     loop all players:
         set {_gui} to metadata tag "SMPEquipmentGUI" of loop-player
         if {_gui} is set:
@@ -561,14 +894,19 @@ every 10 ticks:
             if loop-player's current inventory is {_gui}:
                 updateProfileGuiSlots(loop-player)
 
+# ENDERCHEST: la GUI e l'Enderchest vera restano uguali in tempo reale
+every 2 ticks:
+    loop all players:
+        if metadata tag "SMPEnderGUI" of loop-player is set:
+            enderSync(loop-player)
+
 # CONTROLLO BLOCCO ENDERCHEST
-every 10 ticks:
+every second:
     loop all players:
         if {playerinfo.enderchest_unlocked::%loop-player%} is not true:
             if loop-player's inventory contains ender chest:
                 if loop-player's gamemode is not creative or spectator:
                     set {playerinfo.enderchest_unlocked::%loop-player%} to true
-
 
 on inventory click:
     if metadata tag "SkillsFromProfile" of player is set:
@@ -586,7 +924,7 @@ on inventory click:
                 set metadata tag "SkillsFromProfile" of player to true
                 execute player command "/skills"
             else if index of event-slot is 21 or 23:
-                play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+                {@error_sound} at player for player
                 set {_m} to pf_tr(player, "message.feature_unavailable", "&c")
                 send "%{-server.prefix::main}% %{_m}%"
             else if index of event-slot is 22:
@@ -606,15 +944,18 @@ on inventory click:
                 else if player has permission "enderchest.bypass":
                     set {_ec} to true
                 if {_ec} is true:
-                    open ender chest of player to player
-                    play sound "block.ender_chest.open" with volume 1 and pitch 0.7 at player for player
+                    openEnderchestGui(player)
                 else:
-                    play sound "entity.enderman.teleport" with volume 1 and pitch 0 at player for player
+                    {@error_sound} at player for player
                     set {_m} to pf_tr(player, "message.enderchest_locked", "&c")
                     send "%{-server.prefix::main}% %{_m}%"
             else if index of event-slot is 48:
                 if player has permission "admin.manage.server":
                     openServerUtility(player)
+            else if index of event-slot is 47:
+                if player has permission "whois.use":
+                    if player does not have permission "admin.manage.server":
+                        openWhoIsList(player)
             else if index of event-slot is 49:
                 close player's inventory
             else if index of event-slot is 50:
@@ -640,10 +981,21 @@ on inventory click:
             if index of event-slot is 5:
                 close player's inventory
                 set {_t} to tc(player, "common.here")
-                set {_link} to "<link:https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni>&b&n%{_t}%<reset>"
+                set {_link} to "<click:open_url:'https://ultrasmp.gitbook.io/wiki/il-server/fama-e-reputazioni'>&b&n%{_t}%</click>"
                 set {_m} to pf_trv(player, "message.reputation_info", "&a", "link", {_link})
                 send formatted "%{-server.prefix::main}% %{_m}%"
-                play sound "{@confirm_sound}" with volume 1 and pitch 2 at player for player
+                {@confirm_sound} at player for player
+
+    else if event-inventory is (metadata tag "SMPEnderGUI" of player):
+        # Gli slot 0-26 sono liberi: le modifiche vengono salvate da enderSync
+        if index of event-slot is between 27 and 35:
+            cancel event
+            if click type is left mouse button:
+                if index of event-slot is 30:
+                    wait 1 tick
+                    openProfileGui(player)
+                else if index of event-slot is 31:
+                    close player's inventory
 
     else if event-inventory is (metadata tag "SMPTrashGUI" of player):
         if type of event-inventory is chest inventory:
@@ -701,10 +1053,10 @@ on inventory click:
                     cancel event
                     close player's inventory
                     set {_t} to tc(player, "common.here")
-                    set {_link} to "<link:https://ultrasmp.gitbook.io/wiki>&b&n%{_t}%<reset>"
+                    set {_link} to "<click:open_url:'https://ultrasmp.gitbook.io/wiki'>&b&n%{_t}%</click>"
                     set {_m} to pf_trv(player, "wiki_gui.message.waiting_for_gui", "&a", "link", {_link})
                     send formatted "%{-server.prefix::main}% %{_m}%"
-                    play sound "{@confirm_sound}" with volume 1 and pitch 2 at player for player
+                    {@confirm_sound} at player for player
                 else:
                     cancel event
             else if index of event-slot is 48:
@@ -723,11 +1075,15 @@ on inventory click:
 on inventory close:
     if event-inventory is not (metadata tag "SMPProfileGUI" of player):
         delete metadata tag "SkillsFromProfile" of player
-    if name of event-inventory is "Ender Chest":
-        play sound "block.ender_chest.close" with volume 1 and pitch 0.7 at player for player
+    if event-inventory is (metadata tag "SMPEnderGUI" of player):
+        # Salva le ultime modifiche prima di eliminare la sessione
+        enderSync(player)
+        delete metadata tag "SMPEnderGUI" of player
+        delete {-ender.last::%player%::*}
+        {@enderchest_close_sound} at player for player
     
     else if event-inventory is (metadata tag "SMPTrashGUI" of player):
-        play sound "block.iron_door.close" with volume 1 and pitch 0 at player for player
+        {@close_sound} at player for player
         set {_count} to 0
         loop integers from 0 to 44:
             if slot loop-integer of event-inventory is not air:
@@ -743,36 +1099,103 @@ on inventory close:
     else if event-inventory is (metadata tag "SMPProfileGUI" of player):
         delete metadata tag "SMPProfileGUI" of player
     else if event-inventory is (metadata tag "SMPEquipmentGUI" of player):
-        delete metadata tag "SMPEquipmentGUI" of player
+        delete metadata tag "SMPEquipmentGUI" of player
 
+# UTILITÀ SERVER
+on inventory click:
+    if event-inventory is (metadata tag "ServerUtilityGUI" of player):
+        cancel event
+        # Il permesso potrebbe essere stato tolto mentre la GUI era aperta
+        if player does not have permission "admin.manage.server":
+            close player's inventory
+            stop
+        set {_s} to index of event-slot
+        set {_page} to {-su.page::%player%}
 
-# ZONA DEBUG
-command /resetenderchest [<target: offline player>]:
-    permission: debug.commands
-    executable by: player and console
-    suggestions: 
-        set suggestions for the offline player argument to {players::*}
-    trigger:
-        if {_target} is not set:
-            if sender is player:
-                if {playerinfo.enderchest_unlocked::%player%} is not true:
-                    set {_m} to pf_tr(sender, "debug.enderchest.own_already_locked", "&c")
-                    send "%{-server.prefix::main}% %{_m}%"
-                    stop
-                else:
-                    delete {playerinfo.enderchest_unlocked::%player%}
-                    set {_m} to pf_tr(sender, "debug.enderchest.own_locked_again", "&a")
-                    send "%{-server.prefix::main}% %{_m}%"
-                    stop
-            else:
-                set {_m} to tc(sender, "error.player_name_required", "&c")
-                send "%{-server.prefix::main}% %{_m}%"
+        if {_page} is "main":
+            # Spy: con il click destro si accende o si spegne senza aprire le opzioni
+            if {_s} is 14:
+                if player has permission "spy.use":
+                    if click type is left mouse button:
+                        openSpyGui(player)
+                    else if click type is right mouse button:
+                        spyToggle(player)
+                        setGuiSlot(event-inventory, 14, spyButton(player))
                 stop
-        else:
-            if {playerinfo.enderchest_unlocked::%{_target}%} is not true:
-                set {_m} to pf_trv(sender, "debug.enderchest.target_already_locked", "&c", "player", "%{_target}%")
-                send "%{-server.prefix::main}% %{_m}%"
-            else:
-                delete {playerinfo.enderchest_unlocked::%{_target}%}
-                set {_m} to pf_trv(sender, "debug.enderchest.target_locked_again", "&a", "player", "&f%{_target}%")
-                send "%{-server.prefix::main}% %{_m}%"
+            if click type is not left mouse button:
+                stop
+            if {_s} is 10:
+                su_powerClick(player, "stop")
+            else if {_s} is 16:
+                su_powerClick(player, "restart")
+            else if {_s} is 12:
+                if player has permission "whois.use":
+                    openWhoIsList(player)
+            else if {_s} is 29:
+                openSUDifficulty(player)
+            else if {_s} is 31:
+                openSUGamemode(player)
+            else if {_s} is 33:
+                openSUTime(player)
+            else if {_s} is 48:
+                openProfileGui(player)
+            else if {_s} is 49:
+                close player's inventory
+            stop
+
+        if click type is not left mouse button:
+            stop
+        if {_s} is 39:
+            openServerUtility(player)
+        else if {_s} is 40:
+            close player's inventory
+
+        else if {_page} is "difficulty":
+            if {_s} is between 20 and 24:
+                set {_ids::*} to su_difficulties()
+                SetServerDifficulty(player, {_ids::%{_s} - 19%})
+                su_updateDifficulty(player)
+
+        else if {_page} is "time":
+            if {_s} is 20:
+                setSMPTime(player, 06:00, "&e06:00")
+            else if {_s} is 21:
+                setSMPTime(player, 09:00, "&609:00")
+            else if {_s} is 22:
+                setSMPTime(player, 12:00, "&c12:00")
+            else if {_s} is 23:
+                setSMPTime(player, 18:30, "&618:30")
+            else if {_s} is 24:
+                setSMPTime(player, 00:00, "&900:00")
+
+        else if {_page} is "gamemode":
+            if {_s} is 20:
+                askGamemodeTarget(player, "survival")
+            else if {_s} is 21:
+                askGamemodeTarget(player, "creative")
+            else if {_s} is 23:
+                askGamemodeTarget(player, "adventure")
+            else if {_s} is 24:
+                askGamemodeTarget(player, "spectator")
+
+on inventory close:
+    if event-inventory is (metadata tag "ServerUtilityGUI" of player):
+        delete metadata tag "ServerUtilityGUI" of player
+        delete {-su.page::%player%}
+        delete {-su.confirm::%player%::*}
+
+# Nome del giocatore a cui cambiare la modalità di gioco
+# Non "on chat": DiscordSRV ascolta questo evento, che arriva prima, e il nome finirebbe su Discord (come in WarpsGUI.sk)
+on AsyncPlayerChatEvent with priority lowest:
+    set {_p} to event.getPlayer()
+    if {-su.pending_gamemode::%{_p}%} is not set:
+        stop
+    event.setCancelled(true)
+    set {_name} to event.getMessage()
+    set {_id} to {-su.pending_gamemode::%{_p}%}
+    delete {-su.pending_gamemode::%{_p}%}
+    wait 1 tick
+    applyGamemode({_p}, {_name}, {_id})
+
+on quit:
+    delete {-su.pending_gamemode::%player%}

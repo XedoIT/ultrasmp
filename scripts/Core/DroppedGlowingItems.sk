@@ -3,6 +3,8 @@ import:
     net.kyori.adventure.text.format.NamedTextColor
     org.bukkit.event.entity.EntityRemoveEvent
 
+# ---------------------- FUNZIONI ----------------------
+
 # Restituisce il team glow_<colore> di una scoreboard, creandolo e colorandolo se serve
 function glowTeam(sb: object, key: text) :: object:
     set {_t} to {_sb}.getTeam("glow_%{_key}%")
@@ -27,22 +29,6 @@ function glowBoards() :: objects:
         add loop-player.getScoreboard() to {_boards::*}
     return {_boards::*}
 
-# Un giocatore che entra riceve nella sua scoreboard gli oggetti già a terra
-every 10 ticks:
-    set {_main} to Bukkit.getScoreboardManager().getMainScoreboard()
-    loop all players:
-        set {_board} to loop-player.getScoreboard()
-        if {_board} is not {_main}:
-            loop "white", "yellow", "aqua", "purple" and "gold":
-                set {_key} to loop-value-2
-                set {_src} to {_main}.getTeam("glow_%{_key}%")
-                if {_src} is set:
-                    set {_dst} to {_board}.getTeam("glow_%{_key}%")
-                    if {_dst} is not set:
-                        set {_dst} to glowTeam({_board}, {_key})
-                    if {_dst}.getSize() is not {_src}.getSize():
-                        {_dst}.addEntries({_src}.getEntries())
-
 # Applica il glow colorato a un oggetto droppato, in base al suo tipo
 function glowApplica(i: object):
     set {_stack} to {_i}.getItemStack()
@@ -62,6 +48,24 @@ function glowApplica(i: object):
         set {_team} to glowTeam(loop-value, {_key})
         {_team}.addEntry({_id})
     #broadcast "&e&l[DEBUG] &7%{_name}% -> %{_key}%"
+
+# ---------------------- EVENTI ----------------------
+
+# Un giocatore che entra riceve nella sua scoreboard gli oggetti già a terra
+every 10 ticks:
+    set {_main} to Bukkit.getScoreboardManager().getMainScoreboard()
+    loop all players:
+        set {_board} to loop-player.getScoreboard()
+        if {_board} is not {_main}:
+            loop "white", "yellow", "aqua", "purple" and "gold":
+                set {_key} to loop-value-2
+                set {_src} to {_main}.getTeam("glow_%{_key}%")
+                if {_src} is set:
+                    set {_dst} to {_board}.getTeam("glow_%{_key}%")
+                    if {_dst} is not set:
+                        set {_dst} to glowTeam({_board}, {_key})
+                    if {_dst}.getSize() is not {_src}.getSize():
+                        {_dst}.addEntries({_src}.getEntries())
 
 # Oggetti lanciati/droppati da un giocatore
 on item spawn:

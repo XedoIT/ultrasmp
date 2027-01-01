@@ -1,0 +1,524 @@
+# Script per il sistema della Fama #
+#
+# PlaceHolder per la FAMA: %skript_fame::{player}%
+#
+# PERMESSI: fama.admin.check, fama.admin.reset, fama.admin.set, fama.admin.add,
+# fama.admin.remove, fama.admin.idle.toggle, fama.admin.help, fama.idle.notify, fama.admin.commands
+#
+# PARAMETRI LIBERI PER TUTTI: /fame, top, pay, info, help
+#
+# SUONI
+# - {@confirm_sound} at {_target} for {_target}
+# - {@error_sound} at {_target} for {_target}
+
+options:
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    log_language: it
+    # Secondi di gioco necessari per ogni premio (10800 = 3 ore)
+    playtime_reward_seconds: 10800
+
+# ---------------------- FUNZIONI ----------------------
+
+# ---------- FUNZIONI COMUNI DELLA FAMA ----------
+function famaPrefisso(p: object) :: text:
+    set {_t} to tc({_p}, "label.fame")
+    set {_t} to {_t} in uppercase
+    return colored "&8[&b&l%{_t}%&8]"
+
+function famaErrore(p: object) :: text:
+    set {_t} to tc({_p}, "label.fame")
+    set {_t} to {_t} in uppercase
+    return colored "&8[&4&l%{_t}%&8]"
+
+# "1.000 Fama"
+function famaImporto(p: object, n: object) :: text:
+    set {_v} to regex({_n})
+    return tcv({_p}, "format.fame_amount", "", "amount", {_v})
+
+# Action bar: titolo +/-X Fama (Y totale)
+function famaBar(p: player, titolo: text, n: number, segno: text, colore: text, coloreTotale: text):
+    set {_fame} to famaImporto({_p}, {_n})
+    set {_tot} to regex({fama::%{_p}%})
+    set {_t} to tcv({_p}, "format.fame_total", {_coloreTotale}, "total", {_tot})
+    send action bar colored "%{_titolo}% %{_colore}%%{_segno}%%{_fame}% %{_t}%" to {_p}
+
+# Messaggi di /fame add e /fame remove
+function famaModifica(s: object, target: offlineplayer, azione: text, n: number):
+    set {_pre} to famaPrefisso({_s})
+    set {_fame} to "&e%famaImporto({_s}, {_n})%"
+    set {_nome} to "&c%nick({_target})%"
+    set {_m} to trv({_s}, "mainfame", "%{_azione}%.done", "&6", ("fame", "player"), ({_fame}, {_nome}))
+    send "%{_pre}% %{_m}%" to {_s}
+    set {_pre} to famaPrefisso({_target})
+    set {_fame} to "&e%famaImporto({_target}, {_n})%"
+    set {_tot} to "&a%regex({fama::%{_target}%})%"
+    if {_s} is a player:
+        set {_nome} to "&c%nick({_s})%"
+        set {_m} to trv({_target}, "mainfame", "%{_azione}%.by_player", "&6", ("player", "fame", "total"), ({_nome}, {_fame}, {_tot}))
+    else:
+        set {_console} to tc({_target}, "label.console", "&c")
+        set {_m} to trv({_target}, "mainfame", "%{_azione}%.by_console", "&6", ("console", "fame", "total"), ({_console}, {_fame}, {_tot}))
+    send "%{_pre}% %{_m}%" to {_target}
+
+# Argomenti di un sottocomando, es. " <giocatore> <Fama>"
+function famaArgomenti(p: object, sub: text, dentro: text, fuori: text) :: text:
+    set {_g} to tc({_p}, "argument.player")
+    set {_f} to tc({_p}, "label.fame")
+    if {_sub} is "check" or "reset":
+        return colored " <%{_dentro}%%{_g}%%{_fuori}%>"
+    if {_sub} is "set", "add", "remove" or "pay":
+        return colored " <%{_dentro}%%{_g}%%{_fuori}%> <%{_dentro}%%{_f}%%{_fuori}%>"
+    return ""
+
+function famaUso(p: object, sub: text) :: text:
+    set {_pre} to famaPrefisso({_p})
+    set {_args} to famaArgomenti({_p}, {_sub}, "&e", "&6")
+    if {_sub} is "top", "idle" or "help":
+        set {_m} to tc({_p}, "error.no_extra_parameters", "&c")
+    else:
+        set {_m} to tc({_p}, "error.incomplete_or_unknown", "&c")
+    if {_sub} is "reset":
+        set {_args} to " [%subtext of {_args} from characters 2 to length of {_args}%]"
+    set {_cmd} to colored "&6/fame %{_sub}%%{_args}%"
+    set {_u} to tcv({_p}, "command.usage", "&c", "command", {_cmd})
+    return "%{_pre}% %{_m}%%nl%%{_pre}% %{_u}%"
+
+function famaRigaHelp(p: object, sub: text, chiave: text):
+    if {_chiave} is "help_list.this_list":
+        set {_d} to tc({_p}, {_chiave}, "&7&o")
+    else:
+        set {_d} to tr({_p}, "mainfame", {_chiave}, "&7&o")
+    if {_sub} is "":
+        send colored "&c- &a/fame&7: %{_d}%" to {_p}
+    else:
+        set {_args} to famaArgomenti({_p}, {_sub}, "", "")
+        send colored "&c- &7/fame &a%{_sub}%%{_args}%&7: %{_d}%" to {_p}
+
+function famaRigaUso(p: object, sub: text):
+    if {_sub} is "":
+        set {_cmd} to colored "&6/fame"
+    else:
+        set {_args} to famaArgomenti({_p}, {_sub}, "", "")
+        set {_cmd} to colored "&6/fame &e%{_sub}%%{_args}%"
+    set {_m} to tcv({_p}, "command.use", "&c", "command", {_cmd})
+    send " %{_m}%" to {_p}
+
+# FUNZIONE PER DIVIDERE I NUMERI GROSSI IN MIGLIAIA CON UN PUNTO E CON UNA VIRGOLA PER I DECIMALI
+function regex(n: object) :: text:
+    if {_n} is not set:
+        return "0"
+    set {_t} to "%{_n}%"
+    set {_sign} to ""
+    if {_t} starts with "-":
+        set {_sign} to "-"
+        replace all "-" with "" in {_t}
+    if {_t} contains ".":
+        set {_s::*} to split {_t} at "."
+        return "%{_sign}%%a({_s::1})%,%last 2 characters of {_s::2}%"
+    return "%{_sign}%%a({_t})%"
+
+function a(b: text) :: text:
+    if length of {_b} > 3:
+        return "%a(first length of {_b} - 3 characters of {_b})%.%last 3 characters of {_b}%"
+    return {_b}
+
+# Premio per il tempo di gioco, in base alla reputazione attuale
+function famaPlaytime(p: player):
+    if {fama::%{_p}%} >= 1000000:
+        stop
+    if {fama.idle.disabled} is true:
+        if {_p} has permission "fama.idle.notify":
+            set {_pre} to famaErrore({_p})
+            set {_m} to tr({_p}, "mainfame", "playtime.disabled", "&c")
+            send "%{_pre}% %{_m}%" to {_p}
+            set {_here} to tc({_p}, "common.here")
+            set {_link} to "<click:run_command:'/fame idle'>&6%{_here}%</click>"
+            set {_m} to trv({_p}, "mainfame", "playtime.click_to_enable", "&c", "here", {_link})
+            send formatted "%{_pre}% %{_m}%" to {_p}
+        stop
+    # Un valore per ogni livello, da -5 a 10
+    set {_min::*} to 300, 250, 200, 100, 50, 10, 50, 50, 125, 125, 225, 225, 250, 250, 350 and 450
+    set {_max::*} to 400, 300, 250, 200, 100, 50, 75, 125, 175, 200, 250, 275, 325, 350, 450 and 500
+    set {_i} to rk_level({_p}) + 6
+    if {_min::%{_i}%} is not set:
+        stop
+    set {_n} to a random integer between {_min::%{_i}%} and {_max::%{_i}%}
+    add {_n} to {fama::%{_p}%}
+    set {_fame} to famaImporto({_p}, {_n})
+    set {_m} to trv({_p}, "mainfame", "playtime.reward", "&6", "fame", {_fame})
+    set {_rank} to rk_rank_of({_p}, {_p})
+    send colored "%{_m}% &b&l>> %{_rank}%" to {_p}
+    set {_titolo} to tr({_p}, "mainfame", "activity.playtime", "&2&l")
+    famaBar({_p}, "&2&l⌚ %{_titolo}%", {_n}, "+", "&a", "&6")
+
+# ---------------------- COMANDI ----------------------
+
+command /fame:
+    description: Visualizza quanta Fama possiedi.
+    aliases: /f
+    executable by: players and console
+    trigger:
+        set {_pre} to famaPrefisso(sender)
+        if sender is player:
+            set {_fame} to "&c%famaImporto(sender, {fama::%player%})%"
+            set {_m} to trv(sender, "mainfame", "balance.own", "&6", "fame", {_fame})
+        else:
+            set {_m} to tc(sender, "error.players_only", "&c")
+        send "%{_pre}% %{_m}%"
+
+    subcommand check [<target: offline player>]:
+        permission: fama.admin.check
+        executable by: player and console
+        suggestions:
+            set the suggestions for the offline player argument to suggestKnown(sender)
+        trigger:
+            if {_target} is not set:
+                send colored famaUso(sender, "check") to sender
+                stop
+            if {fama::%{_target}%} is set:
+                set {_pre} to famaPrefisso(sender)
+                set {_nome} to "&c%nick({_target})%"
+                set {_fame} to "&e%famaImporto(sender, {fama::%{_target}%})%"
+                set {_m} to trv(sender, "mainfame", "balance.other", "&6", ("player", "fame"), ({_nome}, {_fame}))
+            else:
+                set {_pre} to famaErrore(sender)
+                set {_nome} to "&6%nick({_target})%"
+                set {_m} to tcv(sender, "error.player_never_played", "&c", "player", {_nome})
+            send "%{_pre}% %{_m}%"
+
+    subcommand top:
+        usage: &r%famaUso(sender, "top")%
+        executable by: player and console
+        trigger:
+            set {_pos} to 0
+            set {_titolo} to tr(sender, "mainfame", "top.title", "&e&l")
+            send ""
+            send "%{_titolo}%"
+            send ""
+            while {_pos} < 5:
+                delete {_max}
+                delete {_index}
+                loop {fama::*}:
+                    if {_used::%loop-index%} is set:
+                        continue
+                    if {_max} is not set:
+                        set {_max} to loop-value
+                        set {_index} to loop-index
+                    else if loop-value > {_max}:
+                        set {_max} to loop-value
+                        set {_index} to loop-index
+                if {_index} is not set:
+                    stop loop
+                add 1 to {_pos}
+                set {_used::%{_index}%} to true
+                set {_player} to {_index} parsed as offline player
+                set {_freccia} to "&8&l"
+                if {_pos} = 1:
+                    set {_c} to "&e&l"
+                    set {_freccia} to "&e&l"
+                else if {_pos} = 2:
+                    set {_c} to "&7&l"
+                    set {_freccia} to "&7&l"
+                else if {_pos} = 3:
+                    set {_c} to "<##cd7f32>&l"
+                    set {_freccia} to "<##cd7f32>&l"
+                else:
+                    set {_c} to "&f"
+                if {_player} is online:
+                    set {_cn} to "&a"
+                else:
+                    set {_cn} to "&c"
+                set {_fame} to famaImporto(sender, {fama::%{_player}%})
+                set {_rank} to rk_rank_of(sender, {_player})
+                send colored " %{_c}%%{_pos}%. %{_cn}%%nick({_player})% %{_freccia}%» &f%{_fame}% &f(%{_rank}%&f)" to sender
+            send ""
+
+    subcommand reset [<target: offline player>]:
+        usage: &r%famaUso(sender, "reset")%
+        permission: fama.admin.reset
+        executable by: player and console
+        suggestions:
+            set the suggestions for the offline player argument to suggestOnline(sender)
+        trigger:
+            set {_pre} to famaPrefisso(sender)
+            set {_err} to famaErrore(sender)
+            if {_target} is not set:
+                if sender is player:
+                    if {fama::%player%} is not 0:
+                        set {fama::%player%} to 0
+                        set {_m} to tr(sender, "mainfame", "reset.own", "&6")
+                        send "%{_pre}% %{_m}%"
+                    else:
+                        set {_m} to tr(sender, "mainfame", "reset.own_empty", "&c")
+                        send "%{_err}% %{_m}%"
+                else:
+                    set {_m} to tr(sender, "mainfame", "reset.players_only", "&c")
+                    send "%{_err}% %{_m}%"
+                stop
+            if {_target} is not online:
+                set {_nome} to "&6%nick({_target})%"
+                set {_m} to tcv(sender, "error.player_offline", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
+                stop
+            if {fama::%{_target}%} is 0:
+                set {_nome} to "&6%nick({_target})%"
+                set {_m} to trv(sender, "mainfame", "reset.target_empty", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
+                stop
+            set {fama::%{_target}%} to 0
+            set {_nome} to "&c%nick({_target})%"
+            set {_m} to trv(sender, "mainfame", "reset.done", "&6", "player", {_nome})
+            send "%{_pre}% %{_m}%"
+            set {_pre} to famaPrefisso({_target})
+            if sender is player:
+                set {_nome} to "&c%nick(player)%"
+                set {_m} to trv({_target}, "mainfame", "reset.by_player", "&6", "player", {_nome})
+            else:
+                set {_console} to tc({_target}, "label.console", "&c")
+                set {_m} to trv({_target}, "mainfame", "reset.by_console", "&6", "console", {_console})
+            send "%{_pre}% %{_m}%" to {_target}
+
+    subcommand set [<target: offline player>] [<fama: number>]:
+        permission: fama.admin.set
+        executable by: player and console
+        suggestions:
+            set the suggestions for the offline player argument to all players
+        trigger:
+            if {_fama} is not set:
+                send colored famaUso(sender, "set") to sender
+                stop
+            set {_err} to famaErrore(sender)
+            if {_target} is not online:
+                set {_nome} to "&6%nick({_target})%"
+                set {_m} to tcv(sender, "error.player_offline", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
+                stop
+            if {_fama} = 0:
+                set {_m} to tc(sender, "error.number_greater_than_zero", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            if {_fama} < 0:
+                set {_m} to tc(sender, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            set {fama::%{_target}%} to {_fama}
+            set {_pre} to famaPrefisso(sender)
+            set {_nome} to "&c%nick({_target})%"
+            set {_val} to "&e%regex({_fama})%"
+            set {_m} to trv(sender, "mainfame", "set.done", "&6", ("player", "amount"), ({_nome}, {_val}))
+            send "%{_pre}% %{_m}%" to sender
+            set {_pre} to famaPrefisso({_target})
+            set {_tot} to "&a%regex({fama::%{_target}%})%"
+            if sender is player:
+                set {_nome} to "&c%nick(player)%"
+                set {_m} to trv({_target}, "mainfame", "set.by_player", "&6", ("player", "amount", "total"), ({_nome}, {_val}, {_tot}))
+            else:
+                set {_console} to tc({_target}, "label.console", "&c")
+                set {_m} to trv({_target}, "mainfame", "set.by_console", "&6", ("console", "amount", "total"), ({_console}, {_val}, {_tot}))
+            send "%{_pre}% %{_m}%" to {_target}
+
+    subcommand add [<target: offline player>] [<fama: number>]:
+        permission: fama.admin.add
+        executable by: player and console
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+        trigger:
+            if {_fama} is not set:
+                send colored famaUso(sender, "add") to sender
+                stop
+            if {_fama} <= 0:
+                set {_err} to famaErrore(sender)
+                if {_fama} = 0:
+                    set {_m} to tr(sender, "mainfame", "add.zero", "&c")
+                else:
+                    set {_m} to tc(sender, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            add {_fama} to {fama::%{_target}%}
+            famaModifica(sender, {_target}, "add", {_fama})
+
+    subcommand remove [<target: offline player>] [<fama: number>]:
+        permission: fama.admin.remove
+        executable by: player and console
+        suggestions:
+            set the suggestions for the offline player argument to {players::*}
+        trigger:
+            if {_fama} is not set:
+                send colored famaUso(sender, "remove") to sender
+                stop
+            if {_fama} <= 0:
+                set {_err} to famaErrore(sender)
+                if {_fama} = 0:
+                    set {_m} to tr(sender, "mainfame", "remove.zero", "&c")
+                else:
+                    set {_m} to tc(sender, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            subtract {_fama} from {fama::%{_target}%}
+            famaModifica(sender, {_target}, "remove", {_fama})
+
+    subcommand pay [<target: offline player>] [<fama: number>]:
+        executable by: player
+        suggestions:
+            set the suggestions for the offline player argument to suggestOnline(sender)
+        trigger:
+            if {_fama} is not set:
+                send colored famaUso(sender, "pay") to sender
+                stop
+            set {_err} to famaErrore(player)
+            if {_target} is sender:
+                set {_m} to tg(player, player, "global", "error.self_target", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            if {_target} is not online:
+                set {_nome} to "&6%nick({_target})%"
+                set {_m} to tcv(player, "error.player_offline", "&c", "player", {_nome})
+                send "%{_err}% %{_m}%"
+                stop
+            if {_fama} <= 0:
+                if {_fama} = 0:
+                    set {_m} to tr(player, "mainfame", "pay.zero", "&c")
+                else:
+                    set {_m} to tc(player, "error.number_positive", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            if {fama::%player%} < {_fama}:
+                set {_m} to tr(player, "mainfame", "pay.not_enough", "&c")
+                send "%{_err}% %{_m}%"
+                stop
+            add {_fama} to {fama::%{_target}%}
+            subtract {_fama} from {fama::%player%}
+
+            set {_pre} to famaPrefisso({_target})
+            set {_fame} to "&b%famaImporto({_target}, {_fama})%"
+            set {_nome} to "&e%nick(player)%"
+            set {_m} to trv({_target}, "mainfame", "pay.received", "&a", ("fame", "player"), ({_fame}, {_nome}))
+            send "%{_pre}% %{_m}%" to {_target}
+            set {_titolo} to tr({_target}, "mainfame", "activity.sale", "&2&l")
+            famaBar({_target}, {_titolo}, {_fama}, "+", "&a", "&6")
+
+            set {_titolo} to tr(player, "mainfame", "activity.purchase", "&4&l")
+            famaBar(player, {_titolo}, {_fama}, "-", "&c", "&6")
+            set {_pre} to famaPrefisso(player)
+            set {_fame} to "&b%famaImporto(player, {_fama})%"
+            set {_nome} to "&e%nick({_target})%"
+            set {_m} to trv(player, "mainfame", "pay.sent", "&a", ("fame", "player"), ({_fame}, {_nome}))
+            send "%{_pre}% %{_m}%" to player
+
+            set {_fame} to famaImporto("{@log_language}", {_fama})
+            set {_m} to trv("{@log_language}", "mainfame", "pay.log", "", ("player", "fame", "target"), ("%player%", {_fame}, "%{_target}%"))
+            log "%{_m}%" to "lista transazioni.log"
+
+    subcommand idle:
+        usage: &r%famaUso(sender, "idle")%
+        permission: fama.admin.idle.toggle
+        executable by: player and console
+        trigger:
+            if {fama.idle.disabled} is true:
+                delete {fama.idle.disabled}
+                set {_status} to tr(sender, "mainfame", "idle.status_enabled", "&a")
+            else:
+                set {fama.idle.disabled} to true
+                set {_status} to tr(sender, "mainfame", "idle.status_disabled", "&c")
+            set {_pre} to famaPrefisso(sender)
+            set {_m} to trv(sender, "mainfame", "idle.message", "&7", "status", {_status})
+            send "%{_pre}% %{_m}%"
+
+    subcommand help:
+        usage: &r%famaUso(sender, "help")%
+        executable by: player and console
+        trigger:
+            set {_t} to tc(sender, "command.available", "&7")
+            send ""
+            send "%{_t}%"
+            if sender is player:
+                famaRigaHelp(sender, "", "help.balance")
+                famaRigaHelp(sender, "top", "help.top")
+                famaRigaHelp(sender, "pay", "help.pay")
+                famaRigaHelp(sender, "help", "help_list.this_list")
+                if player has permission "fama.admin.help":
+                    famaRigaHelp(sender, "check", "help.check")
+                    famaRigaHelp(sender, "reset", "help.reset")
+                    famaRigaHelp(sender, "set", "help.set")
+                    famaRigaHelp(sender, "add", "help.add")
+                    famaRigaHelp(sender, "remove", "help.remove")
+                    famaRigaHelp(sender, "idle", "help.idle")
+            else:
+                famaRigaHelp(sender, "check", "help.check")
+                famaRigaHelp(sender, "top", "help.top")
+                famaRigaHelp(sender, "reset", "help.reset_other")
+                famaRigaHelp(sender, "set", "help.set")
+                famaRigaHelp(sender, "add", "help.add")
+                famaRigaHelp(sender, "remove", "help.remove")
+                famaRigaHelp(sender, "idle", "help.idle")
+                famaRigaHelp(sender, "help", "help_list.this_list")
+            send ""
+
+    subcommand <unknown: text>:
+        executable by: player and console
+        trigger:
+            set {_pre} to famaPrefisso(sender)
+            set {_m} to tc(sender, "error.unknown_command", "&c")
+            send colored "&e> &7&m------------&r %{_pre}% &7&m------------&r &e<"
+            send ""
+            send " %{_m}%"
+            send ""
+            if sender is player:
+                famaRigaUso(sender, "")
+                famaRigaUso(sender, "top")
+                famaRigaUso(sender, "pay")
+                famaRigaUso(sender, "help")
+                if player has permission "fama.admin.help":
+                    famaRigaUso(sender, "check")
+                    famaRigaUso(sender, "reset")
+                    famaRigaUso(sender, "set")
+                    famaRigaUso(sender, "add")
+                    famaRigaUso(sender, "remove")
+                    famaRigaUso(sender, "idle")
+            else:
+                famaRigaUso(sender, "check")
+                famaRigaUso(sender, "top")
+                famaRigaUso(sender, "reset")
+                famaRigaUso(sender, "set")
+                famaRigaUso(sender, "add")
+                famaRigaUso(sender, "remove")
+                famaRigaUso(sender, "idle")
+                famaRigaUso(sender, "help")
+            send ""
+            send "&e> &7&m--------------------------------&r &e<"
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Vecchia variabile: da togliere dopo il primo avvio della v0.5
+    if {fama.idle} is false:
+        set {fama.idle.disabled} to true
+    delete {fama.idle}
+
+on join:
+    if {fama::%player%} is not set:
+        set {fama::%player%} to 0
+
+# Fama per il tempo di gioco: un premio ogni 3 ore REALI di gioco di ogni giocatore.
+# {fama.playtime::<giocatore>} = tempo di gioco totale (in secondi, da PlayTime.sk) già contato: resta salvato,
+# quindi le ore non ripartono da zero uscendo dal server, con un riavvio o con un reload
+every 1 minute:
+    loop all players:
+        set {_p} to loop-player
+        # Contatori di PlayTime.sk non ancora pronti
+        if {-playtime.total_base.%{_p}%} is not set:
+            continue
+        set {_total} to PlaytimeSeconds("total", {_p})
+        set {_last} to {fama.playtime::%{_p}%}
+        # Prima volta (nessun arretrato) oppure tempo di gioco azzerato
+        if {_last} is not set:
+            set {fama.playtime::%{_p}%} to {_total}
+            continue
+        if {_last} > {_total}:
+            set {fama.playtime::%{_p}%} to {_total}
+            continue
+        if ({_total} - {_last}) < {@playtime_reward_seconds}:
+            continue
+        set {fama.playtime::%{_p}%} to {_total}
+        famaPlaytime({_p})

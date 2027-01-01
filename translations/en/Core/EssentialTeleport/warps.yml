@@ -1,0 +1,135 @@
+argument:
+  warp: "warp"
+  password: "password"
+name:
+  no_spaces: "The warp name can't contain spaces! Please try again."
+  invalid_characters: "The warp name you entered contains unsupported characters. Please try again."
+  too_long: "The warp name can't be longer than {max} characters! Please try again."
+  already_used: "A warp with that name already exists!"
+error:
+  password_spaces: "The password can't contain spaces! Enter another one and try again."
+  wrong_password: "Incorrect password! Please try again."
+  not_found: "There is no warp with that name!"
+  world_not_loaded: "This warp's world is not loaded!"
+  warp_name_required: "Please specify a warp name!"
+  no_warps: "No warps have been created yet."
+  same_position: "You are already at the location of the warp you are trying to move!"
+  same_name: "Enter a name different from that of the warp you want to rename!"
+  already_locked: "The warp {warp} is already protected!"
+  not_locked: "The warp {warp} is not protected!"
+  already_yours: "This warp already belongs to you!"
+  already_owned: "This warp already belongs to {player}!"
+owner_only:
+  info: "Only the player who owns this warp can view its information!"
+  delete: "Only the creator of this warp can delete it!"
+  move: "Only the creator of this warp can move it!"
+  lock: "Only the player who owns this warp can lock it!"
+  unlock: "Only the player who owns this warp can unlock it!"
+  rename: "Only the creator of this warp can change its name!"
+  transfer: "Only the player who owns this warp can transfer it!"
+password_required:
+  delete: "The password is required to delete the protected warp {warp}!"
+  move: "The password is required to move the protected warp {warp}!"
+  rename: "The password is required to rename the protected warp {warp}!"
+  transfer: "The password is required to transfer the protected warp {warp}!"
+  use: "A password is required to use the warp {warp}!"
+message:
+  created: "You have created the warp {warp}."
+  created_locked: "You have created the warp {warp} with password {password}."
+  deleted: "You have deleted the warp {warp}."
+  deleted_locked: "You have deleted the protected warp {warp}."
+  moved: "The warp {warp} has been moved to your location."
+  locked: "You have protected the warp {warp} with the password {password}."
+  unlocked: "You have unlocked the warp {warp}. From now on, no password is required to use it."
+  renamed: "You have renamed the warp {old_name} to {new_name}."
+transfer:
+  # {console} = global label.console
+  console_sender: "The {console}"
+  done: "You have transferred the warp {warp} to {player}."
+  received: "{sender} has transferred the warp {warp} to you."
+  lost: "{sender} has transferred your warp {warp} to {player}."
+  log_title: "WARP TRANSFER"
+  log: "{sender} has transferred the warp {warp} to {player}"
+teleport:
+  other: "You have taken {player} to the warp {warp}."
+  by_other:
+    male: "You have been taken to the warp {warp}."
+    female: "You have been taken to the warp {warp}."
+  not_locked:
+    male: "This warp is not protected: I have taken you to the warp {warp}."
+    female: "This warp is not protected: I have taken you to the warp {warp}."
+  normal:
+    male: "I have taken you to the warp {warp}."
+    female: "I have taken you to the warp {warp}."
+  locked:
+    male: "I have taken you to the protected warp {warp}."
+    female: "I have taken you to the protected warp {warp}."
+list:
+  available:
+    one: "{count} warp available: {warps}."
+    many: "{count} warps available: {warps}."
+info:
+  title: "WARP INFO"
+  created_by: "Created by"
+  locked: "Protected"
+  password: "Password"
+  total: "Total warps"
+  total_unlocked: "Unprotected warps"
+  total_locked: "Protected warps"
+help:
+  title: "WARP COMMAND LIST"
+  setwarp: "Create a warp (protected, if you provide a password)."
+  delwarp: "Delete a warp."
+  movewarp: "Move a warp to your location."
+  lockwarp: "Lock an unprotected warp with a password."
+  unlockwarp: "Remove the password from a protected warp."
+  renwarp: "Rename a warp."
+  transferwarp: "Transfer one of your warps to another player."
+  warp: "Go to a warp."
+  warps: "Show all the server's warps."
+  warpinfo: "Show the information of a specific warp."
+  console_transferwarp: "Transfer a warp to another player."
+  console_warp: "Take a player to a warp."
+debug:
+  reloaded: "Warp cache reloaded: {count} warps."
+  all_deleted: "All warps have been deleted."
+gui:
+  title: "{server} Warps"
+  homes_button:
+    line_1: "Take a look at your homes"
+    line_2: "and teleport."
+    hint: "Click to open the homes."
+  empty:
+    name: "No warps available"
+    line_1: "No warps have been"
+    line_2: "created yet."
+  info:
+    name: "Warps: {count}"
+    line_1: "Click on one of the available warps"
+    note_line_1: "To use protected warps"
+    note_line_2: "you will need to enter their"
+    note_line_3: "password in chat."
+  clear_favorites:
+    name: "Remove Favorites"
+    count:
+      one: "You have {count} favorite warp."
+      many: "You have {count} favorite warps."
+    hint: "Click to remove them all."
+  sort_title: "Sort warps by:"
+  item:
+    created: "Created"
+    # {click} = left / right
+    password_click: "{click} click: {action}"
+    password_action: "enter password."
+    favorite_add: "{click} click: add to favorites."
+    favorite_remove: "{click} click: remove from favorites."
+  message:
+    all_favorites_removed: "You have removed {all} your favorite warps."
+    all_word: "all"
+    favorites_removed: "Warps removed from your favorites: {count}."
+    not_existing: "This warp no longer exists!"
+    favorite_limit: "You have too many favorite warps! Make room to add more."
+    favorite_added: "You have added the warp {warp} to your favorites."
+    favorite_removed: "You have removed the warp {warp} from your favorites."
+    type_password: "The warp {warp} is protected! Type the password in chat."
+    timeout: "Time's up: operation cancelled."

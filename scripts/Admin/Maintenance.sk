@@ -1,24 +1,72 @@
 options:
     debug_prefix: &8[&4&lDEBUG&8]
 
-on join:
-    if {maintenance} is set:
-        if player has permission "maintenance.kick.bypass":
-            wait 1 second
-            if player is online:
-                set {_status} to tr(player, "maintenance", "status.enabled", "&a")
-                send "" to player
-                tr_sendv(player, "%{-server.prefix::main}%", "maintenance", "info.still_enabled", "&6", "status", {_status})
-                send "%{-server.prefix::main}% %tc_field(player, "field.reason", maintenance_reason(player), "&7")%" to player
-                send "" to player
-        else:
-            # Al join il client potrebbe non aver ancora inviato la lingua: uso quella salvata
-            kick player due to maintenance_kick_message(tr_pcode(player))
+# ---------------------- FUNZIONI ----------------------
 
-command /manutenzione:
+# Motivo in giallo: quello personalizzato, oppure quello predefinito nella lingua di p
+function maintenance_reason(p: object) :: string:
+    if {maintenance.reason} is set:
+        return "&e%{maintenance.reason}%"
+    return tr({_p}, "maintenance", "default_reason", "&e")
+
+function maintenance_kick_message(p: object) :: string:
+    set {_title} to tr({_p}, "maintenance", "kick_screen.title", "&4&l")
+    set {_changes} to tr({_p}, "maintenance", "kick_screen.server_changes", "&a&l")
+    set {_discord} to trv({_p}, "maintenance", "kick_screen.discord_info", "&b", "channel", "&9&lsmp-news")
+    set {_reason} to tc_field({_p}, "field.reason", maintenance_reason({_p}), "&c")
+    return "&c--- &8[&6&lS&e&lM&6&lP &f| %{_title}%&8] &c---%nl%%nl%%nl%%{_changes}%%nl%%nl%%{_discord}%%nl%%nl%%nl%%{_reason}%"
+
+function EnableMaintenance(s: commandsender, r: text = ""):
+    set {maintenance} to true
+    if {_r} is "":
+        delete {maintenance.reason}
+    else:
+        set {maintenance.reason} to {_r}
+    loop all players:
+        if loop-player does not have permission "maintenance.kick.bypass":
+            kick loop-player due to maintenance_kick_message(loop-player)
+    loop all players:
+        maintenance_announce(loop-player, {_s}, true)
+    maintenance_announce(console, {_s}, true)
+
+function DisableMaintenance(s: commandsender):
+    delete {maintenance}
+    delete {maintenance.reason}
+    loop all players:
+        maintenance_announce(loop-player, {_s}, false)
+    maintenance_announce(console, {_s}, false)
+
+function maintenance_announce(s: commandsender, by: commandsender, enabled: boolean):
+    if {_enabled} is true:
+        set {_status} to tr({_s}, "maintenance", "status.enabled", "&a")
+    else:
+        set {_status} to tr({_s}, "maintenance", "status.disabled", "&c")
+    send "" to {_s}
+    if {_by} is a player:
+        set {_name} to "&e%nick({_by})%"
+        tr_sendv({_s}, "{@debug_prefix}", "maintenance", "announcement.changed_by_player", "&6", ("status", "player"), ({_status}, {_name}))
+    else:
+        tr_sendv({_s}, "{@debug_prefix}", "maintenance", "announcement.changed_by_console", "&6", "status", {_status})
+    if {_enabled} is true:
+        send "{@debug_prefix} %tc_field({_s}, "field.reason", maintenance_reason({_s}), "&c")%" to {_s}
+        send "" to {_s}
+        send tr({_s}, "maintenance", "announcement.players_kicked", "&c&l") to {_s}
+    else:
+        send "" to {_s}
+        send tr({_s}, "maintenance", "announcement.players_can_join", "&a&l") to {_s}
+    send "" to {_s}
+
+function maintenance_usage(s: commandsender, error: string):
+    tc_usage({_s}, "{@debug_prefix}", {_error}, colored "/maintenance <&eenable&6|&edisable&6|&einfo&6>")
+
+# ---------------------- COMANDI ----------------------
+
+command /maintenance:
     description: Gestisce la manutenzione del server.
     permission: maintenance.use
     executable by: player and console
+    trigger:
+        maintenance_usage(sender, "error.incomplete_command")
 
     subcommand enable [<reason: text>]:
         permission: maintenance.bypass
@@ -55,9 +103,15 @@ command /manutenzione:
                 tr_sendv(sender, "{@debug_prefix}", "maintenance", "info.current_status", "&c", "status", {_status})
             send "" to sender
 
-command /manutenzionekick [<offline player>]:
+    subcommand <unknown: text>:
+        trigger:
+            maintenance_usage(sender, "error.unknown_parameter")
+
+command /maintenancekick [<offline player>]:
     permission: maintenance.kick
     executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {maintenance} is not set:
             tr_send(sender, "%{-server.prefix::main}%", "maintenance", "error.not_enabled", "&c")
@@ -66,63 +120,33 @@ command /manutenzionekick [<offline player>]:
             send "%{-server.prefix::main}% %tc(sender, "error.player_name_required", "&c")%" to sender
             stop
         if arg-1 is not online:
-            set {_name} to "&6%arg-1%"
-            send "%{-server.prefix::main}% %tcv(sender, "error.player_offline", "&c", "player", {_name})%" to sender
+            tc_offline(sender, "%{-server.prefix::main}%", arg-1)
             stop
         kick arg-1 due to maintenance_kick_message(tr_pcode(arg-1))
 
-# Motivo personalizzato, oppure quello predefinito nella lingua di p
-function maintenance_reason(p: object) :: string:
-    if {maintenance.reason} is set:
-        return {maintenance.reason}
-    return tr({_p}, "maintenance", "default_reason", "&e")
+# ---------------------- EVENTI ----------------------
 
-function maintenance_kick_message(p: object) :: string:
-    set {_title} to tr({_p}, "maintenance", "kick_screen.title", "&4&l")
-    set {_changes} to tr({_p}, "maintenance", "kick_screen.server_changes", "&a&l")
-    set {_discord} to trv({_p}, "maintenance", "kick_screen.discord_info", "&b", "channel", "&9smp")
-    set {_reason} to tc_field({_p}, "field.reason", maintenance_reason({_p}), "&c")
-    return "&c--- &8[&6&lS&e&lM&6&lP &f| %{_title}%&8] &c---%nl%%nl%%nl%%{_changes}%%nl%%nl%%{_discord}%%nl%%nl%%{_reason}%"
+# Blocca chi non ha il permesso PRIMA dell'ingresso: join e quit non scattano, quindi niente messaggi
+# (chat e Discord) e nessuna sessione conteggiata
+on connect:
+    if {maintenance} is set:
+        if player does not have permission "maintenance.kick.bypass":
+            # Il client non ha ancora inviato la lingua: uso quella salvata
+            kick player due to maintenance_kick_message(tr_pcode(player))
 
-function EnableMaintenance(s: commandsender, r: text = ""):
-    set {maintenance} to true
-    if {_r} is "":
-        delete {maintenance.reason}
-    else:
-        set {maintenance.reason} to {_r}
-    loop all players:
-        if loop-player does not have permission "maintenance.kick.bypass":
-            kick loop-player due to maintenance_kick_message(loop-player)
-    loop all players:
-        maintenance_announce(loop-player, {_s}, true)
-    maintenance_announce(console, {_s}, true)
-
-function DisableMaintenance(s: commandsender):
-    delete {maintenance}
-    delete {maintenance.reason}
-    loop all players:
-        maintenance_announce(loop-player, {_s}, false)
-    maintenance_announce(console, {_s}, false)
-
-function maintenance_announce(s: commandsender, by: commandsender, enabled: boolean):
-    if {_enabled} is true:
-        set {_status} to tr({_s}, "maintenance", "status.enabled", "&a")
-    else:
-        set {_status} to tr({_s}, "maintenance", "status.disabled", "&c")
-    send "" to {_s}
-    if {_by} is a player:
-        set {_name} to "&e%{_by}%"
-        tr_sendv({_s}, "{@debug_prefix}", "maintenance", "announcement.changed_by_player", "&6", ("status", "player"), ({_status}, {_name}))
-    else:
-        tr_sendv({_s}, "{@debug_prefix}", "maintenance", "announcement.changed_by_console", "&6", "status", {_status})
-    if {_enabled} is true:
-        send "{@debug_prefix} %tc_field({_s}, "field.reason", maintenance_reason({_s}), "&c")%" to {_s}
-        send "" to {_s}
-        send tr({_s}, "maintenance", "announcement.players_kicked", "&c&l") to {_s}
-    else:
-        send "" to {_s}
-        send tr({_s}, "maintenance", "announcement.players_can_join", "&a&l") to {_s}
-    send "" to {_s}
+on join:
+    if {maintenance} is set:
+        if player has permission "maintenance.kick.bypass":
+            wait 1 second
+            if player is online:
+                set {_status} to tr(player, "maintenance", "status.enabled", "&a")
+                send "" to player
+                tr_sendv(player, "%{-server.prefix::main}%", "maintenance", "info.still_enabled", "&6", "status", {_status})
+                send "%{-server.prefix::main}% %tc_field(player, "field.reason", maintenance_reason(player), "&7")%" to player
+                send "" to player
+        else:
+            # Sicurezza: manutenzione attivata proprio tra la connessione e l'ingresso
+            kick player due to maintenance_kick_message(tr_pcode(player))
 
 every 10 ticks:
     {maintenance} is set

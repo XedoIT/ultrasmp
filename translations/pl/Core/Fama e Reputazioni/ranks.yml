@@ -1,0 +1,59 @@
+# Reputation system: /rank command, rank change announcement and Reputations GUI
+# {player} = player name, {reputation} = reputation name (e.g. Neutral), {fame} = fame amount (e.g. 1,000 Fame)
+
+message:
+  current_reputation: "Twoja obecna reputacja: {reputation}."
+  earn_fame: "Zdobywaj Sławę, aby zmienić swoją reputację."
+  check_result: "Obecna reputacja gracza {player}: {reputation}."
+  rank_changed:
+    # Announced in chat when the player who changed reputation is male / female
+    male: "{player} ma nową reputację: {reputation}!"
+    female: "{player} ma nową reputację: {reputation}!"
+  effects_own_title: "Twoje aktywne efekty:"
+  effects_other_title: "Aktywne efekty gracza {player} ({reputation}):"
+  effects_other_none: "{player} nie ma żadnych efektów."
+  effects_none:
+    line_1: "Nie masz żadnych efektów."
+    line_2: "Zmień reputację, aby jakiś zdobyć."
+
+error:
+  player_has_no_reputation: "{player} nie ma jeszcze reputacji!"
+
+help:
+  current_reputation: "Pokazuje Twoją obecną reputację."
+  check: "Sprawdza reputację gracza."
+  effect_own: "Pokazuje Twoje aktywne efekty."
+  effect_own_or_other: "Sprawdza aktywne efekty Twoje lub innego gracza."
+  effect_other: "Sprawdza aktywne efekty gracza."
+  list: "Pokazuje listę wszystkich dostępnych reputacji."
+
+list:
+  title: "Dostępne reputacje:"
+
+fame_range:
+  up_to: "{fame} i mniej"
+  between: "Od {min} do {max}"
+  from: "{fame} i więcej"
+
+gui:
+  # {server} = server name (Ultra SMP)
+  title: "Reputacje na {server}"
+  info:
+    name: "Reputacje"
+    lore:
+      line_1: "{fame} decyduje o tym, jaka jest"
+      line_2: "Twoja {reputation}. Odblokowujesz"
+      line_3: "dzięki niej trwałe efekty, które"
+      line_4: "pomogą (albo przeszkodzą) Ci"
+      line_5: "w przygodzie na SMP."
+      line_6: "Najedź kursorem na ikonę,"
+      line_7: "aby poznać szczegóły."
+    your_status: "Twoja sytuacja:"
+  required_fame: "Wymagana Sława:"
+  obtained_effects: "Zdobyte efekty:"
+  obtained_rewards: "Zdobyte nagrody:"
+  starting_reputation: "Reputacja początkowa, brak efektów."
+  your_reputation: "TWOJA REPUTACJA"
+  periodic_effect:
+    blindness: "Co godzinę na 30 sekund:"
+    hero_of_the_village: "Co godzinę na 15 minut:"

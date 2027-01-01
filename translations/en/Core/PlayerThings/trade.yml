@@ -1,0 +1,118 @@
+error:
+  self:
+    male: "You can't trade items with yourself!"
+    female: "You can't trade items with yourself!"
+  you_are_ghost: "You can't trade items while you are a ghost."
+  player_is_ghost: "{player} is a ghost and can't trade items."
+  cannot_receive: "{player} can't receive trade requests."
+  you_are_trading: "You are already in a trade!"
+  player_is_trading: "{player} is already trading. Please try again later."
+  already_sent: "You have already sent a trade request to {player}!"
+request:
+  sent: "You have sent a trade request to {player}."
+  received: "{player} would like to trade items with you."
+  expired_sender: "{player} didn't accept your trade request in time."
+  expired_receiver: "{player}'s trade request has expired."
+  none_received: "{player} hasn't sent you any trade requests recently."
+  none_sent: "You haven't sent any trade requests to {player} recently."
+  player_accepted: "{player} has accepted your trade request."
+  you_denied: "You have denied {player}'s trade request."
+  player_denied: "{player} has denied your trade request."
+  you_cancelled: "You have cancelled the trade request to {player}."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} has cancelled the trade request he sent you."
+    female: "{player} has cancelled the trade request she sent you."
+toggle:
+  enabled: "You have enabled receiving trade requests for {player}."
+  enabled_target: "From now on, other players can trade items with you."
+  disabled: "You have disabled receiving trade requests for {player}."
+  disabled_target: "From now on, other players can no longer trade items with you."
+help:
+  title: "TRADE COMMAND LIST"
+  trade: "Ask a player to start a trade."
+  accept: "Accept a player's trade request."
+  deny: "Deny a player's trade request."
+  cancel: "Cancel the trade request sent to a player."
+  toggle: "Enable or disable receiving trade requests for a player."
+gui:
+  title: "Trade with {player}"
+  your_offer:
+    name: "Your Offer"
+    line_1: "Here are the items"
+    line_2: "you will offer."
+  partner_offer:
+    name: "{player}'s Offer"
+    line_1: "Here are the items you will"
+    line_2: "receive from {player}."
+  cancel_button:
+    name: "Cancel Trade"
+    line_1: "The items will return"
+    line_2: "to their owners."
+  ready:
+    name:
+      male: "Ready"
+      female: "Ready"
+    line_1: "Done! Wait for {player}"
+    line_2:
+      male: "to finish and be ready."
+      female: "to finish and be ready."
+    hint: "Click to edit."
+  not_ready:
+    name:
+      male: "Not Ready"
+      female: "Not Ready"
+    line_1: "Get ready and choose carefully"
+    line_2: "what to trade!"
+    hint: "Click to confirm."
+  partner_ready:
+    name:
+      male: "{player} is ready"
+      female: "{player} is ready"
+    line_1: "{player} has confirmed the"
+    line_2: "trade and is waiting for"
+    line_3: "you to complete it."
+  partner_not_ready:
+    name:
+      male: "{player} is not ready"
+      female: "{player} is not ready"
+    line_1: "{player} hasn't finished yet."
+status:
+  trade_modified: "The trade has been modified: both ready statuses have been removed."
+  offer_changed: "The offer has changed: check it again and confirm that you are ready."
+  you_not_ready:
+    male: "You are no longer ready."
+    female: "You are no longer ready."
+  player_not_ready:
+    male: "{player} is no longer ready."
+    female: "{player} is no longer ready."
+  you_ready:
+    male: "You are ready. Waiting for {player}..."
+    female: "You are ready. Waiting for {player}..."
+  player_ready:
+    male: "{player} is ready and waiting for you."
+    female: "{player} is ready and waiting for you."
+complete:
+  success: "Trade with {player} completed!"
+  nothing_offered: "The trade couldn't be completed: nobody offered anything."
+  # one = singular, many = plural
+  your_inventory_full:
+    one: "Your inventory doesn't have enough space: free up at least {slots} slot and try again."
+    many: "Your inventory doesn't have enough space: free up at least {slots} slots and try again."
+  player_inventory_full: "{player} doesn't have enough inventory space to receive the items."
+cancel:
+  by_you: "You have cancelled the trade."
+  by_partner: "{player} has cancelled the trade."
+  interrupted: "{player} has interrupted the trade."
+  partner_quit:
+    male: "{player} has left the server: trade cancelled."
+    female: "{player} has left the server: trade cancelled."
+  reload: "Trade cancelled: the system has been reloaded."
+  items_dropped: "Your inventory was full: some items were dropped at your feet!"
+  items_returned: "Your items have been returned to your inventory."
+log:
+  gave: "{player} gave: {items}"
+  nothing: "nothing"
+  # Item details. {left}/{max} = remaining/maximum durability, {items} = items inside a shulker box or bundle
+  durability: "durability: {left}/{max}"
+  contains: "contains: {items}"

@@ -1,0 +1,123 @@
+argument:
+  home: "home"
+bed:
+  name: "Bed"
+  word: "bed"
+name:
+  no_spaces: "The home name can't contain spaces! Please try again."
+  invalid_characters: "The home name you entered contains unsupported characters. Please try again."
+  too_long: "The home name can't be longer than {max} characters! Please try again."
+  already_used: "You already have a home with that name!"
+  reserved_for_bed: "You can't use the name \"{home}\": it will be used as soon as you set your spawn at a bed!"
+error:
+  world_not_loaded: "This home's world is not loaded!"
+  not_found: "You don't have a home with that name!"
+  other_not_found: "{player} doesn't have a home with that name!"
+  no_bed: "You don't have a bed yet!"
+  other_no_bed: "{player} doesn't have a bed yet!"
+  home_name_required: "Please specify a home name!"
+  no_homes: "You don't have any homes. Create one with {command}."
+  other_no_homes: "{player} doesn't have any homes."
+  create_failed: "The home couldn't be created. Please try again."
+  cannot_delete_bed: "You can't delete your bed's location!"
+  cannot_move_bed: "You can't move your bed's location!"
+  cannot_rename_bed: "You can't rename your bed's location!"
+  same_position: "You are already at the location of the home you are trying to move!"
+  same_name: "Enter a name different from that of the home you want to rename!"
+  info_owner_only: "Only the player who owns this home can view its information!"
+message:
+  created: "You have created the home {home}!"
+  deleted: "You have deleted the home {home}."
+  moved: "The home {home} has been moved to your location."
+  renamed: "You have renamed the home {old_name} to {new_name}."
+teleport:
+  bed:
+    male: "I have taken you to your bed."
+    female: "I have taken you to your bed."
+  main:
+    male: "I have taken you to your main home {home}."
+    female: "I have taken you to your main home {home}."
+  home:
+    male: "I have taken you to the home {home}."
+    female: "I have taken you to the home {home}."
+main_home:
+  bed_already: "Your bed is already your main home!"
+  already: "The home {home} is already your main home!"
+  # {bed} = bed.word
+  bed_set: "You have set your {bed} as your main home."
+  set: "You have set {home} as your main home."
+list:
+  own:
+    one: "You have {count} home: {homes}"
+    many: "You have {count} homes: {homes}"
+  other:
+    one: "{player} has {count} home: {homes}"
+    many: "{player} has {count} homes: {homes}"
+info:
+  title: "HOME INFO"
+  automatic: "AUTOMATIC"
+  main: "Main"
+help:
+  title: "HOME COMMAND LIST"
+  sethome: "Create a home."
+  delhome: "Delete a home."
+  movehome: "Move a home to your location."
+  renhome: "Rename a home."
+  setmainhome: "Set one of your homes as the main one."
+  home: "Go to one of your homes."
+  homes: "Show all your homes."
+  homeinfo: "Show a home's information."
+  homeinfo_admin: "Show the information of one of your homes or another player's."
+  console_homes: "Show all of a player's homes."
+  console_homeinfo: "Show the information of a player's home."
+debug:
+  reloaded:
+    one: "Home cache reloaded: {count} home."
+    many: "Home cache reloaded: {count} homes."
+  all_deleted: "All homes of all players have been deleted."
+  player_deleted: "All of {player}'s homes and related data have been deleted."
+gui:
+  title: "Your Homes"
+  warps_button:
+    line_1: "Take a look at the server's"
+    line_2: "warps and teleport."
+    hint: "Click to open the warps."
+    ghost: "You can't use them as a ghost!"
+  empty:
+    name: "No homes available"
+    line_1: "You don't have any homes."
+    line_2: "Create one with {command}."
+  main_home: "Main home: {home}"
+  info:
+    name: "Homes: {count}"
+    line_1: "Click on one of the available homes"
+    # {star} = ★ symbol
+    star_line_1: "The home with the {star} is"
+    star_line_2: "your main home."
+  clear_favorites:
+    name: "Remove Favorites"
+    count:
+      one: "You have {count} favorite home."
+      many: "You have {count} favorite homes."
+    hint: "Click to remove them all."
+  sort_title: "Sort homes by:"
+  item:
+    created: "Created"
+    bed_note_line_1: "This home is linked to your"
+    bed_note_line_2: "bed and is always at the top."
+    # {click} = left / right
+    set_main: "Shift + {click} click: set as main."
+    favorite_add: "{click} click: add to favorites."
+    favorite_remove: "{click} click: remove from favorites."
+  message:
+    ghost: "You can't use warps while you are a ghost!"
+    all_favorites_removed: "You have removed {all} your favorite homes."
+    all_word: "all"
+    favorites_removed:
+      one: "You have removed {count} home from your favorites."
+      many: "You have removed {count} homes from your favorites."
+    not_existing: "This home no longer exists!"
+    bed_pinned: "Your bed is always pinned at the top!"
+    favorite_limit: "You have too many favorite homes! Make room to add more."
+    favorite_added: "You have added the home {home} to your favorites."
+    favorite_removed: "You have removed the home {home} from your favorites."

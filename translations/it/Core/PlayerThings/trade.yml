@@ -12,18 +12,18 @@ error:
 request:
   sent: "Hai inviato una richiesta di scambio a {player}."
   received: "{player} vorrebbe scambiare degli oggetti con te."
-  accept_hover: "Clicca per accettare la richiesta di {player}"
-  deny_hover: "Clicca per rifiutare la richiesta di {player}"
   expired_sender: "{player} non ha accettato la tua richiesta di scambio entro il tempo limite."
   expired_receiver: "La richiesta di scambio di {player} è scaduta."
   none_received: "{player} non ti ha inviato richieste di scambio di recente."
   none_sent: "Non hai inviato richieste di scambio a {player} di recente."
-  you_accepted: "Hai accettato la richiesta di {player}."
   player_accepted: "{player} ha accettato la tua richiesta di scambio."
   you_denied: "Hai rifiutato la richiesta di scambio di {player}."
   player_denied: "{player} ha rifiutato la tua richiesta di scambio."
   you_cancelled: "Hai annullato la richiesta di scambio per {player}."
-  player_cancelled: "{player} ha annullato la richiesta di scambio che ti aveva inviato."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} ha annullato la richiesta di scambio che ti aveva inviato."
+    female: "{player} ha annullato la richiesta di scambio che ti aveva inviato."
 
 toggle:
   enabled: "Hai attivato la ricezione di richieste di scambio per {player}."
@@ -121,3 +121,6 @@ cancel:
 log:
   gave: "{player} ha dato: {items}"
   nothing: "niente"
+  # Item details. {left}/{max} = remaining/maximum durability, {items} = items inside a shulker box or bundle
+  durability: "durabilità: {left}/{max}"
+  contains: "contiene: {items}"

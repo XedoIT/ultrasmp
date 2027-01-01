@@ -1,9 +1,16 @@
 import:
+    com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent
     java.io.File
     java.lang.String
     java.lang.reflect.Array
     java.net.URL
+    java.text.Normalizer
+    java.text.Normalizer$Form as NormalizerForm
+    java.time.DayOfWeek
+    java.time.Month as JavaMonth
+    java.time.format.TextStyle
     java.util.Base64
+    java.util.Locale
     java.util.UUID
     org.bukkit.Bukkit
     org.bukkit.Material
@@ -15,25 +22,7 @@ options:
     default_locale: it
     prefix: &6[&aLANG&6]
 
-on load:
-    # Campo "Value" della testa da minecraft-heads.com (una per lingua, chiave = nome della cartella)
-    set {-tr.flag::it} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODVjZTg5MjIzZmE0MmZlMDZhZDY1ZDhkNDRjYTQxMmFlODk5YzgzMTMwOWQ2ODkyNGRmZTBkMTQyZmRiZWVhNCJ9fX0="
-    set {-tr.flag::en} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGNhYzk3NzRkYTEyMTcyNDg1MzJjZTE0N2Y3ODMxZjY3YTEyZmRjY2ExY2YwY2I0YjM4NDhkZTZiYzk0YjQifX19"
-    set {-tr.flag::pl} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTIxYjJhZjhkMjMyMjI4MmZjZTRhMWFhNGYyNTdhNTJiNjhlMjdlYjMzNGY0YTE4MWZkOTc2YmFlNmQ4ZWIifX19"
-    set {-tr.flag::ro} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGNlYjE3MDhkNTQwNGVmMzI2MTAzZTdiNjA1NTljOTE3OGYzZGNlNzI5MDA3YWM5YTBiNDk4YmRlYmU0NjEwNyJ9fX0="
-    tr_load()
-    # Rilegge lingua e rilevamento automatico dei giocatori già online (utile dopo /sk reload)
-    loop all players:
-        tr_pload(loop-player)
-
-on join:
-    # Il client invia la sua lingua poco dopo l'ingresso
-    wait 1 second
-    if player is online:
-        tr_refresh_auto(player)
-
-on quit:
-    delete {-tr.p::%player%::*}
+# ---------------------- FUNZIONI ----------------------
 
 # ============================================================
 # GESTIONE CARTELLE E FILE
@@ -61,6 +50,7 @@ function tr_load() :: number:
     delete {-tr::cfg::*}
     delete {-tr::locales::*}
     delete {-tr::cache::*}
+    delete {-tr.match::*}
     set {-tr.count} to 0
     set {_base} to new File("{@base_path}")
     {_base}.mkdirs()
@@ -105,19 +95,31 @@ function tr_scan(loc: string, dir: object):
 #   auto-detect_language: true
 # ============================================================
 
-# Converte il nome di una lingua (es. "Italiano") nella sua cartella (es. "it").
-# Accetta anche direttamente il codice. Se non la trova usa la lingua di default.
-function tr_code(n: string) :: string:
-    set {_n} to {_n} in lowercase
-    # Le lingue non sono ancora state caricate: tengo il valore così com'è (verrà risolto dopo)
-    if {-tr::locales::*} is not set:
-        return {_n}
+# Testo minuscolo e senza accenti (es. "Română" -> "romana")
+function tr_plain(s: string) :: string:
+    set {_x} to Normalizer.normalize({_s}, NormalizerForm.NFD)
+    return {_x}.replaceAll("\p{M}", "") in lowercase
+
+# Cartella (es. "it") di una lingua a partire dal suo nome o dal suo codice, "" se non esiste.
+# Gli accenti sono facoltativi: "română" e "romana" sono la stessa lingua
+function tr_find_locale(n: string) :: string:
+    set {_n} to tr_plain({_n})
     loop {-tr::locales::*}:
         if loop-value is {_n}:
             return loop-value
-        if tr_locale_name(loop-value) is {_n}:
+        if tr_plain(tr_locale_name(loop-value)) is {_n}:
             return loop-value
-    return "{@default_locale}"
+    return ""
+
+# Come tr_find_locale, ma se non la trova usa la lingua di default
+function tr_code(n: string) :: string:
+    # Le lingue non sono ancora state caricate: tengo il valore così com'è (verrà risolto dopo)
+    if {-tr::locales::*} is not set:
+        return {_n} in lowercase
+    set {_loc} to tr_find_locale({_n})
+    if {_loc} is "":
+        return "{@default_locale}"
+    return {_loc}
 
 # Legge dal file del giocatore e riempie la cache. Restituisce true se mancava qualche chiave
 # (giocatore nuovo o file vecchio): in quel caso va salvato il file
@@ -175,38 +177,49 @@ function tr_refresh_auto(p: player):
     if {-tr.p::%{_p}%::lang} is not {_d}:
         set {-tr.p::%{_p}%::lang} to {_d}
         sSave({_p})
+        langSync({_p})
 
 function tr_set_lang(p: player, code: string):
     set {-tr.p::%{_p}%::lang} to {_code}
     set {-tr.p::%{_p}%::auto} to false
     sSave({_p})
+    langSync({_p})
 
 function tr_set_auto(p: player, v: boolean):
     set {-tr.p::%{_p}%::auto} to {_v}
     if {_v} is true:
         set {-tr.p::%{_p}%::lang} to tr_match(tr_client_locale({_p}))
     sSave({_p})
+    langSync({_p})
 
 # ============================================================
 # LINGUA DEL GIOCATORE
 # ============================================================
-
+# Lingua vera del client. getLocale() da solo non basta: LanguageSync.sk la sostituisce con quella scelta
 function tr_client_locale(p: player) :: string:
+    if {-tr.client::%{_p}%} is set:
+        return {-tr.client::%{_p}%}
     set {_l} to {_p}.getLocale()
     if {_l} is not set:
         return ""
     return "%{_l}%"
 
 # Converte la lingua del client (es. "it_it", "pt_br") nella cartella disponibile più adatta (es. "it")
+# (viene chiamata per ogni stringa mostrata: il risultato resta in memoria fino al prossimo /trreload)
 function tr_match(raw: string) :: string:
+    if {-tr.match::%{_raw}%} is set:
+        return {-tr.match::%{_raw}%}
     set {_r} to {_raw} in lowercase
     replace all "_" with "-" in {_r}
-    if {-tr::locales::*} contains {_r}:
-        return {_r}
     set {_x::*} to {_r} split at "-"
-    if {-tr::locales::*} contains {_x::1}:
-        return {_x::1}
-    return "{@default_locale}"
+    set {_m} to "{@default_locale}"
+    if {-tr::locales::*} contains {_r}:
+        set {_m} to {_r}
+    else if {-tr::locales::*} contains {_x::1}:
+        set {_m} to {_x::1}
+    if {_raw} is not "":
+        set {-tr.match::%{_raw}%} to {_m}
+    return {_m}
 
 function tr_lang(p: object) :: string:
     # Accetta anche una lingua già calcolata (es. "it")
@@ -289,8 +302,8 @@ function tc_smp(p: object, pre: string = "&7", post: string = "") :: string:
     set {_t} to tc_raw({_p}, "common.smp_profile")
     if {_post} is "":
         set {_post} to {_pre}
-    replace all "SMP" with "%{_pre}%&lSMP&r%{_post}%" in {_t}
-    return {_t}
+    replace all "SMP" with "%{_pre}%&lSMP%{_post}%" in {_t}
+    return colored {_t}
 
 function tr_locale_name(loc: string) :: string:
     return tr_raw({_loc}, "translations", "language.name")
@@ -321,7 +334,33 @@ function tc_pkey(p: object, k: string, n: number) :: string:
 # unit: second, minute, hour, day, month, year
 function tc_time(p: object, unit: string, n: number) :: string:
     set {_k} to tc_pkey({_p}, "time.%{_unit}%", {_n})
-    return tcv({_p}, {_k}, "", "count", "%{_n}%")
+    set {_c} to "%{_n}%"
+    # In rumeno, da 20 in su, serve "de" prima di una parola intera ("48 de zile"), ma non di un'abbreviazione ("48 min")
+    if {_unit} is "day", "month" or "year":
+        if {_n} >= 20:
+            if mod({_n}, 100) is not between 1 and 19:
+                if tr_lang({_p}) is "ro":
+                    set {_c} to "%{_n}% de"
+    return tcv({_p}, {_k}, "", "count", {_c})
+
+# Nome del mese ("january" -> "Gennaio") e del giorno della settimana ("monday" -> "Lunedì").
+# Li fornisce Java in base alla lingua: non servono stringhe da tradurre. Se il nome inglese non è valido, resta com'è
+function tc_month_name(p: object, id: string) :: string:
+    if {_id} is not "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november" or "december":
+        return {_id}
+    # FULL = forma da usare nelle date (in polacco "4 maja" e non "4 maj")
+    # JavaMonth e non Month: se SkBee si carica prima di skript-reflect, "month" è una sua parola
+    set {_n} to JavaMonth.valueOf({_id}.toUpperCase()).getDisplayName(TextStyle.FULL, Locale.forLanguageTag(tr_lang({_p})))
+    return tr_capitalize({_n})
+
+function tc_weekday_name(p: object, id: string) :: string:
+    if {_id} is not "monday", "tuesday", "wednesday", "thursday", "friday", "saturday" or "sunday":
+        return {_id}
+    set {_n} to DayOfWeek.valueOf({_id}.toUpperCase()).getDisplayName(TextStyle.FULL_STANDALONE, Locale.forLanguageTag(tr_lang({_p})))
+    return tr_capitalize({_n})
+
+function tr_capitalize(s: string) :: string:
+    return "%first character of {_s} in upper case%%subtext of {_s} from characters 2 to length of {_s}%"
 
 # "Etichetta: valore"
 function tc_field(p: object, label: string, value: string, base: string = "&f") :: string:
@@ -349,30 +388,76 @@ function tc_usage(s: commandsender, prefix: string, error: string, syntax: strin
     send "%{_prefix}% %tc({_s}, {_error}, "&c")%" to {_s}
     set {_c} to "%colored "&6"%%{_syntax}%"
     send "%{_prefix}% %tcv({_s}, "command.use_sentence", "&c", "command", {_c})%" to {_s}
-    
-# ============================================================
-# COMANDI
-# ============================================================
 
-command /trreload:
-    description: Ricarica i file di traduzione.
-    permission: translations.reload
-    trigger:
-        set {_files} to tr_load()
-        # Ri-risolve la lingua salvata dei giocatori online (un nome potrebbe essere cambiato)
-        loop all players:
-            tr_pload(loop-player)
-        set {_n} to size of {-tr::locales::*}
-        set {_m} to trv(sender, "translations", "message.reload_done", "&a", ("locales", "files"), ({_n}, {_files}))
-        send "{@prefix} %{_m}%"
+# Come tc_usage, ma restituisce il testo (per la voce "usage:" dei comandi). error = "" -> solo "Utilizzo: /comando"
+function tc_usage_text(s: object, prefix: string, error: string, syntax: string) :: string:
+    set {_c} to colored "&6%{_syntax}%"
+    if {_error} is "":
+        set {_u} to tcv({_s}, "command.usage", "&c", "command", {_c})
+        return "%{_prefix}% %{_u}%"
+    set {_e} to tc({_s}, {_error}, "&c")
+    set {_u} to tcv({_s}, "command.use_sentence", "&c", "command", {_c})
+    return "%{_prefix}% %{_e}%%nl%%{_prefix}% %{_u}%"
 
-# Scorciatoia: apre le impostazioni rapide, dove c'è il pulsante della lingua
-command /language:
-    description: Scegli la tua lingua.
-    aliases: /lang
-    executable by: players
-    trigger:
-        openQuickSettingsGui(player)
+# Invia "Utilizzo: /comando"
+function tc_usage_line(s: commandsender, prefix: string, syntax: string):
+    send tc_usage_text({_s}, {_prefix}, "", {_syntax}) to {_s}
+
+# "X è offline."
+function tc_offline(s: commandsender, prefix: string, t: offlineplayer):
+    tr_sendv({_s}, {_prefix}, "global", "error.player_offline", "&c", "player", "&6%nick({_t})%")
+
+# Messaggio "X ti ha ..." per p: usa <k>.by_player ({player}) oppure <k>.by_console ({console}).
+# gender = true se la frase cambia in base al genere di p (aggiunge .male / .female alla chiave)
+function tc_by(p: player, by: commandsender, f: string, k: string, base: string, color: string, gender: boolean = false) :: string:
+    if {_by} is a player:
+        set {_name} to "player"
+        set {_who} to "%{_color}%%nick({_by})%"
+    else:
+        set {_name} to "console"
+        set {_who} to tc({_p}, "label.console", {_color})
+    set {_key} to "%{_k}%.by_%{_name}%"
+    if {_gender} is true:
+        set {_key} to "%{_key}%.%tc_gender({_p})%"
+    return trv({_p}, {_f}, {_key}, {_base}, {_name}, {_who})
+
+# Durata in parole (es. "20 giorni, 3 ore e 45 secondi"). zeros = true mostra anche le unità a zero
+function tc_duration(p: object, secs: number, color: string = "&e", base: string = "&a", zeros: boolean = false) :: string:
+    set {_r} to floor({_secs})
+    set {_v::day} to floor({_r} / 86400)
+    set {_r} to {_r} - ({_v::day} * 86400)
+    set {_v::hour} to floor({_r} / 3600)
+    set {_r} to {_r} - ({_v::hour} * 3600)
+    set {_v::minute} to floor({_r} / 60)
+    set {_v::second} to {_r} - ({_v::minute} * 60)
+    loop "day", "hour", "minute" and "second":
+        set {_unit} to loop-value
+        set {_n} to {_v::%{_unit}%}
+        set {_show} to {_zeros}
+        if {_n} > 0:
+            set {_show} to true
+        if {_show} is true:
+            add "%{_color}%%tc_time({_p}, {_unit}, {_n})%%{_base}%" to {_out::*}
+    set {_size} to size of {_out::*}
+    if {_size} is 0:
+        return "%{_color}%%tc_time({_p}, "second", 0)%%{_base}%"
+    if {_size} is 1:
+        return {_out::1}
+    set {_last} to {_out::%{_size}%}
+    delete {_out::%{_size}%}
+    set {_first} to join {_out::*} with ", "
+    return tcv({_p}, "time.and", {_base}, ("first", "second"), ({_first}, {_last}))
+
+# Schermata di espulsione quando il server sta per chiudersi (/stop e /autoshutdown) o per riavviarsi (/restart e /autorestart)
+function tc_shutdown_screen(p: object, prefix: string, restart: boolean = false) :: string:
+    set {_server} to "&e&l%{-server.name}%"
+    set {_exit} to tc({_p}, "shutdown_screen.early_exit", "&c&l")
+    set {_k} to "shutdown_screen.line_1"
+    if {_restart} is true:
+        set {_k} to "shutdown_screen.restart_line_1"
+    set {_a} to tcv({_p}, {_k}, "&6&l", "server", {_server})
+    set {_b} to tcv({_p}, "shutdown_screen.line_2", "&6&l", "early_exit", {_exit})
+    return "&c--- %{_prefix}% &c---%nl%%nl%%nl%%{_a}%%nl%%{_b}%"
 
 # ============================================================
 # PULSANTE LINGUA (da inserire nello slot 50 delle GUI Impostazioni)
@@ -415,9 +500,9 @@ function tr_lang_button(p: player) :: itemtype:
             add colored " &7%{_n}%" to {_l::*}
     add "" to {_l::*}
     if tr_auto({_p}) is true:
-        set {_status} to tr({_p}, "translations", "button.language.auto_detection_enabled", "&a")
+        set {_status} to tc({_p}, "common.answer_yes", "&a")
     else:
-        set {_status} to tr({_p}, "translations", "button.language.auto_detection_disabled", "&c")
+        set {_status} to tc({_p}, "common.answer_no", "&c")
     add trv({_p}, "translations", "button.language.auto_detection_status", "&7", "status", {_status}) to {_l::*}
     add "" to {_l::*}
     set {_left} to tc({_p}, "gui.left", "&6")
@@ -427,6 +512,11 @@ function tr_lang_button(p: player) :: itemtype:
     add trv({_p}, "translations", "button.language.hint.toggle_auto_detection", "&e", ("shift", "click"), ("Shift +", {_left})) to {_l::*}
     set lore of {_item} to {_l::*}
     return {_item}
+
+# Imposta una lingua scelta dal giocatore e lo avvisa
+function tr_lang_choose(p: player, code: string):
+    tr_set_lang({_p}, {_code})
+    tr_sendv({_p}, "{@prefix}", "translations", "message.language_changed", "&7", "language", "&a%tr_locale_name({_code})%")
 
 # action: "next" | "previous" | "auto"
 function tr_lang_action(p: player, action: string):
@@ -438,10 +528,10 @@ function tr_lang_action(p: player, action: string):
             # Disattivando, resta la lingua che stava usando
             tr_set_auto({_p}, false)
             tr_set_lang({_p}, {_cur})
-            set {_m} to tr({_p}, "translations", "message.auto_disabled", "&c")
+            tr_send({_p}, "{@prefix}", "translations", "message.auto_disabled", "&c")
         else:
             tr_set_auto({_p}, true)
-            set {_m} to tr({_p}, "translations", "message.auto_enabled", "&a")
+            tr_send({_p}, "{@prefix}", "translations", "message.auto_enabled", "&a")
     else:
         set {_i} to 1
         loop {_locs::*}:
@@ -456,11 +546,14 @@ function tr_lang_action(p: player, action: string):
             remove 1 from {_i}
             if {_i} < 1:
                 set {_i} to {_n}
-        set {_new} to {_locs::%{_i}%}
-        tr_set_lang({_p}, {_new})
-        set {_name} to "&a%tr_locale_name({_new})%"
-        set {_m} to trv({_p}, "translations", "message.language_changed", "&7", "language", {_name})
-    send "{@prefix} %{_m}%" to {_p}
+        tr_lang_choose({_p}, {_locs::%{_i}%})
+
+# Valori accettati da /language: il nome di ogni lingua (es. "italiano") e "auto"
+function tr_lang_options() :: strings:
+    loop sorted {-tr::locales::*}:
+        add tr_locale_name(loop-value) in lowercase to {_o::*}
+    add "auto" to {_o::*}
+    return {_o::*}
 
 # ============================================================
 # INVIO MESSAGGI E CHAT INTERATTIVA
@@ -473,20 +566,24 @@ function tr_send(s: commandsender, prefix: string, f: string, k: string, base: s
 function tr_sendv(s: commandsender, prefix: string, f: string, k: string, base: string, names: strings, vals: objects):
     send "%{_prefix}% %trv({_s}, {_f}, {_k}, {_base}, {_names::*}, {_vals::*})%" to {_s}
 
+# Come tr_sendv, ma la frase cambia in base al genere di "who" (.male / .female)
+function tg_sendv(s: commandsender, prefix: string, who: offlineplayer, f: string, k: string, base: string, names: strings, vals: objects):
+    send "%{_prefix}% %tgv({_s}, {_who}, {_f}, {_k}, {_base}, {_names::*}, {_vals::*})%" to {_s}
+
 # Come broadcast, ma ognuno lo riceve nella propria lingua
 function tr_broadcast(prefix: string, f: string, k: string, base: string, names: strings, vals: objects):
     loop all players:
         tr_sendv(loop-player, {_prefix}, {_f}, {_k}, {_base}, {_names::*}, {_vals::*})
     tr_sendv(console, {_prefix}, {_f}, {_k}, {_base}, {_names::*}, {_vals::*})
 
-# Pulsante cliccabile da usare con "send formatted"
+# Pulsante cliccabile (MiniMessage) da usare con "send formatted"
 function tr_button(label: string, cmd: string, hover: string = "") :: string:
-    set {_b} to "<click:run_command:%{_cmd}%>%{_label}%</click>"
+    set {_b} to "<click:run_command:'%{_cmd}%'>%{_label}%</click>"
     if {_hover} is not "":
         set {_h} to {_hover}
         replace all "'" with "\'" in {_h}
         set {_b} to "<hover:show_text:'%{_h}%'>%{_b}%</hover>"
-    return "%{_b}%<reset>"
+    return "%{_b}%&r"
 
 # Riga delle liste comandi. arg = chiave in global.yml dell'argomento ("" se non c'è)
 function tr_help_line(s: commandsender, color: string, cmd: string, f: string, k: string, arg: string = ""):
@@ -496,3 +593,78 @@ function tr_help_line(s: commandsender, color: string, cmd: string, f: string, k
     set {_d} to tr({_s}, {_f}, {_k}, "&o")
     set {_start} to colored "&f- %{_c}%&7: "
     send "%{_start}%%{_d}%" to {_s}
+
+# ---------------------- COMANDI ----------------------
+
+command /trreload:
+    description: Ricarica i file di traduzione.
+    permission: translations.reload
+    trigger:
+        set {_files} to tr_load()
+        # Ri-risolve la lingua salvata dei giocatori online (un nome potrebbe essere cambiato)
+        loop all players:
+            tr_pload(loop-player)
+        set {_n} to size of {-tr::locales::*}
+        set {_m} to trv(sender, "translations", "message.reload_done", "&a", ("locales", "files"), ({_n}, {_files}))
+        send "{@prefix} %{_m}%"
+
+# Stesse funzioni del pulsante nelle Impostazioni, ma senza GUI.
+# Oltre ai nomi suggeriti accetta anche i codici (es. "it")
+command /language [<choice: text>]:
+    description: Scegli la tua lingua.
+    aliases: /lang
+    executable by: players
+    suggestions:
+        set the suggestions for the text argument to tr_lang_options()
+    trigger:
+        if {_choice} is "auto":
+            tr_lang_action(player, "auto")
+            stop
+        set {_error} to "error.incomplete_command"
+        if {_choice} is set:
+            set {_loc} to tr_find_locale({_choice})
+            if {_loc} is not "":
+                tr_lang_choose(player, {_loc})
+                stop
+            set {_error} to "error.unknown_parameter"
+        set {_options} to join tr_lang_options() with "&6|&e"
+        tc_usage(player, "{@prefix}", {_error}, colored "/language <&e%{_options}%&6>")
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    # Campo "Value" della testa da minecraft-heads.com (una per lingua, chiave = nome della cartella)
+    set {-tr.flag::it} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODVjZTg5MjIzZmE0MmZlMDZhZDY1ZDhkNDRjYTQxMmFlODk5YzgzMTMwOWQ2ODkyNGRmZTBkMTQyZmRiZWVhNCJ9fX0="
+    set {-tr.flag::en} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGNhYzk3NzRkYTEyMTcyNDg1MzJjZTE0N2Y3ODMxZjY3YTEyZmRjY2ExY2YwY2I0YjM4NDhkZTZiYzk0YjQifX19"
+    set {-tr.flag::pl} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTIxYjJhZjhkMjMyMjI4MmZjZTRhMWFhNGYyNTdhNTJiNjhlMjdlYjMzNGY0YTE4MWZkOTc2YmFlNmQ4ZWIifX19"
+    set {-tr.flag::ro} to "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGNlYjE3MDhkNTQwNGVmMzI2MTAzZTdiNjA1NTljOTE3OGYzZGNlNzI5MDA3YWM5YTBiNDk4YmRlYmU0NjEwNyJ9fX0="
+    tr_load()
+    # Rilegge lingua e rilevamento automatico dei giocatori già online (utile dopo /sk reload)
+    loop all players:
+        if {-tr.client::%loop-player%} is not set:
+            set {-tr.client::%loop-player%} to loop-player.getLocale()
+        tr_pload(loop-player)
+
+on join:
+    set {-tr.client::%player%} to player.getLocale()
+    # Subito, così i nomi dei mob vicini arrivano già nella lingua giusta
+    langSyncClient(player, langSyncCode(tr_lang(player)))
+    # Il client invia la sua lingua poco dopo l'ingresso
+    wait 1 second
+    if player is online:
+        tr_refresh_auto(player)
+        langSync(player)
+
+# Il giocatore ha cambiato le opzioni di Minecraft (lingua compresa) mentre è in gioco
+on PlayerClientOptionsChangeEvent:
+    set {_p} to event.getPlayer()
+    set {-tr.client::%{_p}%} to event.getLocale()
+    # Il server applica le nuove opzioni subito dopo questo evento
+    wait 1 tick
+    if {_p} is online:
+        tr_refresh_auto({_p})
+        langSync({_p})
+
+on quit:
+    delete {-tr.client::%player%}
+    delete {-tr.p::%player%::*}

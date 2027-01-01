@@ -1,13 +1,12 @@
 gui:
   title: "Settings: {tab_name}"
 tab:
-  you_label: "You"
   quick:
     name: "Quick"
     lore:
-      line_1: "Manage most common settings"
-      line_2: "for to spare your time"
-      line_3: "from here."
+      line_1: "Manage the most common"
+      line_2: "settings from here to"
+      line_3: "save time."
   customization:
     name: "Customization"
     lore:
@@ -20,67 +19,62 @@ tab:
     name: "Privacy"
     lore:
       line_1: "Safety first!"
-    includes:
-      tp_requests: "Teleport Request"
-      duel_requests: "Duel Request"
-      trade_requests: "Trade Request"
 setting:
   gui_background:
     name: "GUI Background"
     lore:
-      line_1: "Empty slots of some menus"
-      line_2: "will be filled by dark glass"
-      line_3: "panels."
-      warning_line_1: "Added items from own"
-      warning_line_2: "inventory will be lost if"
-      warning_line_3: '"{setting_name}" is disabled.'
+      line_1: "Empty slots in some menus"
+      line_2: "will be filled with dark"
+      line_3: "glass panes."
   wb_message:
-    name: "Welcome back Message"
+    name: "Welcome Back Message"
     lore:
-      line_1: "On your login, you will receive"
-      line_2: "useful information about players"
-      line_3: "and the game world."
-      note_line_1: "If you have hidden your Scoreboard, the"
-      note_line_2: "message will include its information too,"
-      note_line_3: "and the possibility to reactivate it"
-      note_line_4: "with a click."
+      line_1: "When you log in, you will receive"
+      line_2: "useful information in chat about"
+      line_3: "the players and the game world."
+      note_line_1: "If you have hidden the Scoreboard,"
+      note_line_2: "the message will also include its"
+      note_line_3: "information, along with the option"
+      note_line_4: "to enable it again with a click."
   scoreboard:
     name: "Scoreboard"
     lore:
       line_1: "Show or hide your Scoreboard."
-      note_line_1: "If your Scoreboard is hidden and you have"
-      note_line_2: 'enabled "{setting_name}", you will'
-      note_line_3: "read its information via chat, every time"
-      note_line_4: "you will join the server."
-      see_more_line_1: 'Click on "{tab_name}" on the'
-      see_more_line_2: "top bar for learn more."
+      note_line_1: "If the Scoreboard is hidden and you"
+      note_line_2: 'have enabled "{setting_name}",'
+      note_line_3: "you will read its information in chat"
+      note_line_4: "every time you join the server."
+      see_more_line_1: 'Click on "{tab_name}" in the'
+      see_more_line_2: "top bar to learn more."
   view_other_profiles:
-    name: "Others' profile look"
+    name: "View Others' Profiles"
     lore:
-      line_1: "Check other players' profile"
+      line_1: "Check other players' profiles"
       line_2: "and let your stats compete with"
-      line_3: "their."
-      note_line_1: "Some players could not"
-      note_line_2: "allow to check their profile"
-      note_line_3: "due a privacy option from"
-      note_line_4: "their settings."
-      see_more_line_1: "For more, check"
-      see_more_line_2: '"{setting_name}" clicking'
-      see_more_line_3: '"{tab_name}", on the top bar.'
+      line_3: "theirs."
+      note_line_1: "Some players may prevent you"
+      note_line_2: "from viewing their profile"
+      note_line_3: "because of a privacy option"
+      note_line_4: "in their settings."
+      see_more_line_1: "To learn more, check"
+      see_more_line_2: '"{setting_name}" by clicking'
+      see_more_line_3: '"{tab_name}" in the top bar.'
+  compare_own_stats:
+    name: "Stats Comparison"
   damage_indicator_players:
-    name: "Players Damage Indicator"
+    name: "Player Damage Indicator"
     lore:
       line_1: "The amount of damage dealt to"
       line_2: "a player per successful hit"
       line_3: "will be shown."
   damage_indicator_mobs:
-    name: "Mobs Damage Indicator"
+    name: "Mob Damage Indicator"
     lore:
       line_1: "The amount of damage dealt to"
       line_2: "a mob per successful hit"
       line_3: "will be shown."
   damage_indicator_note:
-    line_1: "Enabling this option,"
+    line_1: "If you enable this option,"
     line_2: "the amount of damage"
     line_3: "dealt by all players"
     line_4: "will be shown."
@@ -90,25 +84,25 @@ setting:
       line_1: "You will receive a chat message and"
       line_2: "an on-screen message when your"
       line_3: "inventory can no longer"
-      line_4: "contain other items."
+      line_4: "hold more items."
       reminder_line_1: "Alerts will be sent every minute"
       reminder_line_2: "if your inventory is still"
-      reminder_line_3: "be full."
+      reminder_line_3: "full."
   scoreboard_reminder:
     name: "Scoreboard Reminder"
     lore:
       line_1: "You will receive a reminder"
-      line_2: "to show again"
-      line_3: "your Scoreboard."
+      line_2: "to show the Scoreboard"
+      line_3: "again."
       reminder_line_1: "The reminder will be sent"
       reminder_line_2: "every hour."
   can_others_view_self_profile:
-    name: "Players Profile"
+    name: "Player Profile"
     lore:
       line_1: "Allow other players to"
-      line_2: "check your profile."
+      line_2: "view your profile."
       note_line_1: "If disabled, it will immediately"
-      note_line_2: "close your profile to"
+      note_line_2: "close your profile for"
       note_line_3: "players who are currently"
       note_line_4: "viewing it."
   tp_requests:
@@ -126,21 +120,23 @@ setting:
     name: "Trade Requests"
     lore:
       line_1: "Allow other players to"
-      line_2: "start trading with you."
+      line_2: "start trades with you."
 toggle_message:
   privacy:
     can_others_view_self_profile:
       enabled: "Profile information allowed."
-      disabled: "Profile information locked."
+      disabled: "Profile information blocked."
 error:
-  setting_not_registered: "Impostazione non registrata: {setting_id}"
-  numeric_setting_not_registered: "Impostazione numerica non registrata: {setting_id}"
+  setting_not_registered: "Setting not registered: {setting_id}"
+  numeric_setting_not_registered: "Numeric setting not registered: {setting_id}"
 debug:
-  usage: "Utilizzo: {command}"
-  reload_all_done: "Impostazioni ricaricate dai file per {count} giocatori online."
-  reload_player_offline: "{player} non è online: le sue impostazioni verranno lette al prossimo ingresso."
-  reload_player_done: "Impostazioni di {player} ricaricate dal file."
-  reset_all_done: "Impostazioni di {player} ripristinate ai valori predefiniti."
-  reset_customization_done: "Impostazioni di personalizzazione di {player} ripristinate ({count})."
-  reset_alerts_done: "Impostazioni delle notifiche di {player} ripristinate ({count})."
-  reset_privacy_done: "Impostazioni di privacy di {player} ripristinate ({count})."
+  reload_all_done: "Settings reloaded from the files for {count} online players."
+  # male/female = gender of {player}
+  reload_player_offline:
+    male: "{player} is not online: his settings will be loaded the next time he joins."
+    female: "{player} is not online: her settings will be loaded the next time she joins."
+  reload_player_done: "{player}'s settings reloaded from the file."
+  reset_all_done: "{player}'s settings restored to their default values."
+  reset_customization_done: "{player}'s customization settings restored ({count})."
+  reset_alerts_done: "{player}'s alert settings restored ({count})."
+  reset_privacy_done: "{player}'s privacy settings restored ({count})."

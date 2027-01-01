@@ -5,42 +5,189 @@ options:
     confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
     error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
 
-# BLOCCO: BUG - COMANDO PRINCIPALE, EVENTO E FUNZIONE
-command /bug <bug: text>:
-    usage: {@bug_prefix} &cComando incompleto.%nl%{@bug_prefix} &eQuale bug vuoi segnalare?
+# ---------------------- FUNZIONI ----------------------
+
+function bf(p: object, k: string, base: string = "") :: string:
+    return tr({_p}, "bugfeedback", {_k}, {_base})
+
+function bfSend(s: commandsender, k: string, base: string):
+    tr_send({_s}, "%{-server.prefix::main}%", "bugfeedback", {_k}, {_base})
+
+# Testo di "usage:" (comando incompleto + domanda). type = "bug" oppure "feedback"
+function bfUsage(p: object, type: string) :: string:
+    set {_pre} to "{@bug_prefix}"
+    if {_type} is "feedback":
+        set {_pre} to "{@feedback_prefix}"
+    set {_a} to tc({_p}, "error.incomplete_command", "&c")
+    set {_b} to bf({_p}, "%{_type}%.ask", "&e")
+    return "%{_pre}% %{_a}%%nl%%{_pre}% %{_b}%"
+
+# "+15 Fama! (Bug segnalato)"
+function bfReward(p: player, type: string, n: number):
+    set {_fame} to famaImporto({_p}, {_n})
+    send trv({_p}, "bugfeedback", "%{_type}%.reward", "&6", "fame", {_fame}) to {_p}
+
+function bfCooldown(p: player, type: string, secs: number):
+    set {_time} to "&6%tc_time({_p}, "second", {_secs})%"
+    tr_sendv({_p}, "%{-server.prefix::main}%", "bugfeedback", "%{_type}%.cooldown", "&c", "time", {_time})
+    {@error_sound} at {_p} for {_p}
+
+function bfFileLocation(type: string):
+    send trv(console, "bugfeedback", "%{_type}%.console.file_location", "&e", "file", "&6/plugins/Skript/logs/%{_type}%.log") to console
+
+function bugSent(p: player, bug: text):
+    set {_new} to bf(console, "bug.console.new", "&c&l")
+    set {_by} to trv(console, "bugfeedback", "bug.console.sent_by", "&7", "player", "&e%nickFull({_p})%")
+    set {_text} to trv(console, "bugfeedback", "bug.console.text", "&7", "text", "&6%plainText({_bug})%")
+    send "" to console
+    send "&7&m-------------------------&r {@bug_prefix} &7&m-------------------------" to console
+    send "&b&l|&c&l %{_new}%" to console
+    send "" to console
+    send "&b&l|&9&l >> %{_by}%" to console
+    send "&b&l|&9&l >> %{_text}%" to console
+    send "&7&m---------------------------------------------------------" to console
+    send "" to console
+    bfFileLocation("bug")
+    send "" to console
+
+function feedbackSent(p: player, feedback: text):
+    set {_new} to bf(console, "feedback.console.new", "&c&l")
+    set {_by} to trv(console, "bugfeedback", "feedback.console.sent_by", "&7", "player", "&e%nickFull({_p})%")
+    set {_text} to trv(console, "bugfeedback", "feedback.console.text", "&7", "text", "&6%plainText({_feedback})%")
+    send "" to console
+    send "&7&m----------------------&r {@feedback_prefix} &7&m----------------------" to console
+    send "&b&l|&c&l %{_new}%" to console
+    send "" to console
+    send "&b&l|&9&l >> %{_by}%" to console
+    send "&b&l|&9&l >> %{_text}%" to console
+    send "&7&m--------------------------------------------------------" to console
+    send "" to console
+    bfFileLocation("feedback")
+    send "" to console
+
+# PROMEMORIA DI INVIARE BUG E FEEDBACK
+function BugFeedbackReminder(p: player):
+    set {_a} to bf({_p}, "reminder.did_you_know", "&a")
+    set {_z} to bf({_p}, "reminder.thanks", "&b")
+    # L'apostrofo dritto romperebbe il tag del fumetto
+    set {_hover} to bf({_p}, "reminder.command_hover")
+    replace all "'" with "’" in {_hover}
+    set {_bug} to "<hover:show_text:'%{_hover}%'><click:suggest_command:'/bug '>&c&n/bug</click></hover>"
+    set {_feedback} to "<hover:show_text:'%{_hover}%'><click:suggest_command:'/feedback '>&e&n/feedback</click></hover>"
+    set {_m} to trv({_p}, "bugfeedback", "reminder.how_to", "&f", ("bug_command", "feedback_command"), ({_bug}, {_feedback}))
+    send "" to {_p}
+    send bf({_p}, "reminder.title", "&4&l") to {_p}
+    send " %{_a}%" to {_p}
+    send "" to {_p}
+    send formatted " %{_m}%" to {_p}
+    send "" to {_p}
+    send " %{_z}%" to {_p}
+    send "" to {_p}
+    {@confirm_sound} at {_p} for {_p}
+
+# ---------------------- COMANDI ----------------------
+
+command /bug [<bug: text>]:
     description: Segnala un bug.
     executable by: player and console
     trigger:
+        if {_bug} is not set:
+            send colored bfUsage(sender, "bug") to sender
+            stop
         if sender is player:
             if {-bug_cooldown.%player%} is not set:
                 log "[BUG] %player% ha segnalato un bug: ""%{_bug}%""" to "bug.log"
                 send ""
-                send "%{-server.prefix::main}% &a&lBug segnalato. &aSarà revisionato al più presto."
-                send "%{-server.prefix::main}% &bLe tue segnalazioni sono importanti per il server. Continua così!"
+                set {_a} to bf(player, "bug.sent", "&a&l")
+                set {_b} to bf(player, "bug.sent_info", "&a")
+                send "%{-server.prefix::main}% %{_a}% %{_b}%"
+                bfSend(player, "bug.thanks", "&b")
                 send ""
                 {@confirm_sound} at player for player
                 add 1 to {stats.reported_bugs::%player%}
                 add 15 to {fama::%player%}
-                send "&6+15 Fama! (Bug segnalato)"
+                bfReward(player, "bug", 15)
                 bugSent(player, {_bug})
                 set {-bug_cooldown.%player%} to 30
                 stop
-            if {-bug_cooldown.%player%} != 1:
-                send "%{-server.prefix::main}% &cHai segnalato un bug di recente! Puoi segnalarne un altro tra &6%{-bug_cooldown.%player%}% secondi&c!"
-                {@error_sound} at player for player
-                stop
-            else:
-                send "%{-server.prefix::main}% &cHai segnalato un bug di recente! Puoi segnalarne un altro tra &6un secondo&c!"
-                {@error_sound} at player for player
-                stop
+            bfCooldown(player, "bug", {-bug_cooldown.%player%})
         else:
             log "[BUG] La console ha segnalato un bug: ""%{_bug}%""" to "bug.log"
             send ""
-            send "%{-server.prefix::main}% &a&lBug segnalato correttamente!"
+            bfSend(sender, "bug.console.sent", "&a&l")
             send ""
-            send "&ePuoi trovare i bug segnalati su &6/plugins/Skript/logs/bug.log"
-            stop
+            bfFileLocation("bug")
 
+command /feedback [<feedback: text>]:
+    description: Dai il contributo e fai sapere quanto tieni a questo server.
+    executable by: player and console
+    trigger:
+        if {_feedback} is not set:
+            send colored bfUsage(sender, "feedback") to sender
+            stop
+        if sender is player:
+            if {-feedback_cooldown.%player%} is not set:
+                log "[FEEDBACK] %player% ha scritto: ""%{_feedback}%""" to "feedback.log"
+                send ""
+                bfSend(player, "feedback.sent", "&a&l")
+                bfSend(player, "feedback.thanks", "&b")
+                send ""
+                {@confirm_sound} at player for player
+                add 1 to {stats.feedback_sent::%player%}
+                add 25 to {fama::%player%}
+                bfReward(player, "feedback", 25)
+                feedbackSent(player, {_feedback})
+                set {-feedback_cooldown.%player%} to 120
+                stop
+            bfCooldown(player, "feedback", {-feedback_cooldown.%player%})
+        else:
+            log "[FEEDBACK] La console ha scritto: ""%{_feedback}%""" to "feedback.log"
+            send ""
+            bfSend(sender, "feedback.console.sent", "&a&l")
+            send ""
+            bfFileLocation("feedback")
+
+# DEBUG
+command /resetbug [<player: offline player>]:
+    permission: debug.commands
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to suggestKnown(sender)
+    trigger:
+        if {_player} is not set:
+            if sender is not a player:
+                tr_send(sender, "%{-server.prefix::main}%", "global", "error.player_name_required", "&c")
+                stop
+            set {stats.reported_bugs::%player%} to 0
+            bfSend(sender, "debug.bug_counter_reset.own", "&a")
+        else:
+            set {stats.reported_bugs::%{_player}%} to 0
+            tr_sendv(sender, "%{-server.prefix::main}%", "bugfeedback", "debug.bug_counter_reset.other", "&a", "player", "&b%nick({_player})%")
+
+command /resetfeedback [<player: offline player>]:
+    permission: debug.commands
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to suggestKnown(sender)
+    trigger:
+        if {_player} is not set:
+            if sender is not a player:
+                tr_send(sender, "%{-server.prefix::main}%", "global", "error.player_name_required", "&c")
+                stop
+            set {stats.feedback_sent::%player%} to 0
+            bfSend(sender, "debug.feedback_counter_reset.own", "&a")
+        else:
+            set {stats.feedback_sent::%{_player}%} to 0
+            tr_sendv(sender, "%{-server.prefix::main}%", "bugfeedback", "debug.feedback_counter_reset.other", "&a", "player", "&b%nick({_player})%")
+
+command /bugfeedbackreminder:
+    permission: debug.commands
+    trigger:
+        BugFeedbackReminder(player)
+
+# ---------------------- EVENTI ----------------------
+
+# TEMPO DI RECUPERO DI /bug E /feedback
 every second:
     loop all players:
         if {-bug_cooldown.%loop-player%} is set:
@@ -48,75 +195,11 @@ every second:
                 delete {-bug_cooldown.%loop-player%}
             else:
                 subtract 1 from {-bug_cooldown.%loop-player%}
-
-function bugSent(p: player, bug: text):
-    send "" to console
-    send "&7&m-------------------------&r {@bug_prefix} &7&m-------------------------" to console
-    send "&b&l|&c&l Nuova segnalazione:" to console
-    send "" to console
-    send "&b&l|&9&l >> &7Inviata da: &e%{_p}%" to console
-    send "&b&l|&9&l >> &7Segnalazione: &6%{_bug}%" to console
-    send "&7&m---------------------------------------------------------" to console
-    send "" to console
-    send "&ePuoi trovare i bug segnalati su &6/plugins/Skript/logs/bug.log" to console
-    send "" to console
-
-# BLOCCO: FEEDBACK - COMANDO PRINCIPALE, EVENTO E FUNZIONE
-command /feedback <feedback: text>:
-    usage: {@feedback_prefix} &cComando incompleto.%nl%{@feedback_prefix} &eDì la tua sul server.
-    description: Dai il contributo e fai sapere quanto tieni a questo server.
-    executable by: player and console
-    trigger:
-        if sender is player:
-            if {-feedback_cooldown.%player%} is not set:
-                log "[FEEDBACK] %player% ha scritto: ""%{_feedback}%""" to "feedback.log"
-                send ""
-                send "%{-server.prefix::main}% &a&lFeedback inviato. Grazie mille per il supporto!"
-                send "%{-server.prefix::main}% &bLa tua opinione e il tuo supporto sono importanti per il server. Continua così!"
-                send ""
-                {@confirm_sound} at player for player
-                add 1 to {stats.feedback_sent::%player%}
-                add 25 to {fama::%player%}
-                send "&6+25 Fama! (Feedback inviato)"
-                feedbackSent(player, {_feedback})
-                set {-feedback_cooldown.%player%} to 120
-                stop
-            if {-feedback_cooldown.%player%} != 1:
-                send "%{-server.prefix::main}% &cHai inviato un feedback di recente! Puoi inviarne un altro tra &6%{-feedback_cooldown.%player%}% secondi&c!"
-                {@error_sound} at player for player
-                stop
-            else:
-                send "%{-server.prefix::main}% &cHai inviato un feedback di recente! Puoi inviarne un altro tra &6un secondo&c!"
-                {@error_sound} at player for player
-                stop
-                
-        else:
-            log "[FEEDBACK] La console ha scritto: ""%{_feedback}%""" to "feedback.log"
-            send ""
-            send "%{-server.prefix::main}% &a&lFeedback inviato correttamente!"
-            send ""
-            send "&ePuoi trovare i le opinioni dei giocatori su &6/plugins/Skript/logs/feedback.log" to console
-            stop
-
-every second:
-    loop all players:
         if {-feedback_cooldown.%loop-player%} is set:
             if {-feedback_cooldown.%loop-player%} <= 1:
                 delete {-feedback_cooldown.%loop-player%}
             else:
                 subtract 1 from {-feedback_cooldown.%loop-player%}
-
-function feedbackSent(p: player, feedback: text):
-    send "" to console
-    send "&7&m----------------------&r {@feedback_prefix} &7&m----------------------" to console
-    send "&b&l|&c&l Nuovo feedback:" to console
-    send "" to console
-    send "&b&l|&9&l >> &7Inviato da: &e%{_p}%" to console
-    send "&b&l|&9&l >> &7Feedback: &6%{_feedback}%" to console
-    send "&7&m--------------------------------------------------------" to console
-    send "" to console
-    send "&ePuoi trovare le opinioni dei giocatori su &6/plugins/Skript/logs/feedback.log" to console
-    send "" to console
 
 # PROMEMORIA DI INVIARE BUG E FEEDBACK
 on join:
@@ -132,43 +215,3 @@ every 1 minute:
 
 on quit:
     delete {-bugsfeedback_reminder.%player%}
-
-function BugFeedbackReminder(p: player):
-    send "" to {_p}
-    send "&4&lPROMEMORIA SMP" to {_p}
-    send " &aSapevi che puoi aiutare a gestire l'esperienza di gioco dell'%{-server.name}%?" to {_p}
-    send "" to {_p}
-    send " &fUtilizza <hover:show_text:'Trascrivilo in chat'><click:suggest_command:/bug >&c&n/bug</click></hover><reset> per segnalare un problema o <hover:show_text:'Trascrivilo in chat'><click:suggest_command:/feedback >&e&n/feedback</click></hover><reset> per consigliare una o più funzionalità, oppure esprimendo la tua opinione sul server." to {_p}
-    send "" to {_p}
-    send " &bGrazie di giocare nell'%{-server.name}%, il tuo feedback è importante!" to {_p}
-    send "" to {_p}
-    play sound "block.note_block.pling" with volume 1 and pitch 2 at {_p} for {_p}
-
-
-# DEBUG
-command /resetbug [<player: offline player>]:
-    permission: debug.commands
-    executable by: player and console
-    trigger:
-        if {_player} is not set:
-            set {stats.reported_bugs::%player%} to 0
-            send "%{-server.prefix::main}% &aHai azzerato il tuo contatore dei bug segnalati."
-        else:
-            set {stats.reported_bugs::%{_player}%} to 0
-            send "%{-server.prefix::main}% &aHai azzerato il contatore dei bug segnalati di &b%{_player}%&a."
-
-command /resetfeedback [<player: offline player>]:
-    permission: debug.commands
-    executable by: player and console
-    trigger:
-        if {_player} is not set:
-            set {stats.feedback_sent::%player%} to 0
-            send "%{-server.prefix::main}% &aHai azzerato il tuo contatore dei feedback inviati."
-        else:
-            set {stats.feedback_sent::%{_player}%} to 0
-            send "%{-server.prefix::main}% &aHai azzerato il contatore dei feedback inviati di &b%{_player}%&a."
-
-command /bugfeedbackreminder:
-    permission: debug.commands
-    trigger:
-        BugFeedbackReminder(player)

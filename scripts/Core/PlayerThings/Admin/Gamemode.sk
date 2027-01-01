@@ -1,14 +1,110 @@
-﻿options:
+options:
     prefix: &6[&a&lGM&6]
 
-    gm0: &fSopravvivenza
-    gm1: &fCreativa
-    gm2: &fAvventura
-    gm3: &fSpettatore
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
 
-    error_sound: entity.enderman.teleport
+# ---------------------- FUNZIONI ----------------------
+# I nomi delle modalità e i messaggi in comune con la GUI si trovano in serverutility.yml (gamemode.*)
+# id: "survival", "creative", "adventure" o "spectator"
 
-    no_flags: "{tooltip_display:{hidden_components:[""attribute_modifiers""]}}"
+# Nome della modalità da usare dentro una frase (es. "sopravvivenza")
+function gmWord(p: object, id: string, color: string) :: string:
+    return tr({_p}, "serverutility", "gamemode.name_in_sentence.%{_id}%", {_color})
+
+# Riga "Utilizzo: /<comando> <modalità> [giocatore]"
+function gmUsage(s: commandsender, cmd: string):
+    set {_arg} to tc_arg({_s}, "global", "argument.player", false)
+    tc_usage_line({_s}, "{@prefix}", "/%{_cmd}% %{_arg}%")
+
+# Logica comune a /gamemode <modalità>, /gms, /gmc, /gma e /gmsp
+function gmCommand(s: commandsender, t: offlineplayer, id: string):
+    if {_t} is not online:
+        tc_offline({_s}, "{@prefix}", {_t})
+        gmErrorSound({_s})
+        stop
+    if gmId({_t}) is {_id}:
+        if {_t} is {_s}:
+            tr_sendv({_s}, "{@prefix}", "gamemode", "error.already_in_gamemode", "&c", "gamemode", gmWord({_s}, {_id}, "&a"))
+        else:
+            tr_sendv({_s}, "{@prefix}", "serverutility", "gamemode.already_in", "&c", ("player", "gamemode"), ("&6%nick({_t})%", gmWord({_s}, {_id}, "&a")))
+        gmErrorSound({_s})
+        stop
+    if gmCombatLocked({_s}, "{@prefix}", {_t}, {_id}) is true:
+        gmErrorSound({_s})
+        stop
+    gmSet({_t}, {_id})
+    tr_sendv({_t}, "{@prefix}", "serverutility", "gamemode.you_are_now", "&a", "gamemode", gmWord({_t}, {_id}, "&c"))
+    if {_t} is not {_s}:
+        tr_sendv({_s}, "{@prefix}", "serverutility", "gamemode.set_for_player", "&a", ("gamemode", "player"), (gmWord({_s}, {_id}, "&c"), "&e%nick({_t})%"))
+
+# true (con avviso a s) se p è in un duello o nell'Arena, dove si combatte solo in sopravvivenza
+function gmCombatLocked(s: commandsender, prefix: string, p: player, id: string) :: boolean:
+    if {_id} is "survival":
+        return false
+    return combatWarn({_s}, {_prefix}, {_p})
+
+# true (con avviso a s) se p è in un duello o nell'Arena (usata anche da /god)
+function combatWarn(s: commandsender, prefix: string, p: player) :: boolean:
+    if isInDuel({_p}) is true:
+        set {_k} to "in_duel"
+    else if arenaIn({_p}) is true:
+        set {_k} to "in_arena"
+    else:
+        return false
+    tr_sendv({_s}, {_prefix}, "duels", "problem.other.%{_k}%", "&c", "player", "&6%nick({_p})%")
+    return true
+
+function gmErrorSound(s: commandsender):
+    if {_s} is a player:
+        {@error_sound} at {_s} for {_s}
+
+# Modalità attuale di un giocatore online
+function gmId(p: player) :: string:
+    if gamemode of {_p} is survival:
+        return "survival"
+    if gamemode of {_p} is creative:
+        return "creative"
+    if gamemode of {_p} is adventure:
+        return "adventure"
+    return "spectator"
+
+# La console non ha una modalità di gioco: deve indicare un giocatore
+function gmPlayersOnly(s: commandsender, askName: boolean = false):
+    tr_send({_s}, "{@prefix}", "gamemode", "error.players_only", "&c")
+    if {_askName} is true:
+        tr_send({_s}, "{@prefix}", "global", "error.player_name_required", "&c")
+
+# ---------------------- CAMBIO DI MODALITÀ ----------------------
+
+# Salva il nome della modalità, nella lingua del giocatore
+function gmStore(p: player, id: string):
+    set {playerinfo.gamemode.%{_p}%} to tr({_p}, "serverutility", "gamemode.name.%{_id}%", "&f")
+
+# Salva la modalità e attiva o disattiva il volo di conseguenza
+function gmSync(p: player, id: string):
+    gmStore({_p}, {_id})
+    # I fantasmi dell'Hardcore volano sempre, e il loro /fly salvato non va toccato (vedi Difficulty.sk)
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        set {_p}'s flight mode to true
+        stop
+    if {_id} is "creative" or "spectator":
+        ToggleFlyGM({_p})
+    else:
+        ToggleNoFlyGM({_p})
+
+# Cambia la modalità di un giocatore (usata anche da Utilità Server, in SMPProfile.sk)
+function gmSet(p: player, id: string):
+    if {_id} is "survival":
+        set {_p}'s gamemode to survival
+    else if {_id} is "creative":
+        set {_p}'s gamemode to creative
+    else if {_id} is "adventure":
+        set {_p}'s gamemode to adventure
+    else:
+        set {_p}'s gamemode to spectator
+    gmSync({_p}, {_id})
+
+# ---------------------- COMANDI ----------------------
 
 command /gamemode:
     aliases: /gm
@@ -16,150 +112,66 @@ command /gamemode:
     description: Modifica la modalità di gioco di un giocatore.
     executable by: player and console
     trigger:
-        send "{@prefix} &cComando incompleto."
-        send "{@prefix} &cUtilizzo: &6/gamemode <&esurvival&6> [<&egiocatore&6>]"
-        send "{@prefix} &cUtilizzo: &6/gamemode <&ecreative&6> [<&egiocatore&6>]"
-        send "{@prefix} &cUtilizzo: &6/gamemode <&eadventure&6> [<&egiocatore&6>]"
-        send "{@prefix} &cUtilizzo: &6/gamemode <&espectator&6> [<&egiocatore&6>]"
+        tr_send(sender, "{@prefix}", "global", "error.incomplete_command", "&c")
+        gmUsage(sender, "gamemode <&esurvival&6>")
+        gmUsage(sender, "gamemode <&ecreative&6>")
+        gmUsage(sender, "gamemode <&eadventure&6>")
+        gmUsage(sender, "gamemode <&espectator&6>")
         stop
 
     subcommand survival [<target: offline player>]:
         suggestions:
-            set the suggestions for the offline player argument to all players
+            set the suggestions for the offline player argument to suggestOnline(sender)
         trigger:
             if {_target} is not set:
                 if sender is not a player:
-                    send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
-                    send "{@prefix} &cSpecifica il nome di un giocatore!" to sender
+                    gmPlayersOnly(sender, true)
                     stop
                 set {_target} to sender
-
-            if {_target} is not online:
-                send "{@prefix} &6%{_target}% &cè offline." to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            if gamemode of {_target} is survival:
-                if {_target} is sender:
-                    send "{@prefix} &cSei già in modalità &asopravvivenza&c!" to sender
-                else:
-                    send "{@prefix} &6%{_target}% &cè già in modalità &asopravvivenza&c!" to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            SetSurvivalGamemode({_target})
-            ToggleNoFlyGM({_target})
-            send "{@prefix} &aSei in modalità &csopravvivenza&a." to {_target}
-            if {_target} is not sender:
-                send "{@prefix} &aModalità &csopravvivenza &aimpostata per &e%{_target}%&a." to sender
+            gmCommand(sender, {_target}, "survival")
 
     subcommand creative [<target: offline player>]:
         suggestions:
-            set the suggestions for the offline player argument to all players
+            set the suggestions for the offline player argument to suggestOnline(sender)
         trigger:
             if {_target} is not set:
                 if sender is not a player:
-                    send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
-                    send "{@prefix} &cSpecifica il nome di un giocatore!" to sender
+                    gmPlayersOnly(sender, true)
                     stop
                 set {_target} to sender
-
-            if {_target} is not online:
-                send "{@prefix} &6%{_target}% &cè offline." to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            if gamemode of {_target} is creative:
-                if {_target} is sender:
-                    send "{@prefix} &cSei già in modalità &acreativa&c!" to sender
-                else:
-                    send "{@prefix} &6%{_target}% &cè già in modalità &acreativa&c!" to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            SetCreativeGamemode({_target})
-            ToggleFlyGM({_target})
-            send "{@prefix} &aSei in modalità &ccreativa&a." to {_target}
-            if {_target} is not sender:
-                send "{@prefix} &aModalità &ccreativa &aimpostata per &e%{_target}%&a." to sender
+            gmCommand(sender, {_target}, "creative")
 
     subcommand adventure [<target: offline player>]:
         suggestions:
-            set the suggestions for the offline player argument to all players
+            set the suggestions for the offline player argument to suggestOnline(sender)
         trigger:
             if {_target} is not set:
                 if sender is not a player:
-                    send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
-                    send "{@prefix} &cSpecifica il nome di un giocatore!" to sender
+                    gmPlayersOnly(sender, true)
                     stop
                 set {_target} to sender
-
-            if {_target} is not online:
-                send "{@prefix} &6%{_target}% &cè offline." to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            if gamemode of {_target} is adventure:
-                if {_target} is sender:
-                    send "{@prefix} &cSei già in modalità &aavventura&c!" to sender
-                else:
-                    send "{@prefix} &6%{_target}% &cè già in modalità &aavventura&c!" to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            SetAdventureGamemode({_target})
-            ToggleNoFlyGM({_target})
-            send "{@prefix} &aSei in modalità &cavventura&a." to {_target}
-            if {_target} is not sender:
-                send "{@prefix} &aModalità &cavventura &aimpostata per &e%{_target}%&a." to sender
+            gmCommand(sender, {_target}, "adventure")
 
     subcommand spectator [<target: offline player>]:
         suggestions:
-            set the suggestions for the offline player argument to all players
+            set the suggestions for the offline player argument to suggestOnline(sender)
         trigger:
             if {_target} is not set:
                 if sender is not a player:
-                    send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
-                    send "{@prefix} &cSpecifica il nome di un giocatore!" to sender
+                    gmPlayersOnly(sender, true)
                     stop
                 set {_target} to sender
-
-            if {_target} is not online:
-                send "{@prefix} &6%{_target}% &cè offline." to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            if gamemode of {_target} is spectator:
-                if {_target} is sender:
-                    send "{@prefix} &cSei già in modalità &aspettatore&c!" to sender
-                else:
-                    send "{@prefix} &6%{_target}% &cè già in modalità &aspettatore&c!" to sender
-                if sender is a player:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-                stop
-
-            SetSpectatorGamemode({_target})
-            ToggleFlyGM({_target})
-            send "{@prefix} &aSei in modalità &cspettatore&a." to {_target}
-            if {_target} is not sender:
-                send "{@prefix} &aModalità &cspettatore &aimpostata per &e%{_target}%&a." to sender
+            gmCommand(sender, {_target}, "spectator")
 
     subcommand <text>:
         trigger:
-            send "{@prefix} &cComando sconosciuto."
-            send "{@prefix} &cUtilizzo: &6/gamemode <survival|creative|adventure|spectator> [giocatore]"
-            send "{@prefix} &cUtilizzo: &6/gm <survival|creative|adventure|spectator> [giocatore]"
-            send "{@prefix} &cUtilizzo: &6/gms [giocatore]"
-            send "{@prefix} &cUtilizzo: &6/gmc [giocatore]"
-            send "{@prefix} &cUtilizzo: &6/gma [giocatore]"
-            send "{@prefix} &cUtilizzo: &6/gmsp [giocatore]"
+            tr_send(sender, "{@prefix}", "global", "error.unknown_command", "&c")
+            gmUsage(sender, "gamemode <survival|creative|adventure|spectator>")
+            gmUsage(sender, "gm <survival|creative|adventure|spectator>")
+            gmUsage(sender, "gms")
+            gmUsage(sender, "gmc")
+            gmUsage(sender, "gma")
+            gmUsage(sender, "gmsp")
             stop
 
 command /gms [<target: offline player>]:
@@ -167,191 +179,71 @@ command /gms [<target: offline player>]:
     description: Imposta la modalità di gioco di un giocatore in sopravvivenza.
     executable by: player and console
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             if sender is not a player:
-                send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
+                gmPlayersOnly(sender)
                 stop
             set {_target} to sender
-
-        if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline." to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        if gamemode of {_target} is survival:
-            if {_target} is sender:
-                send "{@prefix} &cSei già in modalità &asopravvivenza&c!" to sender
-            else:
-                send "{@prefix} &6%{_target}% &cè già in modalità &asopravvivenza&c!" to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        SetSurvivalGamemode({_target})
-        ToggleNoFlyGM({_target})
-        send "{@prefix} &aSei in modalità &csopravvivenza&a." to {_target}
-        if {_target} is not sender:
-            send "{@prefix} &aModalità &csopravvivenza &aimpostata per &e%{_target}%&a." to sender
+        gmCommand(sender, {_target}, "survival")
 
 command /gmc [<target: offline player>]:
     permission: minecraft.command.gamemode
     description: Imposta la modalità di gioco di un giocatore in creativa.
     executable by: player and console
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             if sender is not a player:
-                send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
+                gmPlayersOnly(sender)
                 stop
             set {_target} to sender
-
-        if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline." to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        if gamemode of {_target} is creative:
-            if {_target} is sender:
-                send "{@prefix} &cSei già in modalità &acreativa&c!" to sender
-            else:
-                send "{@prefix} &6%{_target}% &cè già in modalità &acreativa&c!" to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        SetCreativeGamemode({_target})
-        ToggleFlyGM({_target})
-        send "{@prefix} &aSei in modalità &ccreativa&a." to {_target}
-        if {_target} is not sender:
-            send "{@prefix} &aModalità &ccreativa &aimpostata per &e%{_target}%&a." to sender
+        gmCommand(sender, {_target}, "creative")
 
 command /gma [<target: offline player>]:
     permission: minecraft.command.gamemode
     description: Imposta la modalità di gioco di un giocatore in avventura.
     executable by: player and console
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             if sender is not a player:
-                send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
+                gmPlayersOnly(sender)
                 stop
             set {_target} to sender
-
-        if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline." to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        if gamemode of {_target} is adventure:
-            if {_target} is sender:
-                send "{@prefix} &cSei già in modalità &aavventura&c!" to sender
-            else:
-                send "{@prefix} &6%{_target}% &cè già in modalità &aavventura&c!" to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        SetAdventureGamemode({_target})
-        ToggleNoFlyGM({_target})
-        send "{@prefix} &aSei in modalità &cavventura&a." to {_target}
-        if {_target} is not sender:
-            send "{@prefix} &aModalità &cavventura &aimpostata per &e%{_target}%&a." to sender
+        gmCommand(sender, {_target}, "adventure")
 
 command /gmsp [<target: offline player>]:
     permission: minecraft.command.gamemode
     description: Imposta la modalità di gioco di un giocatore in spettatore.
     executable by: player and console
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             if sender is not a player:
-                send "{@prefix} &cSolo i giocatori possono cambiare la propria modalità di gioco." to sender
+                gmPlayersOnly(sender)
                 stop
             set {_target} to sender
+        gmCommand(sender, {_target}, "spectator")
 
-        if {_target} is not online:
-            send "{@prefix} &6%{_target}% &cè offline." to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        if gamemode of {_target} is spectator:
-            if {_target} is sender:
-                send "{@prefix} &cSei già in modalità &aspettatore&c!" to sender
-            else:
-                send "{@prefix} &6%{_target}% &cè già in modalità &aspettatore&c!" to sender
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-
-        SetSpectatorGamemode({_target})
-        ToggleFlyGM({_target})
-        send "{@prefix} &aSei in modalità &cspettatore&a." to {_target}
-        if {_target} is not sender:
-            send "{@prefix} &aModalità &cspettatore &aimpostata per &e%{_target}%&a." to sender
-
-
-function SetSurvivalGamemode(p: player):
-    set {-gm.cmd::%{_p}%} to true
-    set {_p}'s gamemode to survival
-    delete {-gm.cmd::%{_p}%}
-    set {playerinfo.gamemode.%{_p}%} to "{@gm0}"
-
-function SetCreativeGamemode(p: player):
-    set {-gm.cmd::%{_p}%} to true
-    set {_p}'s gamemode to creative
-    delete {-gm.cmd::%{_p}%}
-    set {playerinfo.gamemode.%{_p}%} to "{@gm1}"
-
-function SetAdventureGamemode(p: player):
-    set {-gm.cmd::%{_p}%} to true
-    set {_p}'s gamemode to adventure
-    delete {-gm.cmd::%{_p}%}
-    set {playerinfo.gamemode.%{_p}%} to "{@gm2}"
-
-function SetSpectatorGamemode(p: player):
-    set {-gm.cmd::%{_p}%} to true
-    set {_p}'s gamemode to spectator
-    delete {-gm.cmd::%{_p}%}
-    set {playerinfo.gamemode.%{_p}%} to "{@gm3}"
+# ---------------------- EVENTI ----------------------
 
 on gamemode change:
     set {_p} to player
-    set {_gm} to event-gamemode
-    set {_cmd} to {-gm.cmd::%{_p}%}
+    set {_ghost} to {difficulty.info.hardcore_death::%{_p}%}
     wait 1 tick
     if {_p} is not online:
         stop
-
-    if {_gm} is survival:
-        set {playerinfo.gamemode.%{_p}%} to "{@gm0}"
-        ToggleNoFlyGM({_p})
-        #set {_label} to "sopravvivenza"
-    else if {_gm} is creative:
-        set {playerinfo.gamemode.%{_p}%} to "{@gm1}"
-        ToggleFlyGM({_p})
-        #set {_label} to "creativa"
-    else if {_gm} is adventure:
-        set {playerinfo.gamemode.%{_p}%} to "{@gm2}"
-        ToggleNoFlyGM({_p})
-        #set {_label} to "avventura"
-    else if {_gm} is spectator (gamemode):
-        set {playerinfo.gamemode.%{_p}%} to "{@gm3}"
-        ToggleFlyGM({_p})
-        #set {_label} to "spettatore"
+    # Se è appena tornato in vita, del volo si è già occupato Difficulty.sk
+    if {_ghost} is true:
+        if {difficulty.info.hardcore_death::%{_p}%} is not true:
+            stop
+    gmSync({_p}, gmId({_p}))
     ApplyGodState({_p})
-
-    # Messaggio solo se il cambio NON arriva dai nostri comandi (es. F3+F4), che lo inviano già
-    #if {_cmd} is not true:
-        #send "{@prefix} &aSei in modalità &c%{_label}%&a." to {_p}
 
 
 # ZONA DEBUG

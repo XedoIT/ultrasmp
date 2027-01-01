@@ -1,0 +1,74 @@
+self:
+  enabled: "Zbor activat."
+  disabled: "Zbor dezactivat."
+  still_can_fly: "Încă poți zbura!"
+  cannot_fly_anymore: "Nu mai poți zbura."
+  lost_on_rejoin: "Înainte de a ieși de pe server puteai zbura. Acum nu mai poți."
+  lost_on_world_change: "Ai schimbat dimensiunea cu zborul activat! Nu mai poți zbura."
+
+other:
+  enabled: "I-ai dăruit lui {player} o pereche de aripi."
+  disabled: "I-ai luat aripile lui {player}."
+
+# {console} = label.console
+enabled:
+  by_player: "{player} ți-a dăruit o pereche de aripi. Acum poți zbura!"
+  by_console: "Ai primit o pereche de aripi de la {console}. Acum poți zbura!"
+
+disabled:
+  by_player: "{player} ți-a luat aripile. De acum nu vei mai putea zbura!"
+  by_console: "Aripile ți-au fost luate de {console}. De acum nu vei mai putea zbura!"
+
+error:
+  # {gamemode} = creative / spectator
+  locked_in_gamemode: "Nu îți poți gestiona modul de zbor cât timp ești în {gamemode}."
+  # male/female = gender of {player}
+  target_locked_in_gamemode:
+    male: "Nu poți gestiona modul de zbor al lui {player} cât timp este în {gamemode}."
+    female: "Nu poți gestiona modul de zbor al lui {player} cât timp este în {gamemode}."
+  players_only: "Doar jucătorii pot zbura."
+
+action_bar:
+  flying: "ÎN ZBOR"
+  on_ground: "LA SOL"
+  fly_speed: "Viteză de zbor: {speed}"
+  walk_speed: "Viteză de mers: {speed}"
+
+# "Free Flight" event: every player can use /fly for a limited time
+event:
+  # Used as title and as {event} in the other strings
+  name: "Zbor Liber"
+  announcement:
+    started: 'Evenimentul "{event}" a început!'
+    ended: 'Evenimentul "{event}" s-a încheiat!'
+    in_progress: 'Evenimentul "{event}" este încă activ!'
+  subtitle:
+    start: "Zboară cu {command}!"
+    end: "Eveniment încheiat."
+  instructions:
+    # {time} = e.g. "2 giorni e 3 ore"
+    duration: "Timp de {time} vei putea folosi zborul."
+    how_to_fly: "Poți zbura folosind {command} sau dând click {here}."
+    check_bossbar: "În plus, poți verifica dacă evenimentul este activ din bara de sus."
+    have_fun: "Zbor plăcut!"
+  # Shown to players who cannot use the event, followed by the time left
+  bossbar_ghost: "{event} încă"
+  finished:
+    interrupted: "Eveniment întrerupt! De acum nu vei mai putea folosi comanda {command}."
+    time_expired: "Timpul de zbor a expirat! De acum nu vei mai putea folosi comanda {command}."
+    do_not_worry: "Nu-ți face griji! Vor mai fi ocazii de a zbura din nou prin lume."
+    until_then: "Până atunci, îți urez distracție plăcută pe {server}!"
+  time:
+    added: "Am adăugat {time} la eveniment. Timp rămas: {time_left}."
+    removed: "Am scăzut {time} din eveniment. Timp rămas: {time_left}."
+    still_active_for: '"{event}" va mai rămâne activ timp de {time}.'
+    expected_end: "Sfârșit estimat: {date}."
+  error:
+    already_active: "Evenimentul este deja activ! Folosește {change_command} pentru a schimba timpul sau {stop_command} pentru a-l opri."
+    permissions_failed: "Nu am reușit să acord permisiunile temporare. Verifică consola."
+    invalid_duration: "Durată nevalidă. Exemple: {examples}."
+    duration_zero: "Durata trebuie să fie mai mare decât zero."
+    not_active: 'Evenimentul "{event}" nu este activ!'
+    too_much_time: "Timpul de scăzut este mai mare sau egal cu cel rămas. Pentru a încheia evenimentul folosește {command}."
+    nothing_to_stop: "Nu există niciun eveniment activ de oprit."
+    usage: "Folosește {command} sau {stop_command}."

@@ -32,7 +32,7 @@ on join:
                     set {_g} to "female"
                     set {_nc} to "&5"
                     set {_bc} to "&d"
-                set {_n} to "%{_nc}%%player%"
+                set {_n} to "%{_nc}%%nick(player)%"
                 set {_m} to wbv(player, "welcome.%{_g}%", {_bc}, "player", {_n}, 1)
                 send {_m} to player
                 if {_OnlinePlayers} = 1:
@@ -51,25 +51,31 @@ on join:
                     set {_season} to seasonName(player, placeholder "rs_season" from player)
                     set {_time} to placeholder "rs_time_smp" from player
                     set {_weekday} to placeholder "rs_weekday" from player
+                    if {-rs.week_day} is set:
+                        set {_weekday} to tc_weekday_name(player, {-rs.week_day})
                     set {_day} to placeholder "rs_day" from player
                     set {_month} to placeholder "rs_month" from player
                     set {_year} to placeholder "rs_year" from player
                     set {_player_x} to placeholder "player_x" from player
                     set {_player_y} to placeholder "player_y" from player
                     set {_player_z} to placeholder "player_z" from player
-                    set {_player_biome} to placeholder "player_biome_capitalized" from player
+                    set {_player_biome} to biomeName(player)
                     send "" to player
                     # Intestazione con hover + click
                     set {_hover} to wb(player, "scoreboard_disabled.hover_enable_again")
                     replace all "'" with "’" in {_hover}
                     set {_title} to wb(player, "scoreboard_disabled.title", "&c&n&l")
                     set {_intro} to wb(player, "scoreboard_disabled.useful_info_intro", "&6")
-                    send formatted "&4&k0 <hover:show_text:'%{_hover}%'><click:run_command:'/sbtoggle'>%{_title}%&r %{_intro}% &4&k0" to player
+                    send formatted "&4&k0 <hover:show_text:'%{_hover}%'><click:run_command:'/sbtoggle'>%{_title}%</click></hover>&r %{_intro}% &4&k0" to player
                     send "" to player
                     # Data, stagione e ora
-                    set {_hv} to wbv(player, "scoreboard_disabled.date_hover", "&f", ("days", "next_season"), ("&7%{_next_season_in}%", {_next_season}))
+                    set {_in} to "%{_next_season_in}%"
+                    set {_n} to {_in} parsed as number
+                    if {_n} is set:
+                        set {_in} to tc_time(player, "day", {_n})
+                    set {_hv} to tcv(player, "common.next_season", "&f", ("time", "season"), ("&7%{_in}%", {_next_season}))
                     replace all "'" with "’" in {_hv}
-                    set {_date} to "<hover:show_text:'%{_hv}%'>&f%{_weekday}% %{_day}%/%{_month}%/%{_year}%</hover>&r"
+                    set {_date} to "<hover:show_text:'%{_hv}%'>&f%{_weekday}% %{_day}%/%{_month}%/%{_year}%</hover>"
                     set {_tm} to "&b%{_time}%"
                     set {_m} to wbv(player, "scoreboard_disabled.date_season_time", "&7", ("date", "season", "time"), ({_date}, {_season}, {_tm}), 2)
                     send formatted "%{_m}%" to player

@@ -1,6 +1,8 @@
 options:
     prefix: &6[&cPlayTime&6]
 
+# ---------------------- FUNZIONI ----------------------
+
 # Legge dalle variabili salvate (persistenti) il tempo di un tipo ("total" o "last_session") e lo converte in secondi
 function PlaytimeStored(kind: text, who: offlineplayer) :: number:
     set {_total} to 0
@@ -32,19 +34,32 @@ function PlaytimeSeconds(kind: text, who: offlineplayer) :: number:
         return {_b} + {_s}
     return PlaytimeStored({_kind}, {_who})
 
-function PlaytimeText(kind: text, who: offlineplayer) :: text:
-    set {_r} to PlaytimeSeconds({_kind}, {_who})
-    set {_d} to floor({_r} / 86400)
-    set {_r} to {_r} - ({_d} * 86400)
-    set {_h} to floor({_r} / 3600)
-    set {_r} to {_r} - ({_h} * 3600)
-    set {_m} to floor({_r} / 60)
-    set {_s} to {_r} - ({_m} * 60)
-    set {_dl} to "giorno" if {_d} is 1 else "giorni"
-    set {_hl} to "ora" if {_h} is 1 else "ore"
-    set {_ml} to "minuto" if {_m} is 1 else "minuti"
-    set {_sl} to "secondo" if {_s} is 1 else "secondi"
-    return "&c%{_d}% %{_dl}%&7, &c%{_h}% %{_hl}%&7, &c%{_m}% %{_ml}% &7e &c%{_s}% %{_sl}%&7"
+# Tempo in parole, nella lingua di "viewer"
+function PlaytimeText(viewer: object, kind: text, who: offlineplayer) :: text:
+    return tc_duration({_viewer}, PlaytimeSeconds({_kind}, {_who}), "&c", "&7", true)
+
+# "Hai giocato per ...". k = "session" o "total"
+function PlaytimeOwn(p: player, k: string, prefix: string):
+    set {_kind} to "total"
+    if {_k} is "session":
+        set {_kind} to "actual_session"
+    set {_text} to PlaytimeText({_p}, {_kind}, {_p})
+    tr_sendv({_p}, {_prefix}, "playtime", "own.%{_k}%", "&7", "time", {_text})
+
+# "X ha giocato per ...". k = "session", "last_session" o "total"
+function PlaytimeOther(s: commandsender, who: offlineplayer, k: string):
+    set {_kind} to {_k}
+    if {_k} is "session":
+        set {_kind} to "actual_session"
+    set {_text} to PlaytimeText({_s}, {_kind}, {_who})
+    if {_k} is "last_session":
+        set {_k} to "last_session.%tc_gender({_who})%"
+    tr_sendv({_s}, "{@prefix}", "playtime", "other.%{_k}%", "&7", ("player", "time"), ("&6%nick({_who})%", {_text}))
+
+function PlaytimeUsage(s: object) :: string:
+    set {_a} to tc({_s}, "error.incomplete_or_unknown", "&c")
+    set {_b} to trv({_s}, "playtime", "error.usage", "&c", ("session_command", "total_command"), ("&6/playtime <&esession&6>", "&6/playtime <&etotal&6>"))
+    return "{@prefix} %{_a}%%nl%{@prefix} %{_b}%"
 
 function PlaytimeClock(kind: text, who: offlineplayer) :: text:
     set {_r} to PlaytimeSeconds({_kind}, {_who})
@@ -80,6 +95,95 @@ function PlaytimeSave(p: player):
     set {playtime.total.minutes.%{_p}%} to {_m}
     set {playtime.total.seconds.%{_p}%} to {_sec}
 
+# Chiude la sessione in corso: all'uscita del giocatore o allo spegnimento del server
+function PlaytimeEnd(p: player):
+    set {_r} to {-playtime.session_secs.%{_p}%}
+    if {_r} is not set:
+        set {_r} to 0
+    set {_d} to floor({_r} / 86400)
+    set {_r} to {_r} - ({_d} * 86400)
+    set {_h} to floor({_r} / 3600)
+    set {_r} to {_r} - ({_h} * 3600)
+    set {_m} to floor({_r} / 60)
+    set {_s} to {_r} - ({_m} * 60)
+    log "[PLAYTIME] Nella sua ultima sessione di gioco, %{_p}% ha giocato per %{_d}% giorni, %{_h}% ore, %{_m}% minuti e %{_s}% secondi." to "Sessioni di gioco.log"
+    set {playtime.last_session.days.%{_p}%} to {_d}
+    set {playtime.last_session.hours.%{_p}%} to {_h}
+    set {playtime.last_session.minutes.%{_p}%} to {_m}
+    set {playtime.last_session.seconds.%{_p}%} to {_s}
+    PlaytimeSave({_p})
+    delete {-playtime.session_secs.%{_p}%}
+    delete {-playtime.total_base.%{_p}%}
+    add 1 to {playtime.sessions.%{_p}%}
+    set {playtime.last_seen.%{_p}%} to now
+
+# ---------------------- COMANDI ----------------------
+
+command /playtime:
+    description: "Tieni d'occhio il tuo tempo di gioco."
+    aliases: /pt
+    trigger:
+        if sender is not player:
+            tr_send(sender, "{@prefix}", "global", "error.players_only", "&c")
+            stop
+        send ""
+        send tr(player, "playtime", "title", "&e&l") to player
+        PlaytimeOwn(player, "session", "")
+        PlaytimeOwn(player, "total", "")
+        send ""
+
+    subcommand session [<target: offline player>]:
+        suggestions:
+            if sender has permission "playtime.check.others":
+                set the suggestions for the offline player argument to suggestKnown(sender)
+            else:
+                set the suggestions for the offline player argument to ""
+        trigger:
+            if {_target} is not set:
+                if sender is not player:
+                    tr_send(sender, "{@prefix}", "global", "error.player_name_required", "&c")
+                    stop
+                PlaytimeOwn(player, "session", "{@prefix}")
+                stop
+            if sender has permission "playtime.check.others":
+                if {_target} is online:
+                    PlaytimeOther(sender, {_target}, "session")
+                else if {_target} has played before:
+                    PlaytimeOther(sender, {_target}, "last_session")
+                else:
+                    tr_sendv(sender, "{@prefix}", "global", "error.no_data", "&c", "player", "&6%nick({_target})%")
+            else:
+                tr_send(sender, "{@prefix}", "playtime", "error.no_permission_others", "&c")
+
+    subcommand total [<target: offline player>]:
+        suggestions:
+            if sender has permission "playtime.check.others":
+                set the suggestions for the offline player argument to suggestKnown(sender)
+            else:
+                set the suggestions for the offline player argument to ""
+        trigger:
+            if {_target} is not set:
+                if sender is not player:
+                    tr_send(sender, "{@prefix}", "global", "error.player_name_required", "&c")
+                    stop
+                PlaytimeOwn(player, "total", "{@prefix}")
+                stop
+            if sender has permission "playtime.check.others":
+                # Chi è online può essere al suo primo ingresso: per il server non ha ancora "giocato prima"
+                if {_target} is not online:
+                    if {_target} has not played before:
+                        tr_sendv(sender, "{@prefix}", "global", "error.no_data", "&c", "player", "&6%nick({_target})%")
+                        stop
+                PlaytimeOther(sender, {_target}, "total")
+            else:
+                tr_send(sender, "{@prefix}", "playtime", "error.no_permission_others", "&c")
+
+    subcommand <unknown: text>:
+        trigger:
+            send colored PlaytimeUsage(sender) to sender
+
+# ---------------------- EVENTI ----------------------
+
 on first join:
     if {playtime.first_login.%player%} is not set:
         set {playtime.first_login.%player%} to now
@@ -89,25 +193,12 @@ on join:
     set {-playtime.total_base.%player%} to PlaytimeStored("total", player)
 
 on quit:
-    set {_r} to {-playtime.session_secs.%player%}
-    if {_r} is not set:
-        set {_r} to 0
-    set {_d} to floor({_r} / 86400)
-    set {_r} to {_r} - ({_d} * 86400)
-    set {_h} to floor({_r} / 3600)
-    set {_r} to {_r} - ({_h} * 3600)
-    set {_m} to floor({_r} / 60)
-    set {_s} to {_r} - ({_m} * 60)
-    log "[PLAYTIME] Nella sua ultima sessione di gioco, %player% ha giocato per %{_d}% giorni, %{_h}% ore, %{_m}% minuti e %{_s}% secondi." to "Sessioni di gioco.log"
-    set {playtime.last_session.days.%player%} to {_d}
-    set {playtime.last_session.hours.%player%} to {_h}
-    set {playtime.last_session.minutes.%player%} to {_m}
-    set {playtime.last_session.seconds.%player%} to {_s}
-    PlaytimeSave(player)
-    delete {-playtime.session_secs.%player%}
-    delete {-playtime.total_base.%player%}
-    add 1 to {playtime.sessions.%player%}
-    set {playtime.last_seen.%player%} to now
+    PlaytimeEnd(player)
+
+# Se il server si chiude senza /stop (es. Ctrl + C), "on quit" non parte per chi è ancora dentro
+on skript stop:
+    loop all players:
+        PlaytimeEnd(loop-player)
 
 # Inizializza i contatori in RAM per chi è già online (es. se lo script viene caricato a server acceso)
 on load:
@@ -126,67 +217,6 @@ every minute:
     loop all players:
         PlaytimeSave(loop-player)
 
-command /playtime:
-    usage: {@prefix} &cComando incompleto o parametro sconosciuto.%nl%{@prefix} &cUtilizza &6/playtime <&esession&6> o /playtime <&etotal&6>.
-    description: "Tieni d'occhio il tuo tempo di gioco."
-    aliases: /pt
-    trigger:
-        if sender is not player:
-            send "{@prefix} &cSolo i giocatori possono eseguire questo comando."
-            stop
-        set {_session} to PlaytimeText("actual_session", player)
-        set {_total} to PlaytimeText("total", player)
-        send ""
-        send "&e&lIL TUO TEMPO DI GIOCO"
-        send " &7In questa sessione hai giocato per %{_session}%."
-        send " &7In totale hai giocato per %{_total}%."
-        send ""
-
-    subcommand session [<target: offline player>]:
-        suggestions:
-            if sender has permission "playtime.check.others":
-                set the suggestions for the offline player argument to {players::*}
-        trigger:
-            if {_target} is not set:
-                if sender is not player:
-                    send "{@prefix} &cSpecifica il nome di un giocatore!"
-                    stop
-                set {_text} to PlaytimeText("actual_session", player)
-                send "{@prefix} &7In questa sessione hai giocato per %{_text}%."
-                stop
-            if sender has permission "playtime.check.others":
-                if {_target} is online:
-                    set {_text} to PlaytimeText("actual_session", {_target})
-                    send "{@prefix} &7In questa sessione, &6%{_target}% &7ha giocato per %{_text}%."
-                else if {_target} has played before:
-                    set {_text} to PlaytimeText("last_session", {_target})
-                    send "{@prefix} &7Nella sua ultima sessione, &6%{_target}% &7ha giocato per %{_text}%."
-                else:
-                    send "{@prefix} &cNon ho trovato dati per &6%{_target}%&c."
-            else:
-                send "{@prefix} &cNon hai il permesso di vedere il tempo di gioco altrui."
-
-    subcommand total [<target: offline player>]:
-        suggestions:
-            if sender has permission "playtime.check.others":
-                set the suggestions for the offline player argument to {players::*}
-        trigger:
-            if {_target} is not set:
-                if sender is not player:
-                    send "{@prefix} &cSpecifica il nome di un giocatore!"
-                    stop
-                set {_text} to PlaytimeText("total", player)
-                send "{@prefix} &7In totale hai giocato per %{_text}%."
-                stop
-            if sender has permission "playtime.check.others":
-                if {_target} has played before:
-                    set {_text} to PlaytimeText("total", {_target})
-                    send "{@prefix} &7In totale, &6%{_target}% &7ha giocato per %{_text}%."
-                else:
-                    send "{@prefix} &cNon ho trovato dati per &6%{_target}%&c."
-            else:
-                send "{@prefix} &cNon hai il permesso di vedere il tempo di gioco altrui."
-
 every second:
     {maintenance} is not set
     loop all players:
@@ -196,11 +226,13 @@ every second:
     loop all players:
         if {actionbar.playtime.session.%loop-player%} is true:
             set {_s} to PlaytimeClock("actual_session", loop-player)
-            send action bar "&aTempo della sessione: &f%{_s}%" to loop-player
+            send action bar trv(loop-player, "playtime", "action_bar.session_time", "&a", "time", "&f%{_s}%") to loop-player
         else if {actionbar.playtime.total.%loop-player%} is true:
             set {_t} to PlaytimeClock("total", loop-player)
-            send action bar "&bTempo totale: &f%{_t}%" to loop-player
+            send action bar trv(loop-player, "playtime", "action_bar.total_time", "&b", "time", "&f%{_t}%") to loop-player
         else if {actionbar.playtime.both.%loop-player%} is true:
             set {_s} to PlaytimeClock("actual_session", loop-player)
             set {_t} to PlaytimeClock("total", loop-player)
-            send action bar "&aSessione: &f%{_s}%  &7|  &bTotale: &f%{_t}%" to loop-player
+            set {_a} to trv(loop-player, "playtime", "action_bar.session", "&a", "time", "&f%{_s}%")
+            set {_b} to trv(loop-player, "playtime", "action_bar.total", "&b", "time", "&f%{_t}%")
+            send action bar "%{_a}%  &7|  %{_b}%" to loop-player

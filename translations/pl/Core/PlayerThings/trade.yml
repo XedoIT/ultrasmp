@@ -1,0 +1,126 @@
+error:
+  self:
+    male: "Nie możesz wymieniać się przedmiotami z samym sobą!"
+    female: "Nie możesz wymieniać się przedmiotami z samą sobą!"
+  you_are_ghost: "Nie możesz wymieniać się przedmiotami, dopóki jesteś duchem."
+  player_is_ghost: "{player} jest duchem i nie może wymieniać się przedmiotami."
+  cannot_receive: "{player} nie może otrzymywać próśb o wymianę."
+  you_are_trading: "Bierzesz już udział w wymianie!"
+  player_is_trading: "{player} bierze już udział w wymianie. Spróbuj ponownie później."
+  already_sent: "Prośba o wymianę do gracza {player} została już wysłana!"
+
+request:
+  sent: "Wysłano prośbę o wymianę do gracza {player}."
+  received: "{player} chce wymienić się z Tobą przedmiotami."
+  expired_sender: "Czas na akceptację minął: {player} nie odpowiada na Twoją prośbę o wymianę."
+  expired_receiver: "Prośba o wymianę od gracza {player} wygasła."
+  none_received: "Brak ostatnich próśb o wymianę od gracza {player}."
+  none_sent: "Brak ostatnich próśb o wymianę do gracza {player}."
+  player_accepted: "{player} akceptuje Twoją prośbę o wymianę."
+  you_denied: "Odrzucono prośbę o wymianę gracza {player}."
+  player_denied: "{player} odrzuca Twoją prośbę o wymianę."
+  you_cancelled: "Anulowano prośbę o wymianę do gracza {player}."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} anuluje wysłaną do Ciebie prośbę o wymianę."
+    female: "{player} anuluje wysłaną do Ciebie prośbę o wymianę."
+
+toggle:
+  enabled: "Włączono otrzymywanie próśb o wymianę dla gracza {player}."
+  enabled_target: "Od teraz inni gracze mogą wymieniać się z Tobą przedmiotami."
+  disabled: "Wyłączono otrzymywanie próśb o wymianę dla gracza {player}."
+  disabled_target: "Od teraz inni gracze nie mogą już wymieniać się z Tobą przedmiotami."
+
+help:
+  title: "LISTA KOMEND WYMIANY"
+  trade: "Prosi gracza o rozpoczęcie wymiany."
+  accept: "Akceptuje prośbę gracza o wymianę."
+  deny: "Odrzuca prośbę gracza o wymianę."
+  cancel: "Anuluje prośbę o wymianę wysłaną do gracza."
+  toggle: "Włącza lub wyłącza otrzymywanie próśb o wymianę dla gracza."
+
+gui:
+  title: "Wymiana z graczem {player}"
+  your_offer:
+    name: "Twoja oferta"
+    line_1: "Tutaj są przedmioty,"
+    line_2: "które oferujesz."
+  partner_offer:
+    name: "Oferta gracza {player}"
+    line_1: "Tutaj są przedmioty, które"
+    line_2: "otrzymasz od gracza {player}."
+  cancel_button:
+    name: "Anuluj wymianę"
+    line_1: "Przedmioty wrócą"
+    line_2: "do właścicieli."
+  ready:
+    name:
+      male: "Gotowy"
+      female: "Gotowa"
+    line_1: "Zrobione! Poczekaj, aż {player}"
+    line_2:
+      male: "skończy i będzie gotowy."
+      female: "skończy i będzie gotowa."
+    hint: "Kliknij, aby zmienić."
+  not_ready:
+    name:
+      male: "Niegotowy"
+      female: "Niegotowa"
+    line_1: "Przygotuj się i dobrze przemyśl,"
+    line_2: "co chcesz wymienić!"
+    hint: "Kliknij, aby potwierdzić."
+  partner_ready:
+    name:
+      male: "{player} jest gotowy"
+      female: "{player} jest gotowa"
+    line_1: "{player} potwierdza wymianę"
+    line_2: "i czeka na Ciebie,"
+    line_3: "aby ją zakończyć."
+  partner_not_ready:
+    name:
+      male: "{player} nie jest gotowy"
+      female: "{player} nie jest gotowa"
+    line_1: "{player} jeszcze przygotowuje ofertę."
+
+status:
+  trade_modified: "Wymiana została zmieniona: wycofano potwierdzenia gotowości."
+  offer_changed: "Oferta się zmieniła: sprawdź ją i ponownie potwierdź gotowość."
+  you_not_ready:
+    male: "Nie jesteś już gotowy."
+    female: "Nie jesteś już gotowa."
+  player_not_ready:
+    male: "{player} nie jest już gotowy."
+    female: "{player} nie jest już gotowa."
+  you_ready:
+    male: "Jesteś gotowy. Oczekiwanie na gracza {player}..."
+    female: "Jesteś gotowa. Oczekiwanie na gracza {player}..."
+  player_ready:
+    male: "{player} jest gotowy i czeka na Ciebie."
+    female: "{player} jest gotowa i czeka na Ciebie."
+
+complete:
+  success: "Wymiana z graczem {player} zakończona!"
+  nothing_offered: "Nie udało się zakończyć wymiany: nikt nic nie zaoferował."
+  # one = singular, many = plural
+  your_inventory_full:
+    one: "W Twoim ekwipunku jest za mało miejsca: zwolnij co najmniej {slots} slot i spróbuj ponownie."
+    many: "W Twoim ekwipunku jest za mało miejsca (sloty do zwolnienia: {slots}). Zrób miejsce i spróbuj ponownie."
+  player_inventory_full: "{player} nie ma wystarczająco miejsca w ekwipunku, aby otrzymać przedmioty."
+
+cancel:
+  by_you: "Anulowano wymianę."
+  by_partner: "{player} anuluje wymianę."
+  interrupted: "{player} przerywa wymianę."
+  partner_quit:
+    male: "{player} opuścił serwer: wymiana anulowana."
+    female: "{player} opuściła serwer: wymiana anulowana."
+  reload: "Wymiana anulowana: system został przeładowany."
+  items_dropped: "Twój ekwipunek był pełny: część przedmiotów leży na ziemi u Twoich stóp!"
+  items_returned: "Twoje przedmioty wróciły do ekwipunku."
+
+log:
+  gave: "{player} daje: {items}"
+  nothing: "nic"
+  # Item details. {left}/{max} = remaining/maximum durability, {items} = items inside a shulker box or bundle
+  durability: "wytrzymałość: {left}/{max}"
+  contains: "zawiera: {items}"

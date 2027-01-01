@@ -10,10 +10,13 @@
 # et.admin.tprandom.bypass.cooldown
 # debug.commands
 #
+
 options:
     prefix: &4[&6&lT&e&lP&4]
     time: 30
     time_unit: seconds
+
+    request_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
 
     tpr_world: smp
     tpr_world_nether: smp_nether
@@ -25,6 +28,9 @@ options:
     tpr_nether_max: 120
     tpr_ground: grass block or dirt or coarse dirt or podzol or mycelium or rooted dirt or mud or sand or red sand or gravel or sandstone or red sandstone or stone or snow block or terracotta
     tpr_ground_nether: netherrack
+
+    # Secondi senza subire danni per chi torna con /back dove è morto
+    back_protection: 10
 
     can_receive_others_tp_requests: sGet(player, "privacy.can_receive_others_tp_requests")
     can_receive_others_tp_requests_arg: sGet({_target}, "privacy.can_receive_others_tp_requests")
@@ -44,7 +50,7 @@ function tpMsgG(s: object, who: offlineplayer, k: string, base: string, player: 
     send "{@prefix} %tgv({_s}, {_who}, "tp", {_k}, {_base}, "player", {_player})%" to {_s}
 
 function tpOffline(s: object, t: offlineplayer):
-    set {_v} to "&6%{_t}%"
+    set {_v} to "&6%nick({_t})%"
     send "{@prefix} %tcv({_s}, "error.player_offline", "&c", "player", {_v})%" to {_s}
 
 function tpSelf(p: player):
@@ -66,34 +72,48 @@ function tpRemove(owner: offlineplayer, from: offlineplayer) :: string:
         remove {_from} from {-et.tp_requests_list::%{_owner}%::*}
         subtract 1 from {-et.tp_requests_totalcount::%{_owner}%}
         subtract 1 from {-et.tp_requests_count::%{_owner}%}
+        delete {-et.tp_requests_id::%{_owner}%::%{_from}%}
         return "tpa"
     if {-et.tphere_requests_list::%{_owner}%::*} contains {_from}:
         remove {_from} from {-et.tphere_requests_list::%{_owner}%::*}
         subtract 1 from {-et.tp_requests_totalcount::%{_owner}%}
         subtract 1 from {-et.tphere_requests_count::%{_owner}%}
+        delete {-et.tp_requests_id::%{_owner}%::%{_from}%}
         return "here"
     return ""
 
+# Elimina tutte le richieste di teletrasporto inviate o ricevute da chi esce, avvisando gli altri giocatori
+function tpClearRequests(p: player):
+    loop all players:
+        set {_in} to tpRemove({_p}, loop-player)
+        set {_out} to tpRemove(loop-player, {_p})
+        if "%{_in}%%{_out}%" is not "":
+            requestQuitTell(loop-player, {_p}, "{@prefix}")
+
 # Testo del fumetto (l'apostrofo dritto romperebbe il tag)
-function tpHover(p: object, k: string, name: string = "") :: string:
-    set {_t} to tr_raw(tr_lang({_p}), "tp", {_k})
+# f = file yml: "tp" oppure "global" per i testi in comune con duelli e scambi
+function tpHover(p: object, k: string, name: string = "", f: string = "tp") :: string:
+    set {_t} to tr_raw(tr_lang({_p}), {_f}, {_k})
     replace all "{player}" with {_name} in {_t}
     replace all "'" with "’" in {_t}
     return {_t}
 
-function tpButton(p: object, k: string) :: string:
-    return tr_raw(tr_lang({_p}), "tp", "button.%{_k}%")
+function tpButton(p: object, k: string, f: string = "global") :: string:
+    return tr_raw(tr_lang({_p}), {_f}, "button.%{_k}%")
 
-function tpButtons(t: object, n: string):
-    set {_na} to "&a%{_n}%&2"
-    set {_nd} to "&c%{_n}%&4"
-    set {_nb} to "&6%{_n}%&c"
-    set {_nm} to "&b%{_n}%&9"
-    set {_a} to "<hover:show_text:'&2%tpHover({_t}, "hover.accept", {_na})%'><click:run_command:/tpaccept %{_n}%>&a&l[%tpButton({_t}, "accept")%]</click></hover><reset>"
-    set {_d} to "<hover:show_text:'&4%tpHover({_t}, "hover.deny", {_nd})%'><click:run_command:/tpdeny %{_n}%>&c&l[%tpButton({_t}, "deny")%]</click></hover><reset>"
-    set {_b} to "<hover:show_text:'&c%tpHover({_t}, "hover.block", {_nb})%'><click:run_command:/tpblock %{_n}%>&4&l[%tpButton({_t}, "block")%]</click></hover><reset>"
-    set {_i} to "<hover:show_text:'&f%tpHover({_t}, "hover.ignore")%'><click:run_command:/tpignore %{_n}%>&7&l[%tpButton({_t}, "ignore")%]</click></hover><reset>"
-    set {_m} to "<hover:show_text:'&9%tpHover({_t}, "hover.message", {_nm})%'><click:suggest_command:/msg %{_n}% >&b&l[%tpButton({_t}, "message")%]</click></hover><reset>"
+# Pulsanti per rispondere alla richiesta di "from": i comandi usano il nome vero, i fumetti quello mostrato
+function tpButtons(t: object, from: player):
+    set {_n} to "%{_from}%"
+    set {_nick} to nick({_from})
+    set {_na} to "&a%{_nick}%&2"
+    set {_nd} to "&c%{_nick}%&4"
+    set {_nb} to "&6%{_nick}%&c"
+    set {_nm} to "&b%{_nick}%&9"
+    set {_a} to "<hover:show_text:'&2%tpHover({_t}, "request.accept_hover", {_na}, "global")%'><click:run_command:'/tpaccept %{_n}%'>&a&l[%tpButton({_t}, "accept")%]</click></hover>"
+    set {_d} to "<hover:show_text:'&4%tpHover({_t}, "request.deny_hover", {_nd}, "global")%'><click:run_command:'/tpdeny %{_n}%'>&c&l[%tpButton({_t}, "deny")%]</click></hover>"
+    set {_b} to "<hover:show_text:'&c%tpHover({_t}, "request.block_hover", {_nb}, "global")%'><click:run_command:'/tpblock %{_n}%'>&4&l[%tpButton({_t}, "block")%]</click></hover>"
+    set {_i} to "<hover:show_text:'&f%tpHover({_t}, "hover.ignore")%'><click:run_command:'/tpignore %{_n}%'>&7&l[%tpButton({_t}, "ignore", "tp")%]</click></hover>"
+    set {_m} to "<hover:show_text:'&9%tpHover({_t}, "hover.message", {_nm})%'><click:suggest_command:'/msg %{_n}% '>&b&l[%tpButton({_t}, "message", "tp")%]</click></hover>"
     send formatted "{@prefix} %{_a}% %{_d}% &f| %{_b}% %{_i}% %{_m}%" to {_t}
 
 function tpRequest(p: player, t: offlineplayer, here: boolean):
@@ -107,25 +127,25 @@ function tpRequest(p: player, t: offlineplayer, here: boolean):
         set {_th} to true
     if {_here} is false:
         if {_tpa} is true:
-            tpMsgV({_p}, "error.already_sent", "&c", "player", "&6%{_t}%")
+            tpMsgV({_p}, "error.already_sent", "&c", "player", "&6%nick({_t})%")
             stop
         if {_th} is true:
-            tpMsgV({_p}, "error.recently_asked_to_come", "&c", "player", "&6%{_t}%")
+            tpMsgV({_p}, "error.recently_asked_to_come", "&c", "player", "&6%nick({_t})%")
             tpMsg({_p}, "error.wait_before_new_request")
             stop
     else:
         if {_th} is true:
-            tpMsgV({_p}, "error.already_sent", "&c", "player", "&6%{_t}%")
+            tpMsgV({_p}, "error.already_sent", "&c", "player", "&6%nick({_t})%")
             stop
         if {_tpa} is true:
-            tpMsgG({_p}, {_t}, "error.recently_asked_to_go", "&c", "&6%{_t}%")
+            tpMsgG({_p}, {_t}, "error.recently_asked_to_go", "&c", "&6%nick({_t})%")
             tpMsg({_p}, "error.wait_before_new_request")
             stop
     if sGet({_t}, "privacy.can_receive_others_tp_requests") is not true:
-        tpMsgV({_p}, "error.cannot_receive", "&c", "player", "&6%{_t}%")
+        tpMsgV({_p}, "error.cannot_receive", "&c", "player", "&6%nick({_t})%")
         stop
     if {et.tp_requests_blacklist::%{_t}%::*} contains {_p}:
-        tpMsgV({_p}, "error.blocked_you", "&c", "player", "&6%{_t}%")
+        tpMsgV({_p}, "error.blocked_you", "&c", "player", "&6%nick({_t})%")
         stop
     add 1 to {-et.tp_requests_totalcount::%{_t}%}
     if {_here} is false:
@@ -138,122 +158,309 @@ function tpRequest(p: player, t: offlineplayer, here: boolean):
     set {-et.tp_requests_id::%{_t}%::%{_p}%} to {_id}
     send "" to {_p}
     if {_here} is false:
-        tpMsgV({_p}, "request.sent", "&6", "player", "&c%{_t}%")
+        tpMsgV({_p}, "request.sent", "&6", "player", "&c%nick({_t})%")
     else:
-        tpMsgV({_p}, "request.sent_here", "&6", "player", "&c%{_t}%")
+        tpMsgV({_p}, "request.sent_here", "&6", "player", "&c%nick({_t})%")
     set {_time} to "&c%tc_time({_p}, "second", {@time})%"
-    tpMsgV({_p}, "request.they_have_time", "&6", "time", {_time})
+    tg_sendv({_p}, "{@prefix}", {_t}, "global", "request.time_to_accept", "&6", "time", {_time})
     send "" to {_p}
-    send formatted "{@prefix} &6%tr_raw(tr_lang({_p}), "tp", "request.to_cancel")% <click:run_command:/tpcancel %{_t}%>&c&l[%tpButton({_p}, "cancel")%]</click>" to {_p}
+    send formatted "{@prefix} &6%tc_raw({_p}, "request.to_cancel")% <click:run_command:'/tpcancel %{_t}%'>&c&l[%tpButton({_p}, "cancel")%]</click>" to {_p}
     send "" to {_p}
     send "" to {_t}
     set {_time} to "&c%tc_time({_t}, "second", {@time})%"
-    set {_have} to trv({_t}, "tp", "request.you_have_time", "&6", "time", {_time})
+    set {_have} to tcv({_t}, "request.you_have_time_to_accept", "&6", "time", {_time})
     if {_here} is false:
-        set {_ask} to trv({_t}, "tp", "request.wants_to_come", "&6", "player", "&c%{_p}%")
+        set {_ask} to trv({_t}, "tp", "request.wants_to_come", "&6", "player", "&c%nick({_p})%")
     else:
-        set {_ask} to tgv({_t}, {_p}, "tp", "request.wants_you_there", "&6", "player", "&c%{_p}%")
+        set {_ask} to tgv({_t}, {_p}, "tp", "request.wants_you_there", "&6", "player", "&c%nick({_p})%")
     send "{@prefix} %{_ask}% %{_have}%" to {_t}
     send "" to {_t}
-    tpButtons({_t}, "%{_p}%")
+    tpButtons({_t}, {_p})
     send "" to {_t}
+    {@request_sound} at {_t} for {_t}
+    requestBar("teleport", {_t}, {_p}, {@time})
     wait {@time} {@time_unit}
     if {-et.tp_requests_id::%{_t}%::%{_p}%} is {_id}:
         if tpRemove({_t}, {_p}) is not "":
-            delete {-et.tp_requests_id::%{_t}%::%{_p}%}
-            tpMsgV({_p}, "request.expired_sender", "&c", "player", "&6%{_t}%")
-            tpMsgV({_t}, "request.expired_target", "&c", "player", "&6%{_p}%")
+            tpMsgV({_p}, "request.expired_sender", "&c", "player", "&6%nick({_t})%")
+            tpMsgV({_t}, "request.expired_target", "&c", "player", "&6%nick({_p})%")
 
 function tpInfo(s: object, t: offlineplayer, clickable: boolean):
     send "&6----------- &c&l%tr({_s}, "tp", "info.title")% &6-----------" to {_s}
-    set {_v} to "&b%{_t}%"
+    set {_v} to "&b%nick({_t})%"
     send " %tc_field({_s}, "field.player", {_v})%" to {_s}
-    set {_l} to tr({_s}, "tp", "info.requests")
-    set {_v} to "&e%{-et.tp_requests_totalcount::%{_t}%}%"
+    set {_l} to tr({_s}, "settings", "setting.tp_requests.name")
+    set {_v} to "&e%{-et.tp_requests_totalcount::%{_t}%} ? 0%"
     send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
     send "" to {_s}
     set {_v} to "&a-"
-    if {-et.tp_requests_count::%{_t}%} != 0:
-        set {_v} to "&a%{-et.tp_requests_count::%{_t}%}% &f- &3%{-et.tp_requests_list::%{_t}%::*}%"
+    if ({-et.tp_requests_count::%{_t}%} ? 0) != 0:
+        set {_v} to "&a%{-et.tp_requests_count::%{_t}%}% &f- &3%nickAll({-et.tp_requests_list::%{_t}%::*})%"
     set {_l} to trv({_s}, "tp", "info.active_requests", "", "command", "%colored "&c"%/tpa%colored "&f"%")
     send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
     set {_v} to "&a-"
-    if {-et.tphere_requests_count::%{_t}%} != 0:
-        set {_v} to "&a%{-et.tphere_requests_count::%{_t}%}% &f- &3%{-et.tphere_requests_list::%{_t}%::*}%"
+    if ({-et.tphere_requests_count::%{_t}%} ? 0) != 0:
+        set {_v} to "&a%{-et.tphere_requests_count::%{_t}%}% &f- &3%nickAll({-et.tphere_requests_list::%{_t}%::*})%"
     set {_l} to trv({_s}, "tp", "info.active_requests", "", "command", "%colored "&c"%/tpahere%colored "&f"%")
     send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
     if {-et.last_loc.%{_t}%} is set:
         set {_l} to tr_raw(tr_lang({_s}), "tp", "info.last_location")
         if {_clickable} is true:
-            send formatted " &f%{_l}%: <hover:show_text:'%tpHover({_s}, "hover.teleport")%'><click:run_command:'/tpinfotp %{_t}%'>&b%{-et.last_loc.%{_t}%}%</click></hover><reset>" to {_s}
+            send formatted " &f%{_l}%: <hover:show_text:'%tpHover({_s}, "hover.teleport")%'><click:run_command:'/tpinfotp %{_t}%'>&b%{-et.last_loc.%{_t}%}%</click></hover>" to {_s}
         else:
             set {_l} to tr({_s}, "tp", "info.last_location")
             set {_v} to "&b%{-et.last_loc.%{_t}%}%"
             send " %tcv({_s}, "format.label_value", "&f", ("label", "value"), ({_l}, {_v}))%" to {_s}
     send "&6-------------------------------" to {_s}
 
+# true (con avviso a viewer) se p è in un duello o nell'Arena: non deve potersene andare con un teletrasporto
+function tpBusy(viewer: player, p: player) :: boolean:
+    if isInDuel({_p}) is true:
+        set {_k} to "in_duel"
+    else if arenaIn({_p}) is true:
+        set {_k} to "in_arena"
+    if {_k} is not set:
+        return false
+    if {_viewer} is {_p}:
+        tr_send({_viewer}, "{@prefix}", "duels", "problem.self.%{_k}%", "&c")
+    else:
+        tr_sendv({_viewer}, "{@prefix}", "duels", "problem.other.%{_k}%", "&c", "player", "&6%nick({_p})%")
+    return true
+
+# ---------- /back ----------
+
+# true se ci si può stare in piedi (o a galla) senza farsi male. x, y, z = blocco dei piedi, max = altezza massima
+# fly = true se il giocatore può volare: non serve un pavimento
+function tpSafe(w: world, x: number, y: number, z: number, max: number, fly: boolean) :: boolean:
+    if {_y} > {_max}:
+        return false
+    if {_y} <= {_w}.getMinHeight():
+        return false
+    set {_l} to location({_x} + 0.5, {_y}, {_z} + 0.5, {_w})
+    set {_feet} to block at {_l}
+    set {_head} to block above {_feet}
+    if {_feet}.isPassable() is false:
+        return false
+    if {_head}.isPassable() is false:
+        return false
+    set {_f} to {_feet}.getType().name()
+    set {_h} to {_head}.getType().name()
+    if {_h} contains "WATER" or "KELP" or "SEAGRASS" or "BUBBLE":
+        return false
+    loop {_f} and {_h}:
+        if loop-value contains "LAVA" or "FIRE" or "PORTAL" or "GATEWAY" or "POWDER_SNOW" or "BERRY" or "WITHER_ROSE" or "BUBBLE" or "COBWEB":
+            return false
+    if {_fly} is false:
+        if {_f} does not contain "WATER" or "KELP" or "SEAGRASS":
+            set {_ground} to block below {_feet}
+            if {_ground} is not solid:
+                return false
+            set {_g} to {_ground}.getType().name()
+            if {_g} contains "MAGMA" or "CAMPFIRE" or "CACTUS" or "DRIPSTONE" or "TRAPDOOR" or "FENCE" or "WALL":
+                return false
+    loop blocks within location({_x} - 1, {_y} - 1, {_z} - 1, {_w}) and location({_x} + 1, {_y} + 1, {_z} + 1, {_w}):
+        if loop-block is lava or fire:
+            return false
+    return {_w}.getWorldBorder().isInside({_l})
+
+# Porta p a l. moved = non è il punto esatto, death = sta tornando dove è morto
+function tpBackGo(p: player, l: location, moved: boolean, death: boolean):
+    if {_death} is true:
+        set {-et.back_protect::%{_p}%} to now + {@back_protection} seconds
+    etTeleport({_p}, {_l})
+    if {_moved} is true:
+        tpMsgG({_p}, {_p}, "back.moved", "&6")
+    else:
+        tpMsgG({_p}, {_p}, "back.done", "&7")
+    if {_death} is true:
+        set {_k} to "back.protected"
+        if arenaIn({_p}) is true:
+            set {_k} to "back.protected_arena"
+        tpMsgV({_p}, {_k}, "&a", "time", "&e%tc_time({_p}, "second", {@back_protection})%")
+
+# Torna all'ultima posizione o, se è pericolosa, nel posto sicuro più vicino
+function tpBack(p: player):
+    set {_l} to {-et.last_loc.%{_p}%}
+    set {_w} to world of {_l}
+    set {_death} to {-et.back_death::%{_p}%} ? false
+    # Chi non può farsi male torna sempre nel punto esatto
+    if {_p}'s gamemode is creative or spectator:
+        set {_exact} to true
+    else if {playerinfo.god::%{_p}%} is true:
+        set {_exact} to true
+    else if {difficulty.info.hardcore_death::%{_p}%} is true:
+        set {_exact} to true
+    if {_exact} is true:
+        tpBackGo({_p}, {_l}, false, false)
+        stop
+    set {_x} to floor(x-coord of {_l})
+    # + 0.5: su lastre, tappeti e sentieri i piedi non sono all'altezza di un blocco intero
+    set {_y} to floor((y-coord of {_l}) + 0.5)
+    set {_z} to floor(z-coord of {_l})
+    set {_min} to {_w}.getMinHeight()
+    set {_max} to {_w}.getMaxHeight() - 2
+    set {_nether} to false
+    if {_w}.getEnvironment().name() is "NETHER":
+        set {_nether} to true
+        # Mai sopra il tetto di bedrock, se non ci si trovava già
+        if {_y} < 127:
+            set {_max} to 126
+    if tpSafe({_w}, {_x}, {_y}, {_z}, {_max}, {_p}.getAllowFlight()) is true:
+        tpBackGo({_p}, {_l}, false, {_death})
+        stop
+
+    set {-et.back_searching::%{_p}%} to true
+    set {_arena} to arenaIn({_p})
+    set {_cx} to floor({_x} / 16)
+    set {_cz} to floor({_z} / 16)
+
+    # 1) Tutti i blocchi entro 10 dal punto esatto
+    if {_y} > {_min} - 10:
+        loop integers from -1 to 1:
+            loop integers from -1 to 1:
+                set {_chunk} to {_w}.getChunkAtAsync({_cx} + loop-value-1, {_cz} + loop-value-2)
+                loop 100 times:
+                    if {_chunk}.isDone() is true:
+                        stop loop
+                    wait 1 tick
+        set {_y1} to max({_min}, {_y} - 10)
+        set {_y2} to min({_max}, {_y} + 10)
+        loop integers from -10 to 10:
+            set {_dx} to loop-value-1
+            loop integers from -10 to 10:
+                set {_dz} to loop-value-2
+                set {_d} to {_dx} * {_dx} + {_dz} * {_dz}
+                if {_d} < ({_best} ? 1000):
+                    loop integers from {_y1} to {_y2}:
+                        set {_b} to block at location({_x} + {_dx}, loop-value-3, {_z} + {_dz}, {_w})
+                        delete {_fy}
+                        if {_b} is solid:
+                            set {_fy} to loop-value-3 + 1
+                        else if {_b} is water:
+                            set {_fy} to loop-value-3
+                        if {_fy} is set:
+                            set {_dist} to {_d} + ({_fy} - {_y}) * ({_fy} - {_y})
+                            if {_dist} < ({_best} ? 1000):
+                                if tpSafe({_w}, {_x} + {_dx}, {_fy}, {_z} + {_dz}, {_max}, false) is true:
+                                    set {_best} to {_dist}
+                                    set {_dest} to location({_x} + {_dx} + 0.5, {_fy}, {_z} + {_dz} + 0.5, {_w})
+            wait 1 tick
+
+    # 2) Più lontano, un blocco ogni 4 e un anello di chunk alla volta: prima alla stessa altezza (grotte, Nether, laghi),
+    #    poi in superficie (vuoto dell'End, cadute). Nel Nether la "superficie" è il tetto di bedrock: si salta
+    if {_dest} is not set:
+        tpMsg({_p}, "back.searching", "&7")
+        loop "level" and "surface":
+            set {_mode} to loop-value-1
+            if {_mode} is "level":
+                if {_y} < {_min}:
+                    continue
+            else if {_nether} is true:
+                continue
+            loop integers from 0 to 3:
+                set {_r} to loop-value-2
+                if {_dest} is set:
+                    stop loop
+                loop integers from -3 to 3:
+                    loop integers from -3 to 3:
+                        if max(abs(loop-value-3), abs(loop-value-4)) is {_r}:
+                            set {_kx} to {_cx} + loop-value-3
+                            set {_kz} to {_cz} + loop-value-4
+                            set {_chunk} to {_w}.getChunkAtAsync({_kx}, {_kz})
+                            loop 100 times:
+                                if {_chunk}.isDone() is true:
+                                    stop loop
+                                wait 1 tick
+                            loop integers from 0 to 15:
+                                set {_n} to loop-value-5
+                                set {_bx} to {_kx} * 16 + 2 + 4 * mod({_n}, 4)
+                                set {_bz} to {_kz} * 16 + 2 + 4 * floor({_n} / 4)
+                                if {_mode} is "level":
+                                    set {_y1} to max({_min}, {_y} - 32)
+                                    set {_y2} to min({_max}, {_y} + 32)
+                                else:
+                                    set {_y1} to {_w}.getHighestBlockYAt({_bx}, {_bz})
+                                    set {_y2} to {_y1}
+                                if {_y1} >= {_min}:
+                                    loop integers from {_y1} to {_y2}:
+                                        set {_b} to block at location({_bx}, loop-value-6, {_bz}, {_w})
+                                        delete {_fy}
+                                        if {_b} is solid:
+                                            set {_fy} to loop-value-6 + 1
+                                        else if {_b} is water:
+                                            set {_fy} to loop-value-6
+                                        if {_fy} is set:
+                                            set {_dist} to ({_bx} - {_x}) * ({_bx} - {_x}) + ({_bz} - {_z}) * ({_bz} - {_z}) + ({_fy} - {_y}) * ({_fy} - {_y})
+                                            if {_dist} < ({_best} ? 1000000):
+                                                if tpSafe({_w}, {_bx}, {_fy}, {_bz}, {_max}, false) is true:
+                                                    set {_best} to {_dist}
+                                                    set {_dest} to location({_bx} + 0.5, {_fy}, {_bz} + 0.5, {_w})
+                            wait 1 tick
+
+    delete {-et.back_searching::%{_p}%}
+    # Durante la ricerca potrebbe essere uscito, morto di nuovo o entrato in un duello o nell'Arena
+    if {_p} is not online:
+        stop
+    if {_p} is dead:
+        stop
+    if isInDuel({_p}) is true:
+        stop
+    if arenaIn({_p}) is not {_arena}:
+        stop
+    if {_dest} is not set:
+        tpMsg({_p}, "back.no_safe_place")
+        stop
+    set {_look} to location(x-coord of {_dest}, y-coord of {_dest}, z-coord of {_dest}, {_w}, {_l}.getYaw(), {_l}.getPitch())
+    # Avvisa sempre, tranne se è lo stesso punto un blocco più su o più giù (es. morto durante un salto)
+    set {_moved} to true
+    if {_best} <= 1:
+        if floor(x-coord of {_dest}) is {_x}:
+            if floor(z-coord of {_dest}) is {_z}:
+                set {_moved} to false
+    tpBackGo({_p}, {_look}, {_moved}, {_death})
+
 # Blocco in cima alla posizione del giocatore (non impostato se è già in cima)
 function tpTopBlock(p: player) :: object:
     set {_loc} to location at {_p}
     set y-coord of {_loc} to 320
     loop 320 times:
-        if y-coord of {_loc} is y-coord of location at {_p}:
+        if y-coord of {_loc} <= y-coord of location at {_p}:
             stop
         if block at {_loc} is solid:
             return block above {_loc}
         remove 1 from y-coord of {_loc}
 
 function tpHelp(s: object, syntax: string, key: string):
-    set {_d} to tr({_s}, "tp", "help.%{_key}%", "&7&o")
+    if {_key} is "this_list":
+        set {_d} to tc({_s}, "help_list.this_list", "&7&o")
+    else:
+        set {_d} to tr({_s}, "tp", "help.%{_key}%", "&7&o")
     send "%colored "&f- &6"%%{_syntax}%%colored "&7: "%%{_d}%" to {_s}
 
 function tpUsage(s: commandsender, command: string, error: string = "error.incomplete_command"):
     set {_pl} to tc_arg({_s}, "global", "argument.player")
     tc_usage({_s}, "{@prefix}", {_error}, "%{_command}% %{_pl}%")
 
-# ---------------------- EVENTI ----------------------
-
-on join:
-    if {-et.tp_requests_totalcount::%player%} is not set:
-        set {-et.tp_requests_totalcount::%player%} to 0
-    if {-et.tp_requests_count::%player%} is not set:
-        set {-et.tp_requests_count::%player%} to 0
-    if {-et.tphere_requests_count::%player%} is not set:
-        set {-et.tphere_requests_count::%player%} to 0
-    if {et.last_online_loc.%player%} is set:
-        teleport player to {et.last_online_loc.%player%}
-        delete {et.last_online_loc.%player%}
-        delete {-et.last_loc.%player%} # Commentare se si rivuole il /back con l'ultima posizione prima di uscire al rientro
-    delete {et.last_loc.%player%}
-
-on quit:
-    set {et.last_online_loc.%player%} to player's location
-
-on teleport:
-    if teleport cause is command or plugin:
-        set {-et.last_loc.%player%} to player's location
-
-on death of player:
-    set {-et.last_loc.%victim%} to victim's location
-
 # ---------------------- COMANDI ----------------------
 
 command /back:
-    description: Return to your last location.
+    description: Torna alla tua ultima posizione.
     executable by: player
     trigger:
         if {-et.last_loc.%player%} is not set:
             tpMsg(player, "error.no_back_location")
             stop
-        etTeleport(player, {-et.last_loc.%player%})
-        tpMsgG(player, player, "back.done", "&7")
+        if {-et.back_searching::%player%} is set:
+            tpMsg(player, "random.already_searching")
+            stop
+        tpBack(player)
 
 command /tpa [<target: offline player>]:
     usage: {@prefix} &c/tpa
-    description: Send a teleport request.
+    description: Invia una richiesta di teletrasporto.
     executable by: player
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tpa")
@@ -262,8 +469,10 @@ command /tpa [<target: offline player>]:
 
 command /tpahere [<target: offline player>]:
     usage: {@prefix} &c/tpahere
-    description: Ask a player to teleport to you.
+    description: Chiedi a un giocatore di venire alla tua posizione.
     executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tpahere")
@@ -272,7 +481,7 @@ command /tpahere [<target: offline player>]:
 
 command /tpaccept [<target: offline player>]:
     usage: {@prefix} &c/tpaccept
-    description: Accept a teleport request.
+    description: Accetta una richiesta di teletrasporto.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-et.tp_requests_list::%player%::*} and {-et.tphere_requests_list::%player%::*}
@@ -282,20 +491,22 @@ command /tpaccept [<target: offline player>]:
             stop
         if tpValid(player, {_target}) is false:
             stop
+        if tpBusy(player, {_target}) is true:
+            stop
         set {_type} to tpRemove(player, {_target})
         if {_type} is "":
-            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%nick({_target})%")
             stop
         if {_type} is "tpa":
             etTeleport({_target}, player's location)
         else:
             etTeleport(player, {_target}'s location)
-        tpMsgV(player, "message.you_accepted", "&6", "player", "&c%{_target}%")
-        tpMsgV({_target}, "message.accepted", "&6", "player", "&c%player%")
+        tr_sendv(player, "{@prefix}", "global", "request.you_accepted", "&6", "player", "&c%nick({_target})%")
+        tpMsgV({_target}, "message.accepted", "&6", "player", "&c%nick(player)%")
 
 command /tpdeny [<target: offline player>]:
     usage: {@prefix} &c/tpdeny
-    description: Deny a teleport request.
+    description: Rifiuta una richiesta di teletrasporto.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-et.tp_requests_list::%player%::*} and {-et.tphere_requests_list::%player%::*}
@@ -306,17 +517,17 @@ command /tpdeny [<target: offline player>]:
         if tpValid(player, {_target}) is false:
             stop
         if tpRemove(player, {_target}) is "":
-            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%nick({_target})%")
             stop
-        tpMsgV(player, "message.you_denied", "&6", "player", "&c%{_target}%")
-        tpMsgV({_target}, "message.denied", "&6", "player", "&c%player%")
+        tpMsgV(player, "message.you_denied", "&6", "player", "&c%nick({_target})%")
+        tpMsgV({_target}, "message.denied", "&6", "player", "&c%nick(player)%")
 
 command /tpcancel [<target: offline player>]:
     usage: {@prefix} &c/tpcancel
-    description: Cancel your teleport request.
+    description: Annulla una tua richiesta di teletrasporto.
     executable by: player
     suggestions:
-        set the suggestions for the offline player argument to all players
+        set the suggestions for the offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tpcancel")
@@ -324,14 +535,14 @@ command /tpcancel [<target: offline player>]:
         if tpValid(player, {_target}) is false:
             stop
         if tpRemove({_target}, player) is "":
-            tpMsgV(player, "error.no_request_to", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.no_request_to", "&c", "player", "&6%nick({_target})%")
             stop
-        tpMsgV(player, "message.you_cancelled", "&c", "player", "&6%{_target}%")
-        tpMsgV({_target}, "message.cancelled", "&c", "player", "&6%player%")
+        tpMsgV(player, "message.you_cancelled", "&c", "player", "&6%nick({_target})%")
+        tpMsgG({_target}, player, "message.cancelled", "&c", "&6%nick(player)%")
 
 command /tpignore [<target: offline player>]:
     usage: {@prefix} &c/tpignore
-    description: Ignore a teleport request.
+    description: Ignora una richiesta di teletrasporto.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {-et.tp_requests_list::%player%::*} and {-et.tphere_requests_list::%player%::*}
@@ -342,16 +553,16 @@ command /tpignore [<target: offline player>]:
         if tpValid(player, {_target}) is false:
             stop
         if tpRemove(player, {_target}) is "":
-            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.no_request_from", "&c", "player", "&6%nick({_target})%")
             stop
-        tpMsgV(player, "message.ignored", "&c", "player", "&6%{_target}%")
+        tpMsgV(player, "message.ignored", "&c", "player", "&6%nick({_target})%")
 
 command /tpblock [<target: offline player>]:
     usage: {@prefix} &c/tpblock
-    description: Block teleport requests from a player.
+    description: Impedisci a un giocatore di inviarti richieste di teletrasporto.
     executable by: player
     suggestions:
-        set the suggestions for the offline player argument to {players::*}
+        set the suggestions for the offline player argument to suggestKnown(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tpblock")
@@ -360,15 +571,15 @@ command /tpblock [<target: offline player>]:
             tpSelf(player)
             stop
         if {et.tp_requests_blacklist::%player%::*} contains {_target}:
-            tpMsgV(player, "error.already_blocked", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.already_blocked", "&c", "player", "&6%nick({_target})%")
             stop
         add {_target} to {et.tp_requests_blacklist::%player%::*}
         set {_x} to tpRemove(player, {_target})
-        tpMsgV(player, "message.blocked", "&c", "player", "&6%{_target}%")
+        tpMsgV(player, "message.blocked", "&c", "player", "&6%nick({_target})%")
 
 command /tpunblock [<target: offline player>]:
     usage: {@prefix} &c/tpunblock
-    description: Unblock a player.
+    description: Permetti nuovamente a un giocatore di inviarti richieste di teletrasporto.
     executable by: player
     suggestions:
         set the suggestions for the offline player argument to {et.tp_requests_blacklist::%player%::*}
@@ -380,14 +591,14 @@ command /tpunblock [<target: offline player>]:
             tpSelf(player)
             stop
         if {et.tp_requests_blacklist::%player%::*} does not contain {_target}:
-            tpMsgV(player, "error.not_blocked", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.not_blocked", "&c", "player", "&6%nick({_target})%")
             stop
         remove {_target} from {et.tp_requests_blacklist::%player%::*}
-        tpMsgV(player, "message.unblocked", "&6", "player", "&c%{_target}%")
+        tpMsgV(player, "message.unblocked", "&6", "player", "&c%nick({_target})%")
 
 command /tptoggle [<target: offline player>]:
     usage: {@prefix} &c/tptoggle
-    description: Toggle teleport requests for a player.
+    description: Attiva o disattiva la ricezione di richieste di teletrasporto di un giocatore.
     executable by: console
     suggestions:
         if sender has permission "et.admin.tptoggle":
@@ -398,20 +609,20 @@ command /tptoggle [<target: offline player>]:
             stop
         if {@can_receive_others_tp_requests_arg} is not true:
             {@can_receive_others_tp_requests_toggle_arg}
-            tpMsgV(console, "toggle.console_enabled", "&6", "player", "&c%{_target}%")
+            tpMsgV(console, "toggle.console_enabled", "&6", "player", "&c%nick({_target})%")
             tpMsg({_target}, "toggle.enabled", "&6")
         else:
             {@can_receive_others_tp_requests_toggle_arg}
-            tpMsgV(console, "toggle.console_disabled", "&c", "player", "&6%{_target}%")
+            tpMsgV(console, "toggle.console_disabled", "&c", "player", "&6%nick({_target})%")
             tpMsg({_target}, "toggle.disabled")
 
 command /tpinfo [<target: offline player>]:
     usage: {@prefix} &c/tpinfo
-    description: Show teleport information.
+    description: Mostra le informazioni di teletrasporto.
     executable by: player and console
     suggestions:
         if sender has permission "et.admin.tpinfo":
-            set the suggestions for the offline player argument to {players::*}
+            set the suggestions for the offline player argument to suggestKnown(sender)
         else:
             set the suggestions for the offline player argument to ""
     trigger:
@@ -429,26 +640,28 @@ command /tpinfo [<target: offline player>]:
 
 command /tpinfotp [<target: offline player>]:
     usage: {@prefix} &c/tpinfotp
-    description: Teleport to a player's last location.
+    description: Teletrasportati all'ultima posizione di un giocatore.
     permission: et.admin.tpinfo
     executable by: player
+    suggestions:
+        set the suggestions for the offline player argument to suggestKnown(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tpinfotp")
             stop
         if {-et.last_loc.%{_target}%} is not set:
-            tpMsgV(player, "error.no_last_location", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.no_last_location", "&c", "player", "&6%nick({_target})%")
             stop
         etTeleport(player, {-et.last_loc.%{_target}%})
-        tpMsgG(player, player, "teleport.last_location", "&6", "&c%{_target}%")
+        tpMsgG(player, player, "teleport.last_location", "&6", "&c%nick({_target})%")
 
 command /tphere [<target: offline player>]:
     usage: {@prefix} &c/tphere
-    description: Teleport a player to you.
+    description: Teletrasporta un giocatore da te.
     permission: et.admin.tphere
     executable by: player
     suggestions:
-        set the suggestions for offline player argument to all players
+        set the suggestions for offline player argument to suggestOnline(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tphere")
@@ -460,12 +673,12 @@ command /tphere [<target: offline player>]:
             send "{@prefix} %tg(player, player, "tp", "error.self_teleport", "&c")%"
             stop
         etTeleport({_target}, player's location)
-        tpMsgV(player, "teleport.brought_to_you", "&6", "player", "&c%{_target}%")
+        tpMsgV(player, "teleport.brought_to_you", "&6", "player", "&c%nick({_target})%")
         set {_k} to "teleport.brought_by.%tc_gender({_target})%"
-        tpMsgG({_target}, player, {_k}, "&6", "&c%player%")
+        tpMsgG({_target}, player, {_k}, "&6", "&c%nick(player)%")
 
 command /tprandom:
-    description: Teleport to a random location.
+    description: Teletrasportati in una posizione casuale.
     aliases: /tpr
     executable by: player
     trigger:
@@ -506,6 +719,17 @@ command /tprandom:
                 stop
             set {_x} to floor((random number between 0 and 1) * (2 * {_radius} + 1)) - {_radius}
             set {_z} to floor((random number between 0 and 1) * (2 * {_radius} + 1)) - {_radius}
+            # Lontano dal bordo del chunk: i controlli sui blocchi vicini non devono caricarne altri
+            set {_x} to (floor({_x} / 16) * 16) + max(1, min(14, {_x} - (floor({_x} / 16) * 16)))
+            set {_z} to (floor({_z} / 16) * 16) + max(1, min(14, {_z} - (floor({_z} / 16) * 16)))
+            # Il chunk viene generato in background, senza bloccare il server
+            set {_chunk} to {_w}.getChunkAtAsync(floor({_x} / 16), floor({_z} / 16))
+            loop 100 times:
+                if {_chunk}.isDone() is true:
+                    stop loop
+                wait 2 ticks
+            if {_chunk}.isDone() is false:
+                continue
             set {_ok} to false
             if {_dim} is "overworld":
                 set {_ground} to highest solid block at location({_x}, 100, {_z}, {_w})
@@ -534,6 +758,12 @@ command /tprandom:
                                     set {_y} to 0
                     subtract 1 from {_y}
             if {_ok} is true:
+                if player is not online:
+                    delete {-et.tpr_searching::%player%}
+                    stop
+                if tpBusy(player, player) is true:
+                    delete {-et.tpr_searching::%player%}
+                    stop
                 set {_dest} to location({_x} + 0.5, (y-coord of {_ground}) + 1, {_z} + 0.5, {_w})
                 etTeleport(player, {_dest})
                 set {-et.tpr_cooldown::%player%} to now
@@ -549,12 +779,12 @@ command /tprandom:
 
 command /top [<target: offline player>]:
     usage: {@prefix} &c/top
-    description: Go to the highest block.
+    description: Vai al blocco più in alto.
     permission: et.admin.top
     executable by: player and console
     suggestions:
         if sender has permission "et.admin.top":
-            set the suggestions for the offline player argument to all players
+            set the suggestions for the offline player argument to suggestOnline(sender)
         else:
             set the suggestions for the offline player argument to ""
     trigger:
@@ -569,6 +799,7 @@ command /top [<target: offline player>]:
             if {_b} is not set:
                 tpMsg(player, "top.already_you")
                 stop
+            etWake(player)
             teleport player to {_b}
             tpMsgG(player, player, "top.done", "&a")
             stop
@@ -580,28 +811,29 @@ command /top [<target: offline player>]:
                 tpSelf(player)
                 stop
         if {_target} is flying:
-            tpMsgV(sender, "top.flying_player", "&c", "player", "&6%{_target}%")
+            tpMsgV(sender, "top.flying_player", "&c", "player", "&6%nick({_target})%")
             stop
         set {_b} to tpTopBlock({_target})
         if {_b} is not set:
-            tpMsgV(sender, "top.already_player", "&c", "player", "&6%{_target}%")
+            tpMsgV(sender, "top.already_player", "&c", "player", "&6%nick({_target})%")
             stop
+        etWake({_target})
         teleport {_target} to {_b}
         if sender is a player:
-            tpMsgV(sender, "top.done_other", "&a", "player", "&e%{_target}%")
-            tpMsgG({_target}, {_target}, "top.by_player", "&a", "&e%player%")
+            tpMsgV(sender, "top.done_other", "&a", "player", "&e%nick({_target})%")
+            tpMsgG({_target}, {_target}, "top.by_player", "&a", "&e%nick(player)%")
         else:
             set {_con} to "%colored "&e"%%tc({_target}, "label.console")%"
             send "{@prefix} %tgv({_target}, {_target}, "tp", "top.by_console", "&a", "console", {_con})%" to {_target}
 
 command /tpoffline [<target: offline player>]:
     usage: {@prefix} &c/tpoffline
-    description: Teleport to a player's last known location.
+    description: Teletrasportati all'ultima posizione conosciuta di un giocatore.
     permission: et.admin.tpoffline
     aliases: /tpoffl
     executable by: player
     suggestions:
-        set the suggestions for the offline player argument to {players::*}
+        set the suggestions for the offline player argument to suggestKnown(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tpoffline")
@@ -610,32 +842,32 @@ command /tpoffline [<target: offline player>]:
             tpSelf(player)
             stop
         if {et.last_online_loc.%{_target}%} is not set:
-            tpMsgV(player, "error.no_known_location", "&c", "player", "&6%{_target}%")
-            tpMsg(player, "error.maybe_online")
+            tpMsgV(player, "error.no_known_location", "&c", "player", "&6%nick({_target})%")
+            tpMsgG(player, {_target}, "error.maybe_online", "&c")
             stop
         etTeleport(player, {et.last_online_loc.%{_target}%})
-        tpMsgG(player, player, "teleport.known_location", "&6", "&c%{_target}%")
+        tpMsgG(player, player, "teleport.known_location", "&6", "&c%nick({_target})%")
 
 command /tpofflinehere [<target: offline player>]:
     usage: {@prefix} &c/tpofflinehere
-    description: Move a player's last known location to you.
+    description: Sposta l'ultima posizione conosciuta di un giocatore alla tua.
     permission: et.admin.tpofflinehere
     aliases: /tpofflhere
     executable by: player
     suggestions:
-        set the suggestions for the offline player argument to {players::*}
+        set the suggestions for the offline player argument to suggestKnown(sender)
     trigger:
         if {_target} is not set:
             tpUsage(sender, "/tpofflinehere")
             stop
         if {_target} is online:
-            tpMsgV(player, "error.target_is_online", "&c", "player", "&6%{_target}%")
+            tpMsgV(player, "error.target_is_online", "&c", "player", "&6%nick({_target})%")
             stop
         set {et.last_online_loc.%{_target}%} to player's location
-        tpMsgV(player, "teleport.offline_moved", "&6", "player", "&c%{_target}%")
+        tpMsgV(player, "teleport.offline_moved", "&6", "player", "&c%nick({_target})%")
 
 command /tphelp:
-    description: List the teleport commands.
+    description: Mostra la lista dei comandi per il teletrasporto.
     executable by: player and console
     trigger:
         set {_p} to tc_arg(sender, "global", "argument.player")
@@ -659,18 +891,20 @@ command /tphelp:
             tpHelp(sender, "/top %{_p}%", "console_top")
             tpHelp(sender, "/tptoggle %{_p}%", "console_tptoggle")
             tpHelp(sender, "/tpinfo %{_p}%", "console_tpinfo")
-        tpHelp(sender, "/tphelp", "tphelp")
+        tpHelp(sender, "/tphelp", "this_list")
         send ""
 
 # ---------------------- ZONA DEBUG ----------------------
-
 command /resetalltpsettings [<target: offline player>]:
     permission: debug.commands
     suggestions:
-        set the suggestions for the offline player argument to {players::*}
+        set the suggestions for the offline player argument to suggestKnown(sender)
     trigger:
         set {_t} to {_target}
         if {_target} is not set:
+            if sender is not a player:
+                tr_send(sender, "%{-server.prefix::debug}%", "global", "error.player_name_required", "&c")
+                stop
             set {_t} to player
             if {@can_receive_others_tp_requests} is not true:
                 {@can_receive_others_tp_requests_toggle_silent}
@@ -685,5 +919,76 @@ command /resetalltpsettings [<target: offline player>]:
         if {_target} is not set:
             send "%{-server.prefix::debug}% %tr(sender, "tp", "debug.own_deleted", "&f")%"
         else:
-            set {_v} to "%{_target}%"
+            set {_v} to nick({_target})
             send "%{-server.prefix::debug}% %trv(sender, "tp", "debug.player_deleted", "&f", "player", {_v})%"
+
+# ---------------------- EVENTI ----------------------
+
+on join:
+    if {-et.tp_requests_totalcount::%player%} is not set:
+        set {-et.tp_requests_totalcount::%player%} to 0
+    if {-et.tp_requests_count::%player%} is not set:
+        set {-et.tp_requests_count::%player%} to 0
+    if {-et.tphere_requests_count::%player%} is not set:
+        set {-et.tphere_requests_count::%player%} to 0
+    if {et.last_online_loc.%player%} is set:
+        # Serve solo se la posizione è stata cambiata mentre era offline (/tpofflinehere):
+        # un teletrasporto inutile farebbe scendere il giocatore dal suo veicolo
+        set {_l} to {et.last_online_loc.%player%}
+        set {_moved} to true
+        if world of {_l} is world of player:
+            if distance between {_l} and player's location < 2:
+                set {_moved} to false
+        if {_moved} is true:
+            teleport player to {_l}
+        delete {et.last_online_loc.%player%}
+        delete {-et.last_loc.%player%} # Commentare se si rivuole il /back con l'ultima posizione prima di uscire al rientro
+    delete {et.last_loc.%player%}
+
+on quit:
+    set {et.last_online_loc.%player%} to player's location
+    delete {-et.back_searching::%player%}
+    delete {-et.back_protect::%player%}
+    tpClearRequests(player)
+
+# Se il server si chiude senza /stop (es. Ctrl + C), "on quit" non parte per chi è ancora dentro
+on skript stop:
+    loop all players:
+        set {et.last_online_loc.%loop-player%} to loop-player's location
+
+on teleport:
+    if teleport cause is command or plugin:
+        set {-et.last_loc.%player%} to player's location
+        delete {-et.back_death::%player%}
+
+on death of player:
+    set {-et.last_loc.%victim%} to victim's location
+    set {-et.back_death::%victim%} to true
+    delete {-et.back_protect::%victim%}
+
+on load:
+    delete {-et.back_searching::*}
+
+# Chi è appena tornato con /back dove è morto non subisce danni per qualche secondo (il vuoto resta letale)
+on damage of player with priority lowest:
+    if {-et.back_protect::%victim%} is not set:
+        stop
+    if {-et.back_protect::%victim%} is in the past:
+        delete {-et.back_protect::%victim%}
+        stop
+    if damage cause is void:
+        stop
+    if isInDuel(victim) is true:
+        stop
+    # Nell'Arena gli avversari possono colpirlo: protegge solo da lava, cadute, mob e simili
+    if arenaIn(victim) is true:
+        if attacker is a player:
+            stop
+    cancel event
+
+# Chi attacca rinuncia alla protezione (non nell'Arena, dove non lo protegge dagli altri giocatori)
+on damage with priority lowest:
+    if attacker is a player:
+        if attacker is not victim:
+            if arenaIn(attacker) is false:
+                delete {-et.back_protect::%attacker%}

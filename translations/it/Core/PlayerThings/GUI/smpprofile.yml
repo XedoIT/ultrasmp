@@ -1,8 +1,6 @@
 common:
-  feature_unavailable:
-    line_1: "Funzionalità non disponibile."
-    line_2: "Riprova più tardi."
   available_with_update: "Disponibile con il {update}."
+  feature_not_available: "Funzionalità non disponibile."
 
 hint:
   view_more_info: "Clicca per altre informazioni."
@@ -21,6 +19,7 @@ message:
 
 stats:
   label:
+    real_name: "Nome vero"
     health: "Vita"
     extra_health: "Vita aggiuntiva"
     wisdom: "Saggezza"
@@ -70,7 +69,7 @@ profile_gui:
     name: "Livelli SMP"
     lore:
       line_1: "Sali di livello giocando all'interno"
-      line_2: "dell'{server}, sbloccando nuovi"
+      line_2: "della {server}, sbloccando nuovi"
       line_3: "cosmetici, vantaggi e funzionalità"
       line_4: "che amplieranno la tua esperienza"
       line_5: "di gioco."
@@ -91,10 +90,9 @@ profile_gui:
       line_1: "Butta qui le cose che"
       line_2: "non ti servono più."
   server_utility:
-    name: "Utilità Server"
     lore:
-      line_1: "Gestisci difficoltà, ora di gioco e"
-      line_2: "modalità di gioco dei giocatori."
+      line_1: "Gestisci server, giocatori, Spy,"
+      line_2: "difficoltà, ora e modalità di gioco."
   settings:
     lore:
       line_1: "Modifica le impostazioni dell'SMP"
@@ -112,10 +110,10 @@ profile_gui:
       line_2: "di sopravvivenza conquistando"
       line_3: "e dominando la classifica"
       line_4: "generale della {server}."
-    current_position: "Al momento sei al {position}° posto."
+    current_position: "Al momento sei in {position}ª posizione."
     click_for_more:
       line_1: "Clicca per avere un quadro"
-      line_2: "più completo sulle tue abilità."
+      line_2: "più completo delle tue abilità."
   enderchest:
     name: "Enderchest"
     locked_tag: "BLOCCATO"
@@ -124,6 +122,9 @@ profile_gui:
     locked_info:
       line_1: "Devi raccoglierne almeno"
       line_2: "una per aprirla da qui."
+
+enderchest_gui:
+  title: "La tua Enderchest"
 
 equipment_gui:
   title: "Equipaggiamento e Statistiche"
@@ -146,11 +147,9 @@ equipment_gui:
   off_hand:
     name: "Mano secondaria"
     line_1: "Non hai oggetti nella seconda mano."
-    line_2: "Tieni qualcosa per visualizzarlo qui."
   main_hand:
     name: "Mano principale"
     line_1: "Non hai nulla in mano."
-    line_2: "Tieni qualcosa per visualizzarlo qui."
   fame_and_reputation:
     name: "Fama & Reputazione"
     next_reputation:
@@ -164,6 +163,7 @@ equipment_gui:
     name: "Statistiche sanguinarie"
   gathering_stats:
     name: "Statistiche di raccolta"
+  empty_hand_hint: "Tieni qualcosa per visualizzarlo qui."
 
 trash_gui:
   emptied: "Cestino svuotato!"

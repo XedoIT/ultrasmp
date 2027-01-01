@@ -6,15 +6,27 @@ common:
   settings: "Impostazioni"
   answer_yes: "Sì"
   answer_no: "No"
+  you: "Tu"
+  you_are_ghost: "Sei un fantasma!"
   never: "Mai"
   line_to_teleport: "per teletrasportarti."
   selected: "SELEZIONATO!"
   to_select: "Clicca per selezionare."
+  unknown_player: "Sconosciuto"
+  unknown_dimension: "Sconosciuta"
+  server_utility: "Utilità Server"
+  # {season} = season name, {time} = e.g. "12 giorni"
+  next_season: "Prossima stagione: {season} (tra {time})"
 
 argument:
   # Name of a command argument. The < > or [ ] around it are added by the script
   player: "giocatore"
   new_name: "nuovo nome"
+  number: "numero"
+  whole_number: "numero intero"
+  minutes: "minuti"
+  duration: "durata"
+  command: "comando"
 
 command:
   # {command} = command syntax
@@ -34,6 +46,7 @@ field:
   owner: "Proprietario"
   position: "Posizione"
   dimension: "Dimensione"
+  playtime_hours: "Ore di gioco"
   created_date: "Data creazione"
   last_used: "Ultimo utilizzo"
   reason: "Motivo"
@@ -94,6 +107,13 @@ stat:
   biome: "Bioma"
   inventory: "Inventario"
 
+# Date, time and season lines (/calendar and RealisticSeasons)
+season_info:
+  date: "Data: {date}"
+  time: "Ora: {time}"
+  current_season: "Stagione attuale: {season}"
+  outside_temperature: "Temperatura esterna: {temperature}"
+
 label:
   note: "NOTA"
   warning: "ATTENZIONE!"
@@ -102,6 +122,7 @@ label:
   fame: "Fama"
   reputation: "Reputazione"
   console: "console"
+  instructions: "ISTRUZIONI"
 
 toggle:
   enabled: "Hai attivato: {setting}."
@@ -115,7 +136,8 @@ error:
   players_only: "Solo i giocatori possono eseguire questo comando."
   incomplete_command: "Comando incompleto."
   unknown_parameter: "Parametro sconosciuto."
-  unknown_command: "Comando sconosciuto!"
+  unknown_command: "Comando sconosciuto."
+  no_data: "Non ho trovato dati per {player}."
   incomplete_or_unknown: "Comando incompleto o parametro sconosciuto."
   no_extra_parameters: "Questo comando non richiede parametri aggiuntivi."
   number_greater_than_zero: "Il numero deve essere maggiore di 0!"
@@ -123,6 +145,7 @@ error:
   self_target:
     male: "Non puoi eseguire questo comando su te stesso!"
     female: "Non puoi eseguire questo comando su te stessa!"
+  try_later: "Riprova più tardi."
 
 effect:
   unluck: "Sfortuna"
@@ -192,16 +215,41 @@ ranks:
     male: "Nerd"
     female: "Nerd"
 
+# Kick screen shown when the server is about to close. Lines 1 and 2 form one sentence
+shutdown_screen:
+  line_1: "La {server} verrà chiusa a momenti,"
+  # Used instead of line 1 when the server restarts
+  restart_line_1: "La {server} verrà riavviata a momenti,"
+  line_2: "pertanto, {early_exit}."
+  early_exit: "ho anticipato la tua uscita"
+
 button:
   accept: "ACCETTA"
   deny: "RIFIUTA"
   cancel: "ANNULLA"
+  block: "BLOCCA"
 
 request:
   # {time} = e.g. "30 secondi"
-  time_to_accept: "Ha {time} per accettare."
+  # male/female = gender of the other player
+  time_to_accept:
+    male: "Ha {time} per accettare."
+    female: "Ha {time} per accettare."
   you_have_time_to_accept: "Hai {time} per accettare."
   to_cancel: "Per annullare la richiesta:"
+  accept_hover: "Clicca per accettare la richiesta di {player}"
+  deny_hover: "Clicca per rifiutare la richiesta di {player}"
+  block_hover: "Clicca per bloccare {player}"
+  you_accepted: "Hai accettato la richiesta di {player}."
+  # male/female = gender of {player}
+  player_quit:
+    male: "{player} è uscito dal server: richiesta annullata."
+    female: "{player} è uscita dal server: richiesta annullata."
+  # Shown to both players, followed by the time left. {player} = the other player
+  bossbar:
+    teleport: "Richiesta di teletrasporto: {player}"
+    duel: "Sfida a duello: {player}"
+    trade: "Richiesta di scambio: {player}"
 
 help_list:
   this_list: "Mostra questa lista."
@@ -213,6 +261,12 @@ combat:
   damage_inflicted: "Inflitti"
   damage_suffered: "Subiti"
   arena_wins: "Arene vinte"
+  statistics: "Statistiche"
+  damage: "Danni"
+  # Number of kills in a sentence. one = singular, many = plural
+  kill_count:
+    one: "{count} uccisione"
+    many: "{count} uccisioni"
 
 difficulty:
   name:
@@ -221,7 +275,7 @@ difficulty:
     normal: "Normale"
     hard: "Difficile"
     hardcore: "Hardcore"
-    
+
 pvp:
   status:
     enabled: "PvP abilitato"
@@ -242,3 +296,26 @@ uptime:
   online_since: "Il server è online da {days}, {hours}, {minutes} e {seconds} ({start_date})."
   action_bar:
     server_uptime: "Tempo di attività server: {time}"
+
+notification:
+  disable_in_settings: "Puoi disattivare questa notifica dalle {settings_link}, nel tuo {profile_name}."
+  settings_link_hover: "Clicca per aprire le impostazioni"
+
+name:
+  allowed_characters: "Puoi usare soltanto lettere {not} accentate, numeri, trattini e trattini bassi."
+  not_word: "NON"
+
+beta_notice:
+  title: "AVVISO {server}"
+  still_in_beta: "Il server è ancora in {beta_label} e potresti riscontrare {bugs_label} e {instability_label}."
+  features_may_change: "Le funzionalità potrebbero {may_change_label} o {may_be_removed_label} durante lo sviluppo."
+  check_progress: "Puoi controllare la {progress_table_label} cliccando {link_label}."
+  read_changelog: "Puoi consultare l'{latest_changelog_label} cliccando {link_label}."
+  term:
+    beta: "BETA"
+    bugs: "bug"
+    instability_problems: "problemi di instabilità"
+    may_change: "subire modifiche"
+    may_be_removed: "essere rimosse"
+    progress_table: "tabella dei progressi"
+    latest_changelog: "ultimo changelog"

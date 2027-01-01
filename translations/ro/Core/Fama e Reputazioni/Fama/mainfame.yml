@@ -1,60 +1,71 @@
 activity:
-  playtime: "TEMPO DI GIOCO"
-  sale: "VENDITA"
-  purchase: "ACQUISTO"
+  playtime: "TIMP DE JOC"
+  sale: "VÂNZARE"
+  purchase: "ACHIZIȚIE"
+  fishing: "PESCUIT"
+  raid: "INVAZIE"
+
 playtime:
   # {fame} = amount of Fame (e.g. 50 Fame)
-  reward: "+{fame}! (Tempo di gioco)"
-  disabled: "Non posso assegnare la Fama ai giocatori perché l'assegnazione automatica è disattivata!"
+  reward: "+{fame}! (Timp de joc)"
+  disabled: "Nu pot acorda Faimă jucătorilor deoarece acordarea automată este dezactivată!"
   # {here} = clickable word "here"
-  click_to_enable: "Per attivarla, clicca {here}."
+  click_to_enable: "Pentru a o activa, dă click {here}."
+
 balance:
-  own: "Hai accumulato {fame}."
-  other: "{player} ha accumulato {fame}."
+  own: "Ai acumulat {fame}."
+  other: "{player} a acumulat {fame}."
+
 top:
-  title: "TOP 5 FAMA"
+  title: "TOP 5 FAIMĂ"
+
 reset:
-  own: "Hai azzerato la tua Fama."
-  own_empty: "Non possiedi Fama!"
-  players_only: "Solo i giocatori possono azzerare la propria Fama."
-  done: "Hai azzerato la Fama di {player}."
-  by_player: "{player} ha azzerato la tua Fama."
-  by_console: "La {console} ha azzerato la tua Fama."
-  target_empty: "{player} non possiede Fama!"
+  own: "Ți-ai resetat Faima."
+  own_empty: "Nu ai Faimă!"
+  players_only: "Doar jucătorii își pot reseta propria Faimă."
+  done: "Ai resetat Faima lui {player}."
+  by_player: "{player} ți-a resetat Faima."
+  by_console: "Faima ta a fost resetată de {console}."
+  target_empty: "{player} nu are Faimă!"
+
 set:
-  done: "Hai impostato la Fama di {player} a {amount}."
-  by_player: "{player} ha impostato la tua Fama a {amount}. Adesso hai {total} Fama."
-  by_console: "La {console} ha impostato la tua Fama a {amount}. Adesso hai {total} Fama."
+  done: "Ai setat Faima lui {player} la {amount}."
+  by_player: "{player} ți-a setat Faima la {amount}. Acum ai {total} Faimă."
+  by_console: "Faima ta a fost setată la {amount} de {console}. Acum ai {total} Faimă."
+
 add:
-  done: "Hai aggiunto {fame} alla Fama totale di {player}."
-  by_player: "{player} ha aggiunto {fame} alla tua Fama totale. Adesso hai {total} Fama."
-  by_console: "La {console} ha aggiunto {fame} alla tua Fama totale. Adesso hai {total} Fama."
-  zero: "Che senso ha aggiungere 0 Fama?"
+  done: "Ai adăugat {fame} la Faima totală a lui {player}."
+  by_player: "{player} a adăugat {fame} la Faima ta totală. Acum ai {total} Faimă."
+  by_console: "La Faima ta totală au fost adăugate {fame} de {console}. Acum ai {total} Faimă."
+  zero: "Ce sens are să adaugi 0 Faimă?"
+
 remove:
-  done: "Hai rimosso {fame} dalla Fama totale di {player}."
-  by_player: "{player} ha rimosso {fame} dalla tua Fama totale. Adesso hai {total} Fama."
-  by_console: "La {console} ha rimosso {fame} dalla tua Fama totale. Adesso hai {total} Fama."
-  zero: "Che senso ha togliere 0 Fama?"
+  done: "Ai scăzut {fame} din Faima totală a lui {player}."
+  by_player: "{player} a scăzut {fame} din Faima ta totală. Acum ai {total} Faimă."
+  by_console: "Din Faima ta totală au fost scăzute {fame} de {console}. Acum ai {total} Faimă."
+  zero: "Ce sens are să scazi 0 Faimă?"
+
 pay:
-  received: "Hai ricevuto {fame} da {player}."
-  sent: "Hai pagato {fame} a {player}."
-  not_enough: "Non hai abbastanza Fama per effettuare questo pagamento!"
-  zero: "Che senso ha pagare 0 Fama?"
+  received: "Ai primit {fame} de la {player}."
+  sent: "I-ai plătit {fame} lui {player}."
+  not_enough: "Nu ai destulă Faimă pentru a face această plată!"
+  zero: "Ce sens are să plătești 0 Faimă?"
   # Server log file
-  log: "[TRANSAZIONE FAMA] {player} ha pagato {fame} a {target}."
+  log: "[TRANZACȚIE FAIMĂ] {player} i-a plătit {fame} lui {target}."
+
 idle:
-  message: "Assegnazione automatica della Fama {status}."
-  status_enabled: "attivata"
-  status_disabled: "disattivata"
+  message: "Acordarea automată a Faimei {status}."
+  status_enabled: "activată"
+  status_disabled: "dezactivată"
+
 help:
-  balance: "Visualizza quanta Fama possiedi."
-  top: "Consulta la top 5 dei giocatori con più Fama."
-  pay: "Paga un giocatore utilizzando la tua Fama."
-  help: "Mostra questa lista comandi."
-  check: "Controlla quanta Fama ha un giocatore."
-  reset: "Azzera la tua Fama o quella di un giocatore."
-  reset_other: "Azzera la Fama di un giocatore."
-  set: "Imposta il valore della Fama di un giocatore."
-  add: "Aggiungi Fama a un giocatore."
-  remove: "Rimuovi Fama da un giocatore."
-  idle: "Attiva o disattiva l'assegnazione automatica della Fama ai giocatori."
+  balance: "Afișează câtă Faimă ai."
+  top: "Consultă topul celor 5 jucători cu cea mai multă Faimă."
+  pay: "Plătește un jucător folosind Faima ta."
+  check: "Verifică câtă Faimă are un jucător."
+  reset: "Resetează Faima ta sau pe cea a unui jucător."
+  reset_other: "Resetează Faima unui jucător."
+  set: "Setează valoarea Faimei unui jucător."
+  add: "Adaugă Faimă unui jucător."
+  remove: "Scade Faimă unui jucător."
+  idle: "Activează sau dezactivează acordarea automată a Faimei către jucători."

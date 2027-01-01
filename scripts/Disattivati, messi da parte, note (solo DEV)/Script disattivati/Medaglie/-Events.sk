@@ -1,0 +1,192 @@
+# ==========================================================
+#  MEDAGLIE - EVENTI (conteggio dei progressi e telecinesi degli attrezzi)
+#  Richiede: skript-reflect
+# ==========================================================
+options:
+    prefix: &8[&e&lMEDAGLIE&8]
+    ymin: 70
+    ymax: 160
+
+# Ricorda i minerali e i tronchi piazzati dai giocatori (solo in RAM) per non contarli
+on place of coal ore, deepslate coal ore, iron ore, deepslate iron ore, copper ore, deepslate copper ore, gold ore, deepslate gold ore, nether gold ore, redstone ore, deepslate redstone ore, lapis ore, deepslate lapis ore, emerald ore, deepslate emerald ore, diamond ore, deepslate diamond ore, nether quartz ore, ancient debris, oak log, birch log, dark oak log, spruce log, acacia log, jungle log, mangrove log, cherry log, pale oak log, crimson stem or warped stem:
+    set {-medals.placed::%medalKey(event-block)%} to true
+
+# COSTRUZIONE + telecinesi di TreeKinetor / TreeKinetor Plus
+# (se il giocatore ha già /telekinesis attiva, ci pensa quello script: niente drop doppi)
+on break:
+    if gamemode of player is creative or spectator:
+        stop
+    medalAdd(player, "building")
+    if {telekinesis.%player%} is true:
+        stop
+    if player's tool is a diamond axe or an iron axe:
+        set {_t} to medalItemId(player's tool)
+        if {_t} is "carpenter":
+            if {medals::%player%::carpenter::done} is true:
+                if medalIsWood(event-block) is true:
+                    if player's inventory has enough space for 1 of event-block:
+                        cancel drops
+                        give drops of event-block using player's tool to player
+        else if {_t} is "forestboss":
+            if {medals::%player%::forestboss::done} is true:
+                if medalLogType(event-block) is not "":
+                    if player's inventory has enough space for 1 of event-block:
+                        cancel drops
+                        give drops of event-block using player's tool to player
+
+# ESTRAZIONE + telecinesi del MineKinetor
+on break of coal ore, deepslate coal ore, iron ore, deepslate iron ore, copper ore, deepslate copper ore, gold ore, deepslate gold ore, nether gold ore, redstone ore, deepslate redstone ore, lapis ore, deepslate lapis ore, emerald ore, deepslate emerald ore, diamond ore, deepslate diamond ore, nether quartz ore or ancient debris:
+    if gamemode of player is creative or spectator:
+        stop
+    if {telekinesis.%player%} is not true:
+        if player's tool is a diamond pickaxe:
+            if medalItemId(player's tool) is "mining":
+                if {medals::%player%::mining::done} is true:
+                    if player's inventory has enough space for 1 of event-block:
+                        cancel drops
+                        give drops of event-block using player's tool to player
+    set {_k} to medalKey(event-block)
+    if {-medals.placed::%{_k}%} is set:
+        delete {-medals.placed::%{_k}%}
+        stop
+    medalAdd(player, "mining")
+
+# FALEGNAME + RE DELLA FORESTA
+on break of oak log, birch log, dark oak log, spruce log, acacia log, jungle log, mangrove log, cherry log, pale oak log, crimson stem or warped stem:
+    if gamemode of player is creative or spectator:
+        stop
+    set {_k} to medalKey(event-block)
+    if {-medals.placed::%{_k}%} is set:
+        delete {-medals.placed::%{_k}%}
+        stop
+    set {_t} to medalLogType(event-block)
+    medalAddSub(player, "carpenter", {_t}, 5000, "&aCongratulazioni! &7Hai raccolto &65000 &7blocchi di &b%medalSubLabel({_t})%&7.")
+    if {_t} is "oak" or "birch":
+        set {_biome} to "%biome at location of event-block%"
+        if {_biome} contains "forest":
+            if {_biome} does not contain "dark":
+                medalAddSub(player, "forestboss", {_t}, 3000, "&aCongratulazioni! &7Hai raccolto &63000 &7blocchi di &b%medalSubLabel({_t})% &7nella foresta.")
+
+# MOBICIDA, RE DEGLI INFERI, DOMATORE DI DRAGHI, DEVASTATORE DI SORVEGLIANTI
+on death of living entity:
+    if victim is a player:
+        stop
+    if victim is an armor stand:
+        stop
+    set {_a} to attacker
+    if {_a} is not a player:
+        set {_a} to victim.getKiller()
+    if {_a} is not a player:
+        stop
+    if gamemode of {_a} is creative or spectator:
+        stop
+    medalAdd({_a}, "mobkiller")
+    if victim is a wither:
+        medalAdd({_a}, "netherboss")
+    else if victim is an ender dragon:
+        medalAdd({_a}, "dragontrainer")
+    else if victim is a warden:
+        medalAdd({_a}, "wardenboss")
+
+# OMICIDA e SUICIDA
+on death of player:
+    if {arenacombat} is true:
+        stop
+    if attacker is a player:
+        if attacker is not victim:
+            if gamemode of attacker is survival or adventure:
+                medalAdd(attacker, "murderer")
+    else:
+        if {kill.silent.%victim%} is not set:
+            if gamemode of victim is survival or adventure:
+                medalAdd(victim, "suicide")
+
+# CHIACCHIERONE (priorità monitor: ignora i messaggi cancellati, es. il prompt della GUI Utilità Server)
+on chat with priority monitor:
+    set {_p} to player
+    wait 1 tick
+    medalAdd({_p}, "chatter")
+
+# CONTADINO (conta solo quando il seme/ortaggio viene davvero piazzato)
+on place:
+    if gamemode of player is creative or spectator:
+        stop
+    if {medals::%player%::farmer::done} is true:
+        stop
+    set {_t} to player's tool
+    set {_s} to ""
+    if {_t} is wheat seeds:
+        set {_s} to "wheat"
+    else if {_t} is beetroot seeds:
+        set {_s} to "beetroot"
+    else if {_t} is potato:
+        set {_s} to "potato"
+    else if {_t} is carrot:
+        set {_s} to "carrot"
+    else if {_t} is pumpkin seeds:
+        set {_s} to "pumpkin"
+    else if {_t} is melon seeds:
+        set {_s} to "melon"
+    else if {_t} is cocoa beans:
+        set {_s} to "cocoa"
+    else if {_t} is nether wart:
+        set {_s} to "nether_wart"
+    if {_s} is not "":
+        medalAddSub(player, "farmer", {_s}, 1000, "&aCongratulazioni! &7Hai piantato &61000 &7unità di &2%medalSubLabel({_s})%&7.")
+
+# PESCA (conta i pesci che peschi davvero)
+on fish catch:
+    if fishing state is caught fish:
+        if gamemode of player is creative or spectator:
+            stop
+        if {medals::%player%::fishing::done} is true:
+            stop
+        set {_c} to event.getCaught()
+        if {_c} is a dropped item:
+            set {_n} to {_c}.getItemStack().getType().name()
+            set {_s} to ""
+            if {_n} is "COD":
+                set {_s} to "cod"
+            else if {_n} is "SALMON":
+                set {_s} to "salmon"
+            else if {_n} is "PUFFERFISH":
+                set {_s} to "pufferfish"
+            else if {_n} is "TROPICAL_FISH":
+                set {_s} to "tropical"
+            if {_s} is not "":
+                medalAddSub(player, "fishing", {_s}, 1, "&aGrande! &7Hai pescato il tuo primo pesce: &b%medalSubLabel({_s})%&7.")
+
+# ADDESTRATORE
+on tame:
+    set {_p} to event.getOwner()
+    if {_p} is not a player:
+        stop
+    if gamemode of {_p} is creative or spectator:
+        stop
+    set {_e} to event.getEntity()
+    set {_s} to ""
+    if {_e} is a wolf:
+        set {_s} to "wolf"
+    else if {_e} is a cat:
+        set {_s} to "cat"
+    else if {_e} is a parrot:
+        set {_s} to "parrot"
+    else if {_e} is a llama or a trader llama:
+        set {_s} to "llama"
+    else if {_e} is a horse:
+        set {_s} to "horse"
+    else if {_e} is a mule:
+        set {_s} to "mule"
+    else if {_e} is a donkey:
+        set {_s} to "donkey"
+    if {_s} is not "":
+        medalAddSub({_p}, "taming", {_s}, 1, "&aGrande! &7Hai addomesticato il tuo primo animale: &b%medalSubLabel({_s})%&7.")
+
+# AMANTE DEI CIELI (solo nell'End, solo elitre non lanciate da un giocatore)
+on pickup:
+    if event-item is an elytra:
+        if gamemode of player is survival or adventure:
+            if world of player is "%{-server.world.end}%":
+                if y-coordinate of player is between {@ymin} and {@ymax}:
+                    if event.getItem().getThrower() is not set:
+                        medalAdd(player, "skylover")

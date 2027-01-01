@@ -1,41 +1,102 @@
 # »
 # «
+import:
+    io.papermc.paper.chat.ChatRenderer
+    net.kyori.adventure.text.Component
+    net.kyori.adventure.text.TextReplacementConfig
+    net.kyori.adventure.text.format.NamedTextColor
+    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
+    net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+
 options:
+    # Segnaposti del prefisso, del nome e del messaggio nel formato della chat: vengono sostituiti per ogni destinatario
+    rank_mark: ‹rank›
+    name_mark: ‹name›
+    text_mark: ‹text›
     genre: {genre.%loop-player%}
+
+    mention_sound: play sound "entity.experience_orb.pickup" with volume 1
+
+# Trova il nome solo come parola intera: con il soprannome "Fra" non vanno toccate "fragola" o "Francesco"
+function chatNameRegex(name: string) :: string:
+    return "(?iu)(?<![\p{L}\p{N}_-])\Q%{_name}%\E(?![\p{L}\p{N}_-])"
+
+# Riquadro che compare passando sul nome in chat, nella lingua di chi legge (viewer).
+# Il nome è quello vero: il soprannome si legge già in chat.
+# Chi ha nascosto il proprio profilo (impostazioni Privacy) mostra solo nome e Reputazione
+function chatNameHover(viewer: object, p: player) :: string:
+    # Colore in base al genere, come per i nomi citati in chat
+    set {_c} to "&d"
+    if {genre.%{_p}%} is "%{-server.genre.male}%":
+        set {_c} to "&9"
+    add tc_field({_viewer}, "field.name", "&f%{_p}%", {_c}) to {_l::*}
+    set {_visible} to sGet({_p}, "privacy.can_others_view_self_profile")
+    if {_visible} is true:
+        # Viola scuro e non rosa come altrove: il rosa è già di "Nome" per le femmine
+        add tc_field({_viewer}, "label.fame", "&f%regex({fama::%{_p}%})%", "&5") to {_l::*}
+    add tc_field({_viewer}, "label.reputation", "&f%rk_rank_of({_viewer}, {_p})%", "&a") to {_l::*}
+    if {_visible} is true:
+        set {_hours} to floor(PlaytimeSeconds("total", {_p}) / 3600)
+        add tc_field({_viewer}, "field.dimension", wGuiWorldName("%world of {_p}%"), "&6") to {_l::*}
+        add tc_field({_viewer}, "field.playtime_hours", "&f%regex({_hours})%", "&b") to {_l::*}
+    return colored (join {_l::*} with nl)
 
 # COLORE STANDARD PRIMA DEL PERSONALIZATION UPDATE
 on chat:
-    # Colore a cui tornare dopo il nome (rosso per i fantasmi, come nel loro formato)
-    if {difficulty.info.hardcore_death::%player%} is not true:
-        set {_r} to "&r"
-    else:
-        set {_r} to "&c"
+    # Il messaggio resta sempre un componente: scritto come "%message%" in un testo, i codici dei giocatori (&c, <red>)
+    # diventerebbero colori. Così invece si leggono come sono stati scritti
+    set {_msg} to event.message()
+    set {_plain} to PlainTextComponentSerializer.plainText().serialize({_msg})
 
-    # Nomi dei giocatori citati: colore in base al genere
+    # Nomi dei giocatori citati: colore in base al genere (vale sia il soprannome sia il nome vero)
     loop all players:
-        if message contains "%loop-player%":
+        set {_n} to nick(loop-player)
+        if {_plain} does not partially match chatNameRegex({_n}):
+            set {_n} to "%loop-player%"
+        if {_plain} partially matches chatNameRegex({_n}):
             if {@genre} is "%{-server.genre.male}%":
-                set {_c} to "&9"
+                set {_shown} to Component.text({_n}).color(NamedTextColor.BLUE)
             else:
-                set {_c} to "&d"
-            replace all "%loop-player%" in message with "%{_c}%%loop-player%%{_r}%"
+                set {_shown} to Component.text({_n}).color(NamedTextColor.LIGHT_PURPLE)
+            set {_msg} to {_msg}.replaceText(TextReplacementConfig.builder().match(chatNameRegex({_n})).replacement({_shown}).build())
             if loop-player is not player:
-                play sound "entity.experience_orb.pickup" with volume 1 at loop-player for loop-player
+                {@mention_sound} at loop-player for loop-player
 
-    # Formato della chat (dopo, così contiene il messaggio già colorato)
-    set {_rank} to {rank.prefix.%player%}
+    event.message({_msg})
+
+    # Formato della chat
     set {_marker} to {difficulty.info.hardcore_death.%player%.marker}
-    set {_standard} to "&f%player% &7»&r"
-    set {_inDuel} to "&4[&c⚔&4] &4&l%player% &7»&r"
-    set {_inArena} to "&e[&6🗡&e] &e&l%player% &7»&r"
-    if {difficulty.info.hardcore_death::%player%} is not true:
-        if isInDuel(player) is true:
-            set chat format to "%{_inDuel}% %message%"
-            stop
-        if arenaIn(player) is true:
-            set chat format to "%{_inArena}% %message%"
-            stop
-        else:
-            set chat format to "%{_rank}% %{_standard}% %message%"
+    # L'asterisco dopo il nome indica che è un soprannome
+    set {_name} to nick(player)
+    if {nick::%player%} is set:
+        set {_name} to "%{_name}%*"
+    set {_standard} to "&f{@name_mark} &7»&r"
+    set {_inDuel} to "&4[&c⚔&4] &4&l{@name_mark} &7»&r"
+    set {_inArena} to "&e[&6🗡&e] &e&l{@name_mark} &7»&r"
+    # Nei duelli e nell'Arena il prefisso non c'è
+    set {_has_rank} to true
+    if {difficulty.info.hardcore_death::%player%} is true:
+        set chat format to "{@rank_mark} %{_marker}% &7&o{@name_mark} &f»&c {@text_mark}"
+    else if isInDuel(player) is true:
+        set {_has_rank} to false
+        set chat format to "%{_inDuel}% {@text_mark}"
+    else if arenaIn(player) is true:
+        set {_has_rank} to false
+        set chat format to "%{_inArena}% {@text_mark}"
     else:
-        set chat format to "%{_rank}% %{_marker}% &7&o%player% &f»&c %message%"
+        set chat format to "{@rank_mark} %{_standard}% {@text_mark}"
+
+    # Prefisso della reputazione e riquadro sul nome, nella lingua di chi legge.
+    # Il messaggio si inserisce per ultimo: se contiene un segnaposto, non viene toccato
+    set {_format} to event.renderer()
+    create new section with {_self}, {_source}, {_display}, {_text}, {_viewer} stored in {_methods::render}:
+        set {_line} to {_format}.render({_source}, {_display}, {_text}, {_viewer})
+        if {_has_rank} is true:
+            set {_prefix} to LegacyComponentSerializer.legacySection().deserialize(rk_prefix({_viewer}, {_source}))
+            set {_line} to {_line}.replaceText(TextReplacementConfig.builder().matchLiteral("{@rank_mark}").replacement({_prefix}).once().build())
+        set {_hover} to LegacyComponentSerializer.legacySection().deserialize(chatNameHover({_viewer}, {_source}))
+        set {_shown} to Component.text({_name}).hoverEvent({_hover})
+        set {_line} to {_line}.replaceText(TextReplacementConfig.builder().matchLiteral("{@name_mark}").replacement({_shown}).once().build())
+        return {_line}.replaceText(TextReplacementConfig.builder().matchLiteral("{@text_mark}").replacement({_text}).once().build())
+    set {_renderer} to new proxy instance of ChatRenderer using {_methods::*}
+    event.renderer({_renderer})

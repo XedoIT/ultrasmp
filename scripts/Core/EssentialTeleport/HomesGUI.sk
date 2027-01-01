@@ -5,11 +5,11 @@
 options:
     prefix: &4[&6&lH&e&lO&6&lM&e&lE&6&lS&4]
 
-    confirm_sound: block.note_block.pling
-    error_sound: entity.enderman.teleport
-    click_sound: block.lever.click
-    fav_sound: ui.button.click
-    warp_sound: entity.player.teleport
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    click_sound: play sound "block.lever.click" with volume 1 and pitch 1.5
+    fav_sound: play sound "ui.button.click" with volume 1 and pitch 2
+    warp_sound: play sound "entity.player.teleport" with volume 1 and pitch 0.8
 
     glinted: "{enchantment_glint_override:true}"
 
@@ -312,7 +312,7 @@ function hGuiHomeItem(p: player, n: text, main_slot: boolean = false) :: itemtyp
         set {_fav} to false
     if {_fav} is true:
         set {_i} to {_i} with nbt from {@glinted}
-    set {_wn} to tr({_p}, "homes", "gui.item.unknown_dimension")
+    set {_wn} to tc({_p}, "common.unknown_dimension")
     if {_w} is set:
         set {_wn} to wGuiWorldName("%{_w}%")
     set {_cr} to {_c}.getString("created")
@@ -461,20 +461,20 @@ on inventory click:
                         {@homesort_rev_on}
                     set {-homegui::%player%::page} to 1
                     hGuiBuild(player)
-                    play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                    {@click_sound} at player for player
                     updateHomesGuiSlots(player)
 
             if click type is left mouse button:
                 if {_s} is 2:
                     if {difficulty.info.hardcore_death::%player%} is not true:
-                        #play sound "{@warp_sound}" with volume 1 and pitch 0.8 at player for player
+                        #{@warp_sound} at player for player
                         openWarpsGUI(player)
                     else:
-                        play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                        {@error_sound} at player for player
                         hMsg(player, "gui.message.ghost")
                 else if {_s} is 6:
                     cancel event
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                    {@error_sound} at player for player
                 else if {_s} is 48:
                     openProfileGui(player)
                 else if {_s} is 49:
@@ -488,19 +488,22 @@ on inventory click:
                     {@homesort_rev_off}
                     set {-homegui::%player%::page} to 1
                     hGuiBuild(player)
-                    play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
+                    {@click_sound} at player for player
                     updateHomesGuiSlots(player)
                 else if {_s} is 51:
+                    if hGuiFavCount(player) <= 0:
+                        stop
+                    set {_n} to hGuiClearFavs(player)
                     if {_n} = {@fav_max}:
                         set {_all} to "&c%tr(player, "homes", "gui.message.all_word")%"
                         hMsgV(player, "gui.message.all_favorites_removed", "&6", "all", {_all})
                     else:
                         set {_k} to tc_pkey(player, "gui.message.favorites_removed", {_n})
                         hMsgV(player, {_k}, "&6", "count", "&c%{_n}%")
-                        play sound "{@click_sound}" with volume 1 and pitch 1.5 at player for player
-                        set {-homegui::%player%::ver} to hGuiVersion()
-                        hGuiBuild(player)
-                        updateHomesGuiSlots(player)
+                    {@click_sound} at player for player
+                    set {-homegui::%player%::ver} to hGuiVersion()
+                    hGuiBuild(player)
+                    updateHomesGuiSlots(player)
                 else if {_s} is 52:
                     subtract 1 from {-homegui::%player%::page}
                     updateHomesGuiSlots(player)
@@ -515,7 +518,7 @@ on inventory click:
                     if {_name} is not set:
                         stop
                     if {-homes::%{_u}%::%hKey({_name})%} is not set:
-                        play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                        {@error_sound} at player for player
                         hMsg(player, "gui.message.not_existing")
                         hGuiBuild(player)
                         updateHomesGuiSlots(player)
@@ -523,7 +526,7 @@ on inventory click:
                     set {_c} to hRead({_u}, {_name})
                     set {_loc} to hGetLoc({_c})
                     if {_loc} is not set:
-                        play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                        {@error_sound} at player for player
                         hMsg(player, "error.world_not_loaded")
                         stop
                     close player's inventory
@@ -543,13 +546,13 @@ on inventory click:
                 if {_name} is not set:
                     stop
                 if {-homes::%{_u}%::%hKey({_name})%} is not set:
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                    {@error_sound} at player for player
                     hMsg(player, "gui.message.not_existing")
                     hGuiBuild(player)
                     updateHomesGuiSlots(player)
                     stop
                 if {-homemain::%{_u}%} is hKey({_name}):
-                    play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                    {@error_sound} at player for player
                     if {_name} is "letto":
                         hMsg(player, "main_home.bed_already")
                     else:
@@ -561,7 +564,7 @@ on inventory click:
                     hMsgV(player, "main_home.bed_set", "&6", "bed", {_bed})
                 else:
                     hMsgV(player, "main_home.set", "&6", "home", "&c%{_name}%")
-                play sound "{@confirm_sound}" with volume 1 and pitch 2 at player for player
+                {@confirm_sound} at player for player
                 set {-homegui::%player%::ver} to hGuiVersion()
                 hGuiBuild(player)
                 updateHomesGuiSlots(player)
@@ -572,26 +575,26 @@ on inventory click:
                     set {_name} to hGuiNameAt(player, {_s})
                     if {_name} is set:
                         if {-homes::%{_u}%::%hKey({_name})%} is not set:
-                            play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                            {@error_sound} at player for player
                             hMsg(player, "gui.message.not_existing")
                             hGuiBuild(player)
                             updateHomesGuiSlots(player)
                             stop
                         if {_name} is "letto":
-                            play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                            {@error_sound} at player for player
                             hMsg(player, "gui.message.bed_pinned")
                             stop
                         set {_c} to hRead({_u}, {_name})
                         if {_c}.getBoolean("favorite") is false:
                             if hGuiFavCount(player) >= {@fav_max}:
-                                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                                {@error_sound} at player for player
                                 hMsg(player, "gui.message.favorite_limit")
                                 stop
                         if hToggleFav({_u}, {_name}) is true:
                             hMsgV(player, "gui.message.favorite_added", "&6", "home", "&c%{_name}%")
                         else:
                             hMsgV(player, "gui.message.favorite_removed", "&6", "home", "&c%{_name}%")
-                        play sound "{@fav_sound}" with volume 1 and pitch 2 at player for player
+                        {@fav_sound} at player for player
                         set {-homegui::%player%::ver} to hGuiVersion()
                         hGuiBuild(player)
                         updateHomesGuiSlots(player)

@@ -11,7 +11,6 @@ import:
     java.io.FileWriter
     java.net.URLEncoder
     java.nio.charset.StandardCharsets
-    java.util.Arrays
     org.bukkit.Bukkit
     org.bukkit.Location
     org.bukkit.configuration.file.YamlConfiguration
@@ -20,7 +19,7 @@ options:
     prefix: &4[&6&lH&e&lO&6&lM&e&lE&6&lS&4]
     dir: plugins/Skript/Dati/EssentialTeleport/Homes
 
-# ---------------------- FUNZIONI DI SUPPORTO ----------------------
+# ---------------------- FUNZIONI ----------------------
 
 # Chiave di una casa: minuscola e codificata (sicura per nomi di file e per gli indici delle variabili)
 function hKey(n: text) :: text:
@@ -53,14 +52,14 @@ function hValidName(s: commandsender, n: text) :: boolean:
         return false
     if {_n} does not match "^[A-Za-z0-9_-]+$":
         hMsg({_s}, "name.invalid_characters")
-        set {_not} to "&n%tr({_s}, "homes", "name.not_word")%"
-        hMsgV({_s}, "name.allowed_characters", "&c", "not", {_not})
+        set {_not} to "&n%tc({_s}, "name.not_word")%"
+        tr_sendv({_s}, "{@prefix}", "global", "name.allowed_characters", "&c", "not", {_not})
         return false
     if length of {_n} > 32:
         hMsgV({_s}, "name.too_long", "&c", "max", "32")
         return false
     return true
-    
+
 # Numero con max 2 decimali e almeno ".0" (es. 15 -> "15.0")
 function hNum(n: number) :: text:
     set {_r} to round({_n} * 100) / 100
@@ -314,7 +313,7 @@ function hIsKnown(t: object) :: boolean:
 # Suggerimenti per il primo argomento di /homeinfo: i giocatori per chi ha il permesso, altrimenti le proprie case
 function hInfoNames(s: commandsender) :: objects:
     if {_s} has permission "et.admin.homeinfo":
-        loop {players::*}:
+        loop suggestKnown({_s}):
             add "%loop-value%" to {_l::*}
     else if {_s} is a player:
         loop {-homes::%uuid of {_s}%::*}:
@@ -324,18 +323,17 @@ function hInfoNames(s: commandsender) :: objects:
 # Suggerimenti per il secondo argomento di /homeinfo: le case del giocatore scritto nel primo
 # (solo per chi ha il permesso, oppure se il giocatore è chi sta scrivendo)
 function hHomesOf(s: commandsender, n: text) :: objects:
-    set {_t} to {_n} parsed as offlineplayer
-    if {_t} is set:
-        set {_tu} to "%uuid of {_t}%"
-        set {_ok} to false
-        if {_s} has permission "et.admin.homeinfo":
-            set {_ok} to true
-        else if {_s} is a player:
-            if {_tu} is "%uuid of {_s}%":
-                set {_ok} to true
-        if {_ok} is true:
-            loop {-homes::%{_tu}%::*}:
-                add "%loop-value%" to {_l::*}
+    # Prima il permesso: cercare un giocatore offline può richiedere una chiamata a Mojang
+    if {_s} has permission "et.admin.homeinfo":
+        set {_t} to {_n} parsed as offlineplayer
+        if {_t} is set:
+            set {_tu} to "%uuid of {_t}%"
+    else if {_s} is a player:
+        if {_n} is "%{_s}%":
+            set {_tu} to "%uuid of {_s}%"
+    if {_tu} is set:
+        loop {-homes::%{_tu}%::*}:
+            add "%loop-value%" to {_l::*}
     return {_l::*}
 
 # Mostra le informazioni di una casa. own = true se chi scrive guarda le proprie case
@@ -389,24 +387,23 @@ function hCacheLoad() :: number:
     set {_n} to 0
     set {_d} to new File("{@dir}")
     if {_d}.exists() is true:
-        set {_dl} to Arrays.asList({_d}.listFiles())
-        if {_dl}.size() > 0:
-            loop integers from 0 to {_dl}.size() - 1:
-                set {_pd} to {_dl}.get(loop-value)
-                if {_pd}.isDirectory() is true:
-                    set {_u} to {_pd}.getName()
-                    set {_fl} to Arrays.asList({_pd}.listFiles())
-                    if {_fl}.size() > 0:
-                        loop integers from 0 to {_fl}.size() - 1:
-                            set {_c} to YamlConfiguration.loadConfiguration({_fl}.get(loop-value-2))
-                            set {_nm} to {_c}.getString("name")
-                            if {_nm} is set:
-                                set {_k} to hKey({_nm})
-                                set {-homes::%{_u}%::%{_k}%} to {_nm}
-                                if {_c}.getBoolean("main") is true:
-                                    set {-homemain::%{_u}%} to {_k}
-                    hEnsureLetto({_u})
-                    add 1 to {_n}
+        set {_dirs::*} to ...{_d}.listFiles()
+        loop {_dirs::*}:
+            set {_pd} to loop-value-1
+            if {_pd}.isDirectory() is true:
+                set {_u} to {_pd}.getName()
+                # La cartella può essere vuota (chi ha eliminato la sua ultima casa)
+                set {_files::*} to ...{_pd}.listFiles()
+                loop {_files::*}:
+                    set {_c} to YamlConfiguration.loadConfiguration(loop-value-2)
+                    set {_nm} to {_c}.getString("name")
+                    if {_nm} is set:
+                        set {_k} to hKey({_nm})
+                        set {-homes::%{_u}%::%{_k}%} to {_nm}
+                        add 1 to {_n}
+                        if {_c}.getBoolean("main") is true:
+                            set {-homemain::%{_u}%} to {_k}
+                hEnsureLetto({_u})
     add 1 to {-homegui.version}
     return {_n}
 
@@ -414,11 +411,10 @@ function hCacheLoad() :: number:
 function hDeleteDir(d: object):
     if {_d}.exists() is true:
         if {_d}.isDirectory() is true:
-            set {_fl} to Arrays.asList({_d}.listFiles())
-            if {_fl}.size() > 0:
-                loop integers from 0 to {_fl}.size() - 1:
-                    set {_f} to {_fl}.get(loop-value)
-                    {_f}.delete()
+            set {_files::*} to ...{_d}.listFiles()
+            loop {_files::*}:
+                set {_f} to loop-value
+                {_f}.delete()
         {_d}.delete()
 
 # Se il giocatore ha cambiato nome, aggiorna il nome scritto nelle sue case
@@ -437,52 +433,41 @@ function hSyncOwner(p: player):
             hWrite({_u}, {_c})
     hEnsureLetto({_u})
 
-on load:
-    set {_n} to hCacheLoad()
+function hHelpLine(s: commandsender, syntax: string, key: string):
+    if {_key} is "this_list":
+        set {_d} to tc({_s}, "help_list.this_list", "&7")
+    else:
+        set {_d} to tr({_s}, "homes", "help.%{_key}%", "&7")
+    send " %colored "&f- &6"%%{_syntax}% %colored "&f- "%%{_d}%" to {_s}
 
-on join:
-    hSyncOwner(player)
+# Il server rifiuta il teletrasporto di chi è a letto: prima va svegliato (false = non cambia il punto di rinascita)
+function etWake(p: player):
+    if {_p}.isSleeping() is true:
+        {_p}.wakeup(false)
 
-# ---------------------- LETTO (CASA AUTOMATICA) ----------------------
-
-every 3 seconds:
-    loop all players:
-        set {_p} to loop-player
-        set {_u} to "%uuid of {_p}%"
-        if loop-player's bed exists:
-            if {-homes::%{_u}%::Letto} is not set:
-                set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
-                set {_ok} to hCreate({_u}, "Letto", loop-player's bed location, {_date}, false)
-        else:
-            if {-homes::%{_u}%::Letto} is set:
-                hDelete({_u}, "Letto")
-
-on bed leave:
-    if player's bed exists:
-        set {_u} to "%uuid of player%"
-        set {_bl} to player's bed location
-        if {-homes::%{_u}%::Letto} is not set:
-            set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
-            set {_ok} to hCreate({_u}, "Letto", {_bl}, {_date}, false)
-        else:
-            set {_c} to hRead({_u}, "Letto")
-            set {_oc} to {_c}.getString("coordinates")
-            set {_ow} to {_c}.getString("world")
-            set {_nc} to hCoords({_bl})
-            set {_nw} to {_bl}.getWorld().getName()
-            set {_chg} to false
-            if {_nc} is not {_oc}:
-                set {_chg} to true
-            if {_nw} is not {_ow}:
-                set {_chg} to true
-            if {_chg} is true:
-                hPutLoc({_c}, {_bl})
-                hWrite({_u}, {_c})
+# FUNZIONE PER TELETRASPORTARE GIOCATORE E IL SUO NAMETAG TRA LE DIMENSIONI (vale anche per gli script Warps.sk e TP.sk)
+function etTeleport(p: player, l: location):
+    etWake({_p})
+    set {_pass::*} to passengers of {_p}
+    if {_pass::*} is set:
+        eject passengers of {_p}
+    teleport {_p} to {_l}
+    if world of {_p} is not world of {_l}:
+        wait 1 tick
+        eject passengers of {_p}
+        teleport {_p} to {_l}
+    if {_pass::*} is set:
+        wait 2 ticks
+        loop {_pass::*}:
+            teleport loop-value to {_p}'s location
+        wait 1 tick
+        loop {_pass::*}:
+            add loop-value to passengers of {_p}
 
 # ---------------------- COMANDI ----------------------
 
 command /sethome [<home: text>]:
-    description: Create a home at your location.
+    description: Crea una casa alla tua posizione.
     executable by: player
     trigger:
         if {_home} is not set:
@@ -507,7 +492,7 @@ command /sethome [<home: text>]:
             hMsg(sender, "name.already_used")
 
 command /delhome [<home: text>]:
-    description: Delete one of your homes.
+    description: Elimina una delle tue case.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
@@ -528,7 +513,7 @@ command /delhome [<home: text>]:
         hMsgV(sender, "message.deleted", "&c", "home", "&6%{_name}%")
 
 command /home [<home: text>]:
-    description: Teleport to one of your homes.
+    description: Teletrasportati a una delle tue case.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
@@ -537,7 +522,7 @@ command /home [<home: text>]:
         if {_home} is not set:
             if size of {-homes::%{_u}%::*} = 0:
                 set {_t} to tr_raw(tr_lang(player), "homes", "error.no_homes")
-                replace all "{command}" with "<click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&e%tr(player, "homes", "argument.home")%&6>&c" in {_t}
+                replace all "{command}" with "<click:suggest_command:'/sethome '>&6&n/sethome</click> &6\<&e%tr(player, "homes", "argument.home")%&6>&c" in {_t}
                 send formatted "{@prefix} &c%{_t}%"
                 stop
             set {_mk} to {-homemain::%{_u}%}
@@ -570,7 +555,7 @@ command /home [<home: text>]:
             hTeleported(player, "home", {_name})
 
 command /movehome [<home: text>]:
-    description: Move one of your homes to your location.
+    description: Sposta una delle tue case alla tua posizione.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
@@ -596,7 +581,7 @@ command /movehome [<home: text>]:
         hMsgV(sender, "message.moved", "&c", "home", "&6%{_name}%")
 
 command /renhome [<home: text>] [<newname: text>]:
-    description: Rename one of your homes.
+    description: Rinomina una delle tue case.
     executable by: player
     suggestions:
         set arg-1's suggestions to {-homes::%player%::*}
@@ -636,7 +621,7 @@ command /renhome [<home: text>] [<newname: text>]:
         hMsgV(sender, "message.renamed", "&c", ("old_name", "new_name"), ("&6%{_old}%", "&6%{_newname}%"))
 
 command /setmainhome [<home: text>]:
-    description: Set your main home.
+    description: Imposta la tua casa principale.
     executable by: player
     suggestions:
         set the suggestions for the text argument to {-homes::%player%::*}
@@ -668,11 +653,11 @@ command /setmainhome [<home: text>]:
 
 command /homes [<target: offline player>]:
     usage: {@prefix} &c/homes
-    description: List your homes.
+    description: Mostra le tue case.
     executable by: player and console
     suggestions:
         if sender has permission "et.admin.homes":
-            set the suggestions for the offline player argument to {players::*}
+            set the suggestions for the offline player argument to suggestKnown(sender)
         else:
             set the suggestions for the offline player argument to ""
     trigger:
@@ -680,18 +665,18 @@ command /homes [<target: offline player>]:
             if {_target} is not set:
                 send "{@prefix} %tc(sender, "error.player_name_required", "&c")%"
                 stop
-            hListOther(sender, "%uuid of {_target}%", "%{_target}%")
+            hListOther(sender, "%uuid of {_target}%", nick({_target}))
             stop
         if {_target} is set:
             if player has permission "et.admin.homes":
                 if {_target} is not player:
-                    hListOther(sender, "%uuid of {_target}%", "%{_target}%")
+                    hListOther(sender, "%uuid of {_target}%", nick({_target}))
                     stop
         set {_u} to "%uuid of player%"
         set {_count} to size of {-homes::%{_u}%::*}
         if {_count} = 0:
             set {_t} to tr_raw(tr_lang(player), "homes", "error.no_homes")
-            replace all "{command}" with "<click:suggest_command:/sethome >&6&n/sethome</click><reset> &6<&e%tr(player, "homes", "argument.home")%&6>&c" in {_t}
+            replace all "{command}" with "<click:suggest_command:'/sethome '>&6&n/sethome</click> &6\<&e%tr(player, "homes", "argument.home")%&6>&c" in {_t}
             send formatted "{@prefix} &c%{_t}%"
             stop
         set {_names} to join {-homes::%{_u}%::*} with ", "
@@ -699,7 +684,7 @@ command /homes [<target: offline player>]:
         hMsgV(sender, {_k}, "&6", ("count", "homes"), ("&e%{_count}%", "&f%{_names}%"))
 
 command /homeinfo [<first: text>] [<second: text>]:
-    description: Show information about a home.
+    description: Mostra le informazioni di una casa.
     executable by: player and console
     suggestions:
         set arg-1's suggestions to hInfoNames(sender)
@@ -708,8 +693,10 @@ command /homeinfo [<first: text>] [<second: text>]:
         set {_h} to tc_arg(sender, "homes", "argument.home")
         if {_first} is not set:
             if sender is a player:
-                set {_pl} to tc_arg(sender, "global", "argument.player", false)
-                tc_usage(sender, "{@prefix}", "error.incomplete_command", "/homeinfo %{_pl}% %{_h}%")
+                # Le case degli altri le può vedere solo lo staff
+                if sender has permission "et.admin.homeinfo":
+                    set {_h} to "%tc_arg(sender, "global", "argument.player", false)% %{_h}%"
+                tc_usage(sender, "{@prefix}", "error.incomplete_command", "/homeinfo %{_h}%")
             else:
                 set {_pl} to tc_arg(sender, "global", "argument.player")
                 tc_usage(sender, "{@prefix}", "error.incomplete_command", "/homeinfo %{_pl}% %{_h}%")
@@ -728,7 +715,7 @@ command /homeinfo [<first: text>] [<second: text>]:
         if {_known} is false:
             send "{@prefix} %tc(sender, "error.player_unknown", "&c")%"
             stop
-        set {_tn} to {_t}.getName()
+        set {_tn} to nick({_t})
         set {_tu} to "%uuid of {_t}%"
         if sender is a player:
             if {_tu} is "%uuid of player%":
@@ -739,12 +726,8 @@ command /homeinfo [<first: text>] [<second: text>]:
                 stop
         hInfo(sender, {_tu}, {_tn}, {_second}, false)
 
-function hHelpLine(s: commandsender, syntax: string, key: string):
-    set {_d} to tr({_s}, "homes", "help.%{_key}%", "&7")
-    send " %colored "&f- &6"%%{_syntax}% %colored "&f- "%%{_d}%" to {_s}
-
 command /homehelp [<text>]:
-    description: List the home commands.
+    description: Mostra la lista dei comandi per le case.
     executable by: player and console
     trigger:
         if arg-1 is set:
@@ -771,34 +754,14 @@ command /homehelp [<text>]:
         else:
             hHelpLine(sender, "/homes %{_p}%", "console_homes")
             hHelpLine(sender, "/homeinfo %{_p}% %{_h}%", "console_homeinfo")
-        hHelpLine(sender, "/homehelp", "homehelp")
+        hHelpLine(sender, "/homehelp", "this_list")
         send ""
 
-
-# FUNZIONE PER TELETRASPORTARE GIOCATORE E IL SUO NAMETAG TRA LE DIMENSIONI (vale anche per gli script Warps.sk e TPA.sk)
-function etTeleport(p: player, l: location):
-    set {_pass::*} to passengers of {_p}
-    if {_pass::*} is set:
-        eject passengers of {_p}
-    teleport {_p} to {_l}
-    if world of {_p} is not world of {_l}:
-        wait 1 tick
-        eject passengers of {_p}
-        teleport {_p} to {_l}
-    if {_pass::*} is set:
-        wait 2 ticks
-        loop {_pass::*}:
-            teleport loop-value to {_p}'s location
-        wait 1 tick
-        loop {_pass::*}:
-            add loop-value to passengers of {_p}
-
-
 # ---------------------- ZONA DEBUG ----------------------
-
 command /reloadhomes:
     permission: debug.commands
     trigger:
+        set {_n} to hCacheLoad()
         set {_k} to tc_pkey(sender, "debug.reloaded", {_n})
         set {_v} to "&e%{_n}%"
         send "%{-server.prefix::debug}% %trv(sender, "homes", {_k}, "&f", "count", {_v})%"
@@ -812,11 +775,10 @@ command /resetallhomes [<target: offline player>]:
         if {_target} is not set:
             set {_d} to new File("{@dir}")
             if {_d}.exists() is true:
-                set {_pl} to Arrays.asList({_d}.listFiles())
-                if {_pl}.size() > 0:
-                    loop integers from 0 to {_pl}.size() - 1:
-                        set {_pd} to {_pl}.get(loop-value)
-                        hDeleteDir({_pd})
+                set {_dirs::*} to ...{_d}.listFiles()
+                loop {_dirs::*}:
+                    set {_pd} to loop-value
+                    hDeleteDir({_pd})
             delete {-homes::*}
             delete {-homemain::*}
             send "%{-server.prefix::debug}% %tr(sender, "homes", "debug.all_deleted", "&f")%"
@@ -827,6 +789,55 @@ command /resetallhomes [<target: offline player>]:
             hDeleteDir({_pd})
             delete {-homes::%{_u}%::*}
             delete {-homemain::%{_u}%}
-            set {_v} to "%{_target}%"
+            set {_v} to nick({_target})
             send "%{-server.prefix::debug}% %trv(sender, "homes", "debug.player_deleted", "&f", "player", {_v})%"
             stop
+
+# ---------------------- EVENTI ----------------------
+
+on load:
+    set {_n} to hCacheLoad()
+
+on join:
+    hSyncOwner(player)
+
+# ---------------------- LETTO (CASA AUTOMATICA) ----------------------
+every 3 seconds:
+    loop all players:
+        set {_p} to loop-player
+        set {_u} to "%uuid of {_p}%"
+        # Con "false" il letto non viene verificato, quindi non viene caricato il suo chunk
+        set {_bed} to {_p}.getRespawnLocation(false)
+        if {_bed} is set:
+            # A chunk non caricato il letto non può essere cambiato
+            if {_bed}.isChunkLoaded() is false:
+                continue
+        if loop-player's bed exists:
+            if {-homes::%{_u}%::Letto} is not set:
+                set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
+                set {_ok} to hCreate({_u}, "Letto", loop-player's bed location, {_date}, false)
+        else:
+            if {-homes::%{_u}%::Letto} is set:
+                hDelete({_u}, "Letto")
+
+on bed leave:
+    if player's bed exists:
+        set {_u} to "%uuid of player%"
+        set {_bl} to player's bed location
+        if {-homes::%{_u}%::Letto} is not set:
+            set {_date} to now formatted as "dd/MM/yyyy, HH:mm"
+            set {_ok} to hCreate({_u}, "Letto", {_bl}, {_date}, false)
+        else:
+            set {_c} to hRead({_u}, "Letto")
+            set {_oc} to {_c}.getString("coordinates")
+            set {_ow} to {_c}.getString("world")
+            set {_nc} to hCoords({_bl})
+            set {_nw} to {_bl}.getWorld().getName()
+            set {_chg} to false
+            if {_nc} is not {_oc}:
+                set {_chg} to true
+            if {_nw} is not {_ow}:
+                set {_chg} to true
+            if {_chg} is true:
+                hPutLoc({_c}, {_bl})
+                hWrite({_u}, {_c})

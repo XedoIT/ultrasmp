@@ -1,0 +1,156 @@
+error:
+  no_back_location: "Nu am găsit o poziție în care să te teleportez!"
+  blocked_you: "{player} ți-a blocat cererile de teleportare."
+  cannot_receive: "{player} nu poate primi cereri de teleportare."
+  recently_asked_to_come: "I-ai cerut recent lui {player} să vină la tine."
+  # male/female = gender of {player}
+  recently_asked_to_go:
+    male: "I-ai cerut recent lui {player} să mergi la el."
+    female: "I-ai cerut recent lui {player} să mergi la ea."
+  wait_before_new_request: "Așteaptă înainte de a trimite o altă cerere de teleportare!"
+  already_sent: "I-ai trimis deja lui {player} o cerere de teleportare!"
+  no_request_from: "{player} nu ți-a trimis recent cereri de teleportare."
+  no_request_to: "Nu i-ai trimis recent lui {player} cereri de teleportare."
+  already_blocked: "Ai blocat deja cererile de teleportare ale lui {player}!"
+  not_blocked: "Nu ai blocat cererile de teleportare ale lui {player}!"
+  no_last_location: "Nu am găsit ultima poziție a lui {player}!"
+  no_known_location: "Nu am găsit ultima poziție cunoscută a lui {player}!"
+  # male/female = gender of the other player
+  maybe_online:
+    male: "Poate că nu există încă sau jucătorul este online."
+    female: "Poate că nu există încă sau jucătorul este online."
+  target_is_online: "Nu poți folosi această comandă dacă {player} este online!"
+  self_teleport:
+    male: "Nu te poți teleporta la tine!"
+    female: "Nu te poți teleporta la tine!"
+
+back:
+  done:
+    male: "Te-am dus la ultima ta poziție."
+    female: "Te-am dus la ultima ta poziție."
+  # Shown when the last location is dangerous (lava, void, fire...) and there is no safe place within 10 blocks
+  searching: "Nu există niciun loc sigur în apropiere de acel punct: caut unul mai departe..."
+  # Shown instead of "done"
+  moved:
+    male: "Ultima ta poziție era periculoasă: te-am dus în cel mai apropiat loc sigur."
+    female: "Ultima ta poziție era periculoasă: te-am dus în cel mai apropiat loc sigur."
+  no_safe_place: "Nu există niciun loc sigur lângă ultima ta poziție: rămâi aici."
+  # Shown when going back to where the player died. {time} = e.g. "10 secondi"
+  protected: "Timp de {time} nu vei primi daune, decât dacă ataci."
+  # Same as above, during the Arena
+  protected_arena: "Timp de {time}, doar ceilalți participanți din Arenă te pot răni."
+
+request:
+  sent: "I-ai trimis lui {player} o cerere de teleportare."
+  sent_here: "I-ai cerut lui {player} să vină la tine."
+  wants_to_come: "{player} ar vrea să vină la tine."
+  # male/female = gender of {player}
+  wants_you_there:
+    male: "{player} ar vrea să mergi la el."
+    female: "{player} ar vrea să mergi la ea."
+  expired_sender: "{player} nu ți-a acceptat cererea de teleportare în timpul limită."
+  expired_target: "Cererea de teleportare de la {player} a expirat."
+
+button:
+  ignore: "IGNORĂ"
+  message: "MESAJ"
+
+hover:
+  ignore: "Click pentru a ignora această cerere"
+  message: "Click pentru a-i scrie lui {player}"
+  teleport: "Click aici pentru a te teleporta"
+
+message:
+  accepted: "{player} ți-a acceptat cererea de teleportare."
+  you_denied: "Ai refuzat cererea lui {player}."
+  denied: "{player} ți-a refuzat cererea de teleportare."
+  you_cancelled: "Ai anulat cererea de teleportare către {player}."
+  # male/female = gender of {player}
+  cancelled:
+    male: "{player} a anulat cererea de teleportare pe care ți-o trimisese."
+    female: "{player} a anulat cererea de teleportare pe care ți-o trimisese."
+  ignored: "Ai ignorat cererea de teleportare a lui {player}."
+  blocked: "De acum, {player} nu îți va mai putea trimite cereri de teleportare."
+  unblocked: "De acum, {player} îți va putea trimite cereri de teleportare."
+
+toggle:
+  console_enabled: "Ai activat primirea cererilor de teleportare pentru {player}."
+  console_disabled: "Ai dezactivat primirea cererilor de teleportare pentru {player}."
+  enabled: "De acum, ceilalți jucători îți vor putea trimite cereri de teleportare."
+  disabled: "De acum, ceilalți jucători nu îți vor mai putea trimite cereri de teleportare."
+
+info:
+  title: "INFO TP"
+  active_requests: "Cereri active ({command})"
+  last_location: "Ultima poziție"
+
+teleport:
+  last_location:
+    male: "Te-am dus la ultima poziție a lui {player}."
+    female: "Te-am dus la ultima poziție a lui {player}."
+  known_location:
+    male: "Te-am dus la ultima poziție cunoscută a lui {player}."
+    female: "Te-am dus la ultima poziție cunoscută a lui {player}."
+  brought_to_you: "L-ai adus pe {player} la tine."
+  # First level = gender of the reader, second level = gender of {player}
+  brought_by:
+    male:
+      male: "{player} te-a adus la el."
+      female: "{player} te-a adus la ea."
+    female:
+      male: "{player} te-a adus la el."
+      female: "{player} te-a adus la ea."
+  offline_moved: "Ai mutat ultima poziție cunoscută a lui {player} la poziția ta."
+
+random:
+  already_searching: "Îți caut deja un loc, așteaptă o clipă!"
+  wrong_world: "Nu poți folosi această comandă în această lume!"
+  cooldown: "Mai trebuie să aștepți {time} înainte de a folosi din nou {command}."
+  searching: "Caut un loc sigur..."
+  done:
+    male: "Te-am dus într-un loc aleatoriu {coordinates}."
+    female: "Te-am dus într-un loc aleatoriu {coordinates}."
+  failed: "Nu am găsit un loc sigur, încearcă din nou!"
+
+top:
+  already_you: "Ești deja în vârf!"
+  already_player: "{player} este deja în vârf!"
+  done:
+    male: "Te-am dus în vârf."
+    female: "Te-am dus în vârf."
+  done_other: "L-am dus pe {player} în vârf."
+  by_player:
+    male: "{player} te-a dus în vârf."
+    female: "{player} te-a dus în vârf."
+  # {console} = global label.console
+  by_console:
+    male: "Ai fost dus în vârf de {console}."
+    female: "Ai fost dusă în vârf de {console}."
+  flying_you: "Această funcție este dezactivată în timp ce zbori."
+  flying_player: "Această funcție este dezactivată dacă {player} zboară."
+
+help:
+  title: "LISTA COMENZILOR PENTRU TELEPORTARE"
+  back: "Te întoarce la poziția ta anterioară, dacă ai una."
+  tpa: "Cere-i unui jucător să mergi la poziția lui."
+  tpahere: "Cere-i unui jucător să vină la poziția ta."
+  tpaccept: "Acceptă cererea de teleportare a unui jucător."
+  tpdeny: "Refuză cererea de teleportare a unui jucător."
+  tpcancel: "Anulează o cerere de teleportare trimisă de tine."
+  tpignore: "Ignoră cererea de teleportare a unui jucător."
+  tpblock: "Împiedică un jucător să îți trimită cereri de teleportare."
+  tpunblock: "Permite din nou unui jucător să îți trimită cereri de teleportare."
+  tprandom: "Teleportează-te într-o poziție aleatorie din lume."
+  tpinfo_admin: "Afișează informațiile de teleportare (ale tale sau ale unui jucător)."
+  tpinfo: "Afișează informațiile tale de teleportare."
+  tphere: "Teleportează instantaneu un jucător la poziția ta."
+  top_admin: "Te teleportează pe tine sau un jucător pe cel mai înalt bloc de la poziția respectivă."
+  tpoffline: "Teleportează-te la ultima poziție cunoscută a unui jucător (doar offline)."
+  tpofflinehere: "Mută ultima poziție cunoscută a unui jucător la poziția ta."
+  console_top: "Teleportează un jucător pe cel mai înalt bloc de la poziția lui."
+  console_tptoggle: "Activează sau dezactivează primirea cererilor de teleportare pentru un jucător."
+  console_tpinfo: "Afișează informațiile de teleportare ale unui jucător."
+
+debug:
+  own_deleted: "Toate datele tale de teleportare au fost șterse."
+  player_deleted: "Toate datele de teleportare ale lui {player} au fost șterse."

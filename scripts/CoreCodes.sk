@@ -1,13 +1,31 @@
 # QUI SI TROVANO TUTTI I COMANDI (LA CUI CREAZIONE DI UNO SCRIPT DEDICATO RISULTEREBBE SUPERFLUO), VARIABILI E FUNZIONI ATTIVE GLOBALI DEL SERVER.
+
 import:
     org.bukkit.event.player.PlayerCommandSendEvent
+    org.bukkit.Bukkit
     net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
     net.minecraft.network.protocol.common.custom.BrandPayload
+
+# ---------------------- MOTD ----------------------
+
+# Testi della lista Multiplayer: uguali per tutti, perché lì la lingua del giocatore non si conosce ancora.
+# La versione è "server_version", qui sotto nelle options. Gli spazi all'inizio servono a centrare le righe
+on server list ping:
+    if {maintenance} is set:
+        set {_line1} to "       &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server_version}%&6]"
+        set {_line2} to "          &4&k0 &6&lMANUTENZIONE IN CORSO! &4&k0"
+        set fake max players count to 1
+        hide all players from the server list
+    else:
+        set {_line1} to "         &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server_version}%&6]"
+        set {_line2} to "            &b&lTRADUZIONI &fe &6&lSOPRANNOMI"
+        #set the fake max players count to (number of all players + 1)
+    set motd to "%{_line1}%%newline%%{_line2}%"
 
 options:
     genre: {genre.%player%}
     genre_arg: {genre.%{_target}%}
-    server_version: "&4&lBETA &7v0.4.2"
+    server_version: "&4&lBETA &7v0.5"
 
     prefix_main: &4[&6&lS&e&lM&6&lP&4]&r
     # prefix_map: &a[&b&lMAPPA&a]
@@ -16,28 +34,610 @@ options:
     server_ip: "mc.ultrasmp.org"
     #server_port: "14901"
 
+    # NOME MODIFICATO BRAND SERVER
+    server_brand: Ultra SMP#-> vanilla
 
-# MOTD
-on server list ping:
-    if {maintenance} is set:
-        set motd to "       &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server_version}%&6]%newline%          &4&k0 &6&lMANUTENZIONE IN CORSO! &4&k0"
-        set fake max players count to 1
-        hide all players from the server list
+    # NASCONDI COMANDI E MESSAGGIO MANCANZA DI PERMESSO
+    hidecmd_prefix: &e[&c&lHIDECMD&e]
+
+    # RISOLUZIONE DIMENSIONE GIOCATORE E AGGIORNAMENTO CAMBIO DI DIMENSIONE
+    dimension: {playerinfo.dimension.%player%}
+
+    # PING
+    prefix_ping: &8[&2&lPING&8]
+
+    # IP
+    ip_prefix: &b[&6&lIP&b]
+
+    # RINOMINA OGGETTO IN MANO
+    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
+    broadcast_sound: play sound "entity.experience_orb.pickup" with volume 1 and pitch 0
+
+    # VELOCITÀ GIOCATORE (fly e walk)
+    flyspeed_prefix: &a[&2&lFS&a]
+    flyspeed_prefix_error: &6[&c&lFS&6]
+    walkspeed_prefix: &a[&2&lWS&a]
+    walkspeed_prefix_error: &6[&c&lWS&6]
+
+# ---------------------- FUNZIONI ----------------------
+
+# TESTI (corecodes.yml)
+function cc(p: object, k: string, base: string = "") :: string:
+    return tr({_p}, "corecodes", {_k}, {_base})
+
+# Messaggio per comandi sconosciuti, nascosti o senza permesso
+function noPermMessage(p: object) :: string:
+    return "{@prefix_main} %tc({_p}, "error.unknown_command", "&c")%"
+
+# Testo di "usage:". error = "" -> solo "Utilizzo: ..."
+function ccPlayerUsage(p: object, prefix: string, cmd: string) :: string:
+    return tc_usage_text({_p}, {_prefix}, "", "/%{_cmd}% %tc_arg({_p}, "global", "argument.player")%")
+
+function ccSpeedUsage(p: object, prefix: string, cmd: string) :: string:
+    set {_player} to tc_arg({_p}, "global", "argument.player")
+    set {_number} to tc_arg({_p}, "global", "argument.number")
+    return tc_usage_text({_p}, {_prefix}, "", "/%{_cmd}% %{_player}% %{_number}%")
+
+# SUGGERIMENTI (TAB) SENZA CHI STA SCRIVENDO
+# Per i comandi che su sé stessi non servono, oppure che senza nome valgono già per chi li esegue
+
+# Giocatori online
+function suggestOnline(s: commandsender) :: objects:
+    loop all players:
+        if loop-player is not {_s}:
+            add loop-player to {_l::*}
+    return {_l::*}
+
+# Tutti quelli entrati almeno una volta
+function suggestKnown(s: commandsender) :: objects:
+    if {_s} is a player:
+        set {_u} to "%uuid of {_s}%"
+    loop {players::*}:
+        if loop-index is not {_u}:
+            add loop-value to {_l::*}
+    return {_l::*}
+
+# Sintassi di /hidecmd
+function hidecmdSyntax(p: object, sub: string) :: string:
+    if {_sub} is "list":
+        return "/hidecmd <&elist&6>"
+    return "/hidecmd <&e%{_sub}%&6> %tc_arg({_p}, "global", "argument.command")%"
+
+function hidecmdUsage(p: object, sub: string) :: string:
+    set {_error} to "error.incomplete_command"
+    if {_sub} is "list":
+        set {_error} to "error.no_extra_parameters"
+    return tc_usage_text({_p}, "{@hidecmd_prefix}", {_error}, hidecmdSyntax({_p}, {_sub}))
+
+function hidecmdHelp(s: commandsender):
+    tr_send({_s}, "{@hidecmd_prefix}", "global", "error.incomplete_or_unknown", "&c")
+    loop "add", "remove" and "list":
+        tc_usage_line({_s}, "{@hidecmd_prefix}", hidecmdSyntax({_s}, loop-value))
+
+# Annuncio di /kill, a ognuno nella propria lingua. k = "self", "by_player" o "by_console"
+function killAnnounce(t: offlineplayer, k: string, killer: string = ""):
+    loop all players:
+        send tgv(loop-player, {_t}, "corecodes", "kill.%{_k}%", "", ("player", "killer"), (nick({_t}), {_killer})) to loop-player
+    send tgv(console, {_t}, "corecodes", "kill.%{_k}%", "", ("player", "killer"), (nick({_t}), {_killer})) to console
+
+# MESSAGGIO DI AVVISO BETA (changelog = false per chi è appena entrato: non ha novità da leggere). Usata anche da Intro.sk
+function betaWarning(p: player, changelog: boolean = true):
+    set {_here} to tc({_p}, "common.here")
+    set {_title} to tcv({_p}, "beta_notice.title", "&e&l", "server", {-server.name_CAPS})
+    set {_beta} to tc({_p}, "beta_notice.term.beta", "&c&l")
+    set {_bugs} to tc({_p}, "beta_notice.term.bugs", "&c")
+    set {_instability} to tc({_p}, "beta_notice.term.instability_problems", "&c")
+    set {_line1} to tcv({_p}, "beta_notice.still_in_beta", "&f", ("beta_label", "bugs_label", "instability_label"), ({_beta}, {_bugs}, {_instability}))
+    set {_change} to tc({_p}, "beta_notice.term.may_change", "&a")
+    set {_removed} to tc({_p}, "beta_notice.term.may_be_removed", "&c")
+    set {_line2} to tcv({_p}, "beta_notice.features_may_change", "&f", ("may_change_label", "may_be_removed_label"), ({_change}, {_removed}))
+    set {_latest} to tc({_p}, "beta_notice.term.latest_changelog", "&e")
+    set {_link} to "<click:open_url:'https://ultrasmp.gitbook.io/wiki/aggiornamenti-e-novita/changelog/2026/dicembre-2026'>&e&n%{_here}%</click>"
+    set {_line3} to tcv({_p}, "beta_notice.read_changelog", "&f", ("latest_changelog_label", "link_label"), ({_latest}, {_link}))
+    set {_table} to tc({_p}, "beta_notice.term.progress_table", "&b")
+    set {_link} to "<click:open_url:'https://github.com/users/XedoIT/projects/1/views/1'>&b&n%{_here}%</click>"
+    set {_line4} to tcv({_p}, "beta_notice.check_progress", "&f", ("progress_table_label", "link_label"), ({_table}, {_link}))
+    send "----------------------------" to {_p}
+    send "" to {_p}
+    send "&6&k0 %{_title}% &6&k0" to {_p}
+    send "" to {_p}
+    send " &6● %{_line1}%" to {_p}
+    send " &6● %{_line2}%" to {_p}
+    send "" to {_p}
+    if {_changelog} is true:
+        send formatted " &6● %{_line3}%" to {_p}
+    send formatted " &6● %{_line4}%" to {_p}
+    send "" to {_p}
+    send "----------------------------" to {_p}
+
+# NASCONDI NOMI NEI PANNELLI DI VETRO DI SFONDO GUI
+function hideTip(i: item) :: item:
+    apply tooltip display component to {_i}:
+        hide_tooltip: true
+    # se l'opzione hide_tooltip non viene riconosciuta, usare questa riga:
+    # set {_i} to {_i} with nbt from "{""minecraft:tooltip_display"":{hide_tooltip:1b}}"
+    return {_i}
+
+# AGGIORNA LO SLOT SOLO SE L'OGGETTO È CAMBIATO
+function setGuiSlot(gui: inventory, s: integer, i: itemtype):
+    set {_old} to slot {_s} of {_gui}
+    if {_old} is {_i}:
+        if item amount of {_old} is item amount of {_i}:
+            stop
+    set slot {_s} of {_gui} to {_i}
+
+# CHIUSURA E RIAVVIO DEL SERVER (/stop, /restart, pulsanti in Utilità Server e AutoShutdownRestart)
+# Avvisa in chat, espelle tutti, poi chiude o riavvia. action = "stop" o "restart". Il riavvio usa "restart-script" in spigot.yml
+# prefix = quello mostrato in chat e nella schermata di espulsione (se manca, quello del server)
+function serverClose(action: string, prefix: string = ""):
+    if {-server.closing} is true:
+        stop
+    set {-server.closing} to true
+    if {_prefix} is "":
+        set {_prefix} to {-server.prefix::main}
+    set {_restart} to false
+    set {_file} to "autoshutdown"
+    if {_action} is "restart":
+        set {_restart} to true
+        set {_file} to "autorestart"
+    loop all players:
+        send "" to loop-player
+        tr_send(loop-player, {_prefix}, {_file}, "announcement.closing_now", "&c")
+        send "" to loop-player
+    send "" to console
+    tr_send(console, {_prefix}, {_file}, "announcement.closing_now", "&c")
+    send "" to console
+    # Il tempo di leggere il messaggio prima dell'espulsione
+    wait 2 seconds
+    loop all players:
+        kick loop-player due to tc_shutdown_screen(loop-player, {_prefix}, {_restart})
+    # Il tempo di salvare i dati di chi è appena uscito e di fermare il tempo di gioco
+    wait 3 seconds
+    if {_restart} is true:
+        Bukkit.spigot().restart()
     else:
-        set motd to "         &e&l%{-server.name_CAPS}% &c[%minecraft version%] &7- &6[%{-server_version}%&6]%newline%&6&lARENA&f, &c&lDUELLI&f, &b&lSCAMBI &fe &6&lTELEPORT UPDATE"
-        #set the fake max players count to (number of all players + 1)
+        stop server
 
+# TEMPO DI GIOCO: va avanti solo se c'è almeno un giocatore online
+# "/rs pausetime" passa da uno stato all'altro e RealisticSeasons ricorda l'ultimo anche dopo un riavvio:
+# il comando va eseguito solo se lo stato attuale è quello sbagliato, altrimenti lo inverte
+function worldTimeSync():
+    set {_rs} to rsPlugin()
+    if {_rs} is not set:
+        stop
+    set {_running} to {_rs}.getTimeManager().hasTime(Bukkit.getWorld("smp"))
+    if size of all players > 0:
+        if {_running} is false:
+            execute console command "/rs pausetime smp"
+            send cc(console, "world_time.running", "&a") to console
+    else if {_running} is true:
+        execute console command "/rs pausetime smp"
+        send cc(console, "world_time.paused", "&c") to console
+
+# PROTEZIONE COMUNE DELLE GUI
+# true se il giocatore ha aperta una GUI del server di sola lettura.
+# Una GUI creata da uno script è una cassa senza "proprietario" (getHolder), a differenza delle casse vere: così
+# ogni GUI, anche futura, è protetta da sola. Chi deve ACCETTARE oggetti va escluso qui (Cestino, Enderchest, Scambi, InvSee)
+function guiLocked(p: player) :: boolean:
+    set {_gui} to {_p}.getOpenInventory().getTopInventory()
+    if "%{_gui}.getType().name()%" is not "CHEST":
+        return false
+    if {_gui}.getHolder(false) is set:
+        return false
+    if {-trade::%{_p}%::gui} is set:
+        return false
+    if {-invsee::%{_p}%::gui} is set:
+        return false
+    if metadata tag "SMPTrashGUI" of {_p} is set:
+        if {_p}'s current inventory is (metadata tag "SMPTrashGUI" of {_p}):
+            return false
+    if metadata tag "SMPEnderGUI" of {_p} is set:
+        if {_p}'s current inventory is (metadata tag "SMPEnderGUI" of {_p}):
+            return false
+    return true
+
+# Lascia nei suggerimenti solo i comandi indicati (cmds = lista di PlayerCommandSendEvent)
+function ccKeepCommands(cmds: object, keep: strings):
+    loop {_keep::*}:
+        if {_cmds}.contains(loop-value) is true:
+            add loop-value to {_found::*}
+    {_cmds}.clear()
+    loop {_found::*}:
+        {_cmds}.add(loop-value)
+
+# Ping colorato in base al valore (GUI del profilo e delle informazioni sui giocatori)
+function pingColored(p: player) :: string:
+    set {_n} to {_p}'s ping
+    if {_n} <= 100:
+        return "&a%{_n}%"
+    if {_n} <= 150:
+        return "&e%{_n}%"
+    if {_n} <= 200:
+        return "&6%{_n}%"
+    return "&c%{_n}%"
+
+# Nome del bioma, senza il prefisso dei datapack (es. "terralith:cave/frostfire_caves" -> "Frostfire Caves")
+function biomeName(p: player) :: string:
+    set {_b} to placeholder "player_biome_capitalized" from {_p}
+    if {_b} contains ":":
+        set {_b} to last element of split {_b} at ":"
+        if {_b} contains "/":
+            set {_b} to last element of split {_b} at "/"
+        replace all "_" with " " in {_b}
+        return {_b} in strict title case
+    return "%{_b}%"
+
+# MESSAGGI PREDEFINITI DI INGRESSO E USCITA DAL SERVER (PRIMA DEL PERSONALIZATION UPDATE)
+function joinAnnounce(p: player, first: boolean):
+    loop all players:
+        set {_viewer} to loop-player
+        # Al join il client potrebbe non aver ancora inviato la lingua: uso quella salvata.
+        # Al primo ingresso non ce n'è una: vale quella del client
+        if loop-player is {_p}:
+            if {_first} is not true:
+                set {_viewer} to tr_pcode({_p})
+        send joinText({_viewer}, {_p}, {_first}) to loop-player
+    send joinText(console, {_p}, {_first}) to console
+
+function joinText(viewer: object, p: player, first: boolean) :: string:
+    if {_first} is true:
+        set {_t} to trv({_viewer}, "corecodes", "join_message.first_time", "&e", "player", "&6%nick({_p})%")
+        return "&c&k00 %{_t}% &c&k00"
+    return tgv({_viewer}, {_p}, "corecodes", "join_message.joined", "&e", "player", "&6%nick({_p})%")
+
+function quitText(viewer: object, p: offlineplayer) :: string:
+    return trv({_viewer}, "corecodes", "quit_message", "&e", "player", "&6%nick({_p})%")
+
+# MODPACK E TEXTURE
+# k = chiave di un testo con {link}, sostituito dalla parola "qui" cliccabile
+function sendLinkMsg(p: player, k: string, url: text):
+    set {_label} to tc({_p}, "common.here")
+    set {_link} to "<click:open_url:'%{_url}%'>&b&n%{_label}%</click>"
+    set {_m} to trv({_p}, "corecodes", {_k}, "&e", "link", {_link})
+    send formatted "%{-server.prefix::main}% %{_m}%" to {_p}
+
+# TESTO SCRITTO DA UN GIOCATORE, da usare ogni volta che finisce in un messaggio.
+# I codici (&c, <red>, <click:...>) si leggono così come sono stati scritti e non hanno effetto.
+# Un carattere invisibile (U+200C, largo 0) dopo "&", "§", "<" e "\" li spezza, solo dove farebbero effetto: regge anche se il testo passa più volte da "colored"
+function plainText(s: string) :: string:
+    set {_z} to character from codepoint 8204
+    return {_s}.replaceAll("([&§](?=[0-9A-Za-z#]|$)|<(?![\s\d])|\\(?=[&§<\\]|$))", "$1%{_z}%")
+
+# NOME VERO DI UN GIOCATORE DAL SUO UUID (salvato all'ingresso). Per quello mostrato c'è nick() in Nickname.sk
+function nomeDaUUID(u: text, p: object = "it") :: text:
+    if {players::%{_u}%} is set:
+        return {players::%{_u}%}
+    return tc({_p}, "common.unknown_player")
+
+# ---------------------- COMANDI ----------------------
+
+# Gestione della lista (solo staff)
+command /hidecmd:
+    permission: admin.commands
+    trigger:
+        hidecmdHelp(sender)
+
+    subcommand add [<command: text>]:
+        trigger:
+            if {_command} is not set:
+                send colored hidecmdUsage(sender, "add") to sender
+                stop
+            set {_c} to {_command} in lower case
+            #replace all "/" in {_c} with ""
+            if {-hiddencommands::*} contains {_c}:
+                tr_sendv(sender, "{@hidecmd_prefix}", "corecodes", "hidden_commands.already_hidden", "&c", "command", "&e/%{_c}%")
+                stop
+            add {_c} to {-hiddencommands::*}
+            tr_sendv(sender, "{@hidecmd_prefix}", "corecodes", "hidden_commands.now_hidden", "&a", "command", "&e/%{_c}%")
+            # Aggiorna subito i suggerimenti a tutti
+            loop all players:
+                loop-player.updateCommands()
+
+    subcommand remove [<command: text>]:
+        trigger:
+            if {_command} is not set:
+                send colored hidecmdUsage(sender, "remove") to sender
+                stop
+            set {_c} to {_command} in lower case
+            #replace all "/" in {_c} with ""
+            if {-hiddencommands::*} does not contain {_c}:
+                tr_sendv(sender, "{@hidecmd_prefix}", "corecodes", "hidden_commands.not_in_list", "&c", "command", "&e/%{_c}%")
+                stop
+            remove {_c} from {-hiddencommands::*}
+            tr_sendv(sender, "{@hidecmd_prefix}", "corecodes", "hidden_commands.now_visible", "&a", "command", "&e/%{_c}%")
+            # Aggiorna subito i suggerimenti a tutti
+            loop all players:
+                loop-player.updateCommands()
+            
+    subcommand list:
+        trigger:
+            if {-hiddencommands::*} is not set:
+                tr_send(sender, "{@hidecmd_prefix}", "corecodes", "hidden_commands.list_empty", "&c")
+                stop
+            set {_lista} to join {-hiddencommands::*} with "&7, &e"
+            tr_sendv(sender, "{@hidecmd_prefix}", "corecodes", "hidden_commands.list", "&6", "commands", "&e%{_lista}%")
+
+    subcommand <unknown: text>:
+        trigger:
+            hidecmdHelp(sender)
+
+# BROADCAST
+command /broadcast [<text:text>]:
+    description: Annuncia qualcosa nel server.
+    permission: broadcast.use
+    trigger:
+        if {_text} is not set:
+            send colored "&e[&6BROADCAST&e] %cc(sender, "broadcast.ask", "&c")%" to sender
+            stop
+        loop all players:
+            send "&c[%cc(loop-player, "broadcast.label", "&a")%&c]&r %{_text}%" to loop-player
+        send "&c[%cc(console, "broadcast.label", "&a")%&c]&r %{_text}%" to console
+        {@broadcast_sound} at all players
+
+# MODPACK, TEXTURE E MAPPA
+command /texture:
+    executable by: player and console
+    trigger:
+        if sender is player:
+            sendLinkMsg(player, "link.texture", "https://site.ultrasmp.org/UltraSMP/Packs/texture-pack/")
+        else:
+            tr_sendv(sender, "%{-server.prefix::main}%", "corecodes", "link.texture_console", "&e", "url", "&fhttps://site.ultrasmp.org/UltraSMP/Packs/texture-pack/")
+
+command /modpack:
+    executable by: player and console
+    trigger:
+        if sender is player:
+            sendLinkMsg(player, "link.modpack", "https://site.ultrasmp.org/UltraSMP/Packs/mod-pack/")
+        else:
+            tr_sendv(sender, "%{-server.prefix::main}%", "corecodes", "link.modpack_console", "&e", "url", "&fhttps://site.ultrasmp.org/UltraSMP/Packs/mod-pack/")
+
+# command /map:
+#     permission: command.mappa
+#     trigger:
+#         set {_word} to tc(sender, "common.here")
+#         set {_link} to "<click:open_url:'http://map.ultrasmp.org:1401'>&b&n%{_word}%</click>"
+#         set {_m} to trv(sender, "corecodes", "link.map", "&a", "link", {_link})
+#         send formatted "%{-server.prefix::map}% %{_m}%"
+
+# PING
+command /ping [<target: offline player>]:
+    description: Visualizza il ping dei giocatori.
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    executable by: console
+    trigger:
+        if {_target} is not set:
+            send colored ccPlayerUsage(sender, "{@prefix_ping}", "ping") to sender
+            stop
+        if {_target} is not online:
+            tc_offline(sender, "{@prefix_ping}", {_target})
+            stop
+        else:
+            tr_sendv(sender, "{@prefix_ping}", "corecodes", "ping.player_ping", "&f", ("player", "ping"), ("&c%nick({_target})%", "&a%{_target}'s ping% ms"))
+            stop
+
+# IP
+command /ip:
+    description: Visualizza l'IP del server.
+    executable by: player
+    trigger:
+        tr_sendv(player, "{@ip_prefix}", "corecodes", "ip.server", "&e", "ip", "&a%{@server_ip}%")
+
+command /checkip [<target: offline player>]:
+    description: Visualizza l'IP di un giocatore.
+    permission: admin.checkip
+    suggestions:
+        set the suggestions for the offline player argument to suggestOnline(sender)
+    trigger:
+        if {_target} is not set:
+            send colored ccPlayerUsage(sender, "{@ip_prefix}", "checkip") to sender
+            stop
+        if {_target} is not online:
+            tc_offline(sender, "{@ip_prefix}", {_target})
+        else if {_target} is player:
+            execute player command "/myip"
+        else:
+            tr_sendv(sender, "{@ip_prefix}", "corecodes", "ip.player", "&e", ("player", "ip"), ("&b%nick({_target})%", "&a%{_target}'s ip%"))
+
+command /myip:
+    description: Visualizza l'IP del giocatore che esegue il comando.
+    executable by: player and console
+    trigger:
+        if sender is player:
+            tr_sendv(player, "{@ip_prefix}", "corecodes", "ip.own", "&e", "ip", "&a%player's ip%")
+        else:
+            tr_sendv(console, "{@ip_prefix}", "corecodes", "ip.server", "&e", "ip", "&a%{@server_ip}%")
+
+# KILL
+command /kill [<target: offline player>]:
+    description: "Uccide un giocatore."
+    permission: command.kill
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to suggestOnline(sender)
+    trigger:
+        if {_target} is not set:
+            if sender is not a player:
+                tr_send(sender, "%{-server.prefix::main}%", "global", "error.player_name_required", "&c")
+                stop
+            set {_target} to player
+        if {_target} is not online:
+            tc_offline(sender, "%{-server.prefix::main}%", {_target})
+            stop
+        if {_target} is player:
+            killAnnounce({_target}, "self")
+        else if sender is a player:
+            killAnnounce({_target}, "by_player", nick(player))
+        else:
+            killAnnounce({_target}, "by_console")
+        set {kill.silent.%{_target}%} to true
+        # Altrimenti Fama e uccisione andrebbero a chi l'aveva colpito per ultimo, anche molto tempo prima
+        {_target}.setLastDamageCause(null)
+        set health of {_target} to 0
+        delete {kill.silent.%{_target}%}
+        stop
+
+# RINOMINA OGGETTO IN MANO
+command /renitem [<name: text>]:
+    permission: renitem.use
+    executable by: player
+    trigger:
+        if player's tool is not air:
+            if {_name} is set:
+                set {_name} to uncolored {_name}
+                if {_name} is not the name of player's tool:
+                    set name of player's tool to {_name}
+                    tr_sendv(player, "%{-server.prefix::main}%", "corecodes", "rename_item.renamed", "&a", "name", "&f%{_name}%")
+                    {@confirm_sound} at player for player
+                else:
+                    tr_send(player, "%{-server.prefix::main}%", "corecodes", "rename_item.error.same_name", "&c")
+                    {@error_sound} at player for player
+            else:
+                if the name of player's tool is set:
+                    reset name of player's tool
+                    tr_send(player, "%{-server.prefix::main}%", "corecodes", "rename_item.name_removed", "&a")
+                    {@confirm_sound} at player for player
+                else:
+                    tr_send(player, "%{-server.prefix::main}%", "corecodes", "rename_item.error.no_custom_name", "&c")
+                    {@error_sound} at player for player
+            stop
+        else:
+            tr_send(player, "%{-server.prefix::main}%", "corecodes", "rename_item.error.hold_item", "&c")
+            {@error_sound} at player for player
+        stop
+
+# RIPARA OGGETTO IN MANO
+command /repairitem [<target: player>]:
+    description: Ripara l'oggetto in mano.
+    permission: repairitem.use
+    executable by: player
+    suggestions:
+        set the suggestions for the player argument to suggestOnline(sender)
+    trigger:
+        set {_p} to {_target} ? player
+        if {_p} is not player:
+            if player doesn't have permission "repairitem.use.others":
+                tr_send(player, "%{-server.prefix::main}%", "corecodes", "repair_item.error.no_permission_others", "&c")
+                {@error_sound} at player for player
+                stop
+        if {_p}'s tool is air:
+            if {_p} is player:
+                tr_send(player, "%{-server.prefix::main}%", "corecodes", "repair_item.error.hold_item", "&c")
+            else:
+                tr_sendv(player, "%{-server.prefix::main}%", "corecodes", "repair_item.error.target_empty_hand", "&c", "player", "&f%nick({_p})%")
+            {@error_sound} at player for player
+            stop
+        if max durability of {_p}'s tool is 0:
+            tr_send(player, "%{-server.prefix::main}%", "corecodes", "repair_item.error.not_repairable", "&c")
+            {@error_sound} at player for player
+            stop
+        if damage of {_p}'s tool is 0:
+            tr_send(player, "%{-server.prefix::main}%", "corecodes", "repair_item.error.already_repaired", "&c")
+            {@error_sound} at player for player
+            stop
+        set damage of {_p}'s tool to 0
+        if {_p} is player:
+            tr_send(player, "%{-server.prefix::main}%", "corecodes", "repair_item.repaired", "&a")
+            {@confirm_sound} at player for player
+        else:
+            tr_sendv(player, "%{-server.prefix::main}%", "corecodes", "repair_item.you_repaired", "&a", "player", "&f%nick({_p})%")
+            {@confirm_sound} at player for player
+            tr_sendv({_p}, "%{-server.prefix::main}%", "corecodes", "repair_item.repaired_by", "&a", "player", "&f%nick(player)%")
+            {@confirm_sound} at {_p} for {_p}
+
+# SKULLS
+command /skull [<target: offline player>]:
+    description: Ottieni in modo facile la testa di qualsiasi giocatore che ha acquistato Minecraft.
+    permission: skull.use
+    executable by: player
+    trigger:
+        if {_target} is not set:
+            tc_usage(player, {-server.prefix::main}, "error.incomplete_command", "/skull %tc_arg(player, "global", "argument.player")%")
+            stop
+        if player has enough space for 1 player head:
+            give {_target}'s skull to player
+            tr_sendv(player, "%{-server.prefix::main}%", "corecodes", "player_head.received", "&a", "player", "&b%nick({_target})%")
+            log "[SKULL] %player% ha richiesto la testa di ""%{_target}%"" (UUID: %{_target}'s uuid%)" to "Skull.log"
+            stop
+        else:
+            tr_send(player, "%{-server.prefix::main}%", "corecodes", "player_head.no_space", "&c")
+            stop
+
+# CHIUSURA E RIAVVIO DEL SERVER (vedi serverClose)
+command /stop:
+    permission: minecraft.command.stop
+    executable by: player and console
+    trigger:
+        serverClose("stop")
+
+command /restart:
+    permission: bukkit.command.restart
+    executable by: player and console
+    trigger:
+        serverClose("restart")
+
+# GIOCATORI ONLINE
+command /list:
+    executable by: player and console
+    trigger:
+        set {_online} to size of all players
+        set {_max} to max player count
+        set {_names} to nickAll(all players)
+        if {_online} is 0:
+            tr_send(sender, "%{-server.prefix::main}%", "corecodes", "online_players.none", "&7")
+            stop
+        set {_c} to trv(sender, "corecodes", tc_pkey(sender, "online_players.players_count", {_online}), "&c", "count", {_online})
+        set {_list} to trv(sender, "corecodes", tc_pkey(sender, "online_players.list", {_online}), "&6", "names", "&f%{_names}%")
+        send ""
+        tr_sendv(sender, "%{-server.prefix::main}%", "corecodes", tc_pkey(sender, "online_players", {_online}), "&7", ("players", "max"), ({_c}, "&c%{_max}%"))
+        send " %{_list}%"
+        send ""
+
+# VELOCITÀ GIOCATORE (fly e walk)
+command /flyspeed [<target: offline player>] [<speed: integer>]:
+    permission: flyspeed.set
+    description: Cambia la velocità di volo di un giocatore.
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    trigger:
+        if {_speed} is not set:
+            send colored ccSpeedUsage(sender, "{@flyspeed_prefix_error}", "flyspeed") to sender
+            stop
+        if {_target} is not online:
+            tc_offline(sender, "{@flyspeed_prefix_error}", {_target})
+            stop
+        set {_speed} to max(-10, min(10, {_speed}))
+        set flyspeed of {_target} to {_speed} / 10
+        tr_sendv(sender, "{@flyspeed_prefix}", "corecodes", "speed.fly_set", "&a", ("speed", "player"), ("&6%{_speed}%", "&e%nick({_target})%"))
+
+command /walkspeed [<target: offline player>] [<speed: integer>]:
+    permission: walkspeed.set
+    description: Cambia la velocità del passo di un giocatore.
+    suggestions:
+        set the suggestions for the offline player argument to all players
+    trigger:
+        if {_speed} is not set:
+            send colored ccSpeedUsage(sender, "{@walkspeed_prefix_error}", "walkspeed") to sender
+            stop
+        if {_target} is not online:
+            tc_offline(sender, "{@walkspeed_prefix_error}", {_target})
+            stop
+        if {_speed} < 0:
+            tr_send(sender, "{@walkspeed_prefix}", "corecodes", "speed.walk_too_low", "&c")
+            stop
+        set {_speed} to min(10, {_speed})
+        set walkspeed of {_target} to {_speed} / 10
+        tr_sendv(sender, "{@walkspeed_prefix}", "corecodes", "speed.walk_set", "&a", ("speed", "player"), ("&6%{_speed}%", "&e%nick({_target})%"))
+
+# ---------------------- EVENTI ----------------------
 
 # CARICAMENTO VERSIONE
 on load:
     set {-server_version} to {@server_version}
 
-
 # Gestione delle variabili di sistema
 on load:
- # NESSUN PERMESSO
-    set {-noperm_message} to "{@prefix_main} &cComando sconosciuto."
-
  # NOME SERVER
     set {-server.name} to "Ultra SMP"
     set {-server.name_CAPS} to "ULTRA SMP"
@@ -59,11 +659,7 @@ on load:
 on unload:
     delete {-server.prefix::*}
 
-
 # NOME MODIFICATO BRAND SERVER
-options:
-    server_brand: Ultra SMP#-> vanilla
-
 on join:
     #wait 2 ticks
     set {_testo} to "{@server_brand}&r"
@@ -73,13 +669,12 @@ on join:
     set {_handle} to player.getHandle()
     {_handle}.connection.send({_packet})
 
-
 # NASCONDI COMANDI E MESSAGGIO MANCANZA DI PERMESSO
-options:
-    hidecmd_prefix: &e[&c&lHIDECMD&e]
-
 on unknown command execution:
-    set the unknown command message to "%{-noperm_message}%"
+    set {_s} to event.getSender()
+    if {_s} is not set:
+        set {_s} to console
+    set the unknown command message to noPermMessage({_s})
 
 on load:
     delete {-hiddencommands::*}
@@ -105,62 +700,15 @@ on PlayerCommandSendEvent:
     set {_p} to event.getPlayer()
     if {_p} has permission "admin.commands.bypass":
         stop
+    # Duelli, Arena e fantasmi: è accettata solo la forma senza "skript:"
     if isInDuel({_p}) is true:
-        set {_c1} to event.getCommands().contains("duelforfeit")
-        set {_c2} to event.getCommands().contains("arrenditi")
-        set {_c3} to event.getCommands().contains("skript:duelforfeit")
-        set {_c4} to event.getCommands().contains("skript:arrenditi")
-        event.getCommands().clear()
-        if {_c1} is true:
-            event.getCommands().add("duelforfeit")
-        if {_c2} is true:
-            event.getCommands().add("arrenditi")
-        if {_c3} is true:
-            event.getCommands().add("skript:duelforfeit")
-        if {_c4} is true:
-            event.getCommands().add("skript:arrenditi")
+        ccKeepCommands(event.getCommands(), ("duelforfeit", "surrender"))
         stop
     if arenaIn({_p}) is true:
-        set {_c1} to event.getCommands().contains("arenacombat")
-        set {_c2} to event.getCommands().contains("back")
-        set {_c3} to event.getCommands().contains("skript:arenacombat")
-        set {_c4} to event.getCommands().contains("skript:back")
-        event.getCommands().clear()
-        if {_c1} is true:
-            event.getCommands().add("arenacombat")
-        if {_c2} is true:
-            event.getCommands().add("back")
-        if {_c3} is true:
-            event.getCommands().add("skript:arenacombat")
-        if {_c4} is true:
-            event.getCommands().add("skript:back")
+        ccKeepCommands(event.getCommands(), ("arenacombat", "back"))
         stop
     if {difficulty.info.hardcore_death::%{_p}%} is true:
-        set {_c1} to event.getCommands().contains("home")
-        set {_c2} to event.getCommands().contains("back")
-        set {_c3} to event.getCommands().contains("msg")
-        set {_c4} to event.getCommands().contains("r")
-        set {_c5} to event.getCommands().contains("skript:home")
-        set {_c6} to event.getCommands().contains("skript:back")
-        set {_c7} to event.getCommands().contains("skript:msg")
-        set {_c8} to event.getCommands().contains("skript:r")
-        event.getCommands().clear()
-        if {_c1} is true:
-            event.getCommands().add("home")
-        if {_c2} is true:
-            event.getCommands().add("back")
-        if {_c3} is true:
-            event.getCommands().add("msg")
-        if {_c4} is true:
-            event.getCommands().add("r")
-        if {_c5} is true:
-            event.getCommands().add("skript:home")
-        if {_c6} is true:
-            event.getCommands().add("skript:back")
-        if {_c7} is true:
-            event.getCommands().add("skript:msg")
-        if {_c8} is true:
-            event.getCommands().add("skript:r")
+        ccKeepCommands(event.getCommands(), ("home", "back", "msg", "r"))
         stop
     loop {-hiddencommands::*}:
         event.getCommands().remove(loop-value)
@@ -170,54 +718,6 @@ on PlayerCommandSendEvent:
         event.getCommands().remove("placeholderapi:%loop-value%")
         event.getCommands().remove("realisticseasons:%loop-value%")
         event.getCommands().remove("skript:%loop-value%")
-
-# Gestione della lista (solo staff)
-command /hidecmd:
-    permission: admin.commands
-    subcommand add <command: text>:
-        usage: {@hidecmd_prefix} &cComando incompleto.%nl%{@hidecmd_prefix} &cUtilizza &6/hidecmd <&eadd&6> <&ecomando&6>&c.
-        trigger:
-            set {_c} to {_command} in lower case
-            #replace all "/" in {_c} with ""
-            if {-hiddencommands::*} contains {_c}:
-                send "{@hidecmd_prefix} &cIl comando &e/%{_c}% &cè già nascosto."
-                stop
-            add {_c} to {-hiddencommands::*}
-            send "{@hidecmd_prefix} &aOra il comando &e/%{_c}% &aè nascosto."
-            # Aggiorna subito i suggerimenti a tutti
-            loop all players:
-                loop-player.updateCommands()
-
-    subcommand remove <command: text>:
-        usage: {@hidecmd_prefix} &cComando incompleto.%nl%{@hidecmd_prefix} &cUtilizza &6/hidecmd <&eremove&6> <&ecomando&6>&c.
-        trigger:
-            set {_c} to {_command} in lower case
-            #replace all "/" in {_c} with ""
-            if {-hiddencommands::*} does not contain {_c}:
-                send "{@hidecmd_prefix} &cIl comando &e/%{_c}% &cnon è nella lista."
-                stop
-            remove {_c} from {-hiddencommands::*}
-            send "{@hidecmd_prefix} &aOra il comando &e/%{_c}% &aè di nuovo visibile."
-            # Aggiorna subito i suggerimenti a tutti
-            loop all players:
-                loop-player.updateCommands()
-            
-    subcommand list:
-        usage: {@hidecmd_prefix} &cQuesto comando non richiede parametri aggiuntivi.%nl%{@hidecmd_prefix} &cUtilizza &6/hidecmd <&elist&6>&c.
-        trigger:
-            if {-hiddencommands::*} is not set:
-                send "{@hidecmd_prefix} &cNon ci sono comandi nascosti."
-                stop
-            set {_lista} to join {-hiddencommands::*} with "&7, &e"
-            send "{@hidecmd_prefix} &6Comandi nascosti: &e%{_lista}%"
-
-    subcommand <unknown: text>:
-        trigger:
-            send "{@hidecmd_prefix} &cComando incompleto o parametro sconosciuto."
-            send "{@hidecmd_prefix} &cUtilizza &6/hidecmd <&eadd&6> <&ecomando&6>&c."
-            send "{@hidecmd_prefix} &cUtilizza &6/hidecmd <&eremove&6> <&ecomando&6>&c."
-            send "{@hidecmd_prefix} &cUtilizza &6/hidecmd <&elist&6>&c."
-            stop
 
 # Blocca anche l'esecuzione dei comandi nascosti
 on command:
@@ -229,63 +729,44 @@ on command:
     set {_base} to {_base} in lower case
     if {-hiddencommands::*} contains {_base}:
         cancel event
-        send "%{-noperm_message}%" to player
+        send noPermMessage(player) to player
         stop
-    if command is "plugins", "pl", "bukkit:plugins" or "bukkit:pl":
+    if {_base} is "plugins" or "pl":
         cancel event
+        set {_title} to cc(player, "plugins_command.title", "&4&l")
+        set {_fun} to cc(player, "plugins_command.have_fun", "&a")
+        set {_text} to cc(player, "plugins_command.no_plugins_to_show", "&c")
         chance of 10%:
-            send "" to player
-            send "&4&lINFORMAZIONI" to player
-            send "" to player
-            send formatted " &eVista la quantità di funzionalità presenti nella %{-server.name}%, è stata creata, per comodità, una lista di tutti i plugin e script sviluppati e impiegati. Clicca <link:https://www.youtube.com/watch?v=dQw4w9WgXcQ>&6&nqui<reset> &eper consultarla." to player
-            send "" to player
-            send " &aBuon divertimento nella %{-server.name}%!" to player
-            send "" to player
-            stop
+            set {_word} to tc(player, "common.here")
+            set {_link} to "<click:open_url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'>&6&n%{_word}%</click>"
+            set {_text} to trv(player, "corecodes", "plugins_command.plugin_list", "&e", "here", {_link})
         send "" to player
-        send "&4&lINFORMAZIONI" to player
+        send {_title} to player
         send "" to player
-        send " &cMolte delle funzionalità di questo server sono state ideate e sviluppate da Xedo, quindi non ci sono plugin da mostrare." to player
+        send formatted " %{_text}%" to player
         send "" to player
-        send " &aBuon divertimento nella %{-server.name}%!" to player
+        send " %{_fun}%" to player
         send "" to player
-
 
 # MESSAGGIO DI AVVISO BETA
 on join:
     if {@genre} is set:
         wait 3 seconds
-        send "----------------------------" to player
-        send "" to player
-        send "&6&k0 &e&lAVVISO %{-server.name_CAPS}% &6&k0" to player
-        send "" to player
-        send " &6● &rIl server è ancora in &c&lBETA&r e potresti riscontrare &cbug &re &cproblemi di instabilità&r." to player
-        #send "" to player
-        send " &6● &rLe funzionalità potrebbero &asubire modifiche&r o &cessere rimosse&r durante lo sviluppo." to player
-        send "" to player
-        send " &6● &rPuoi consultare l'&eultimo changelog &rcliccando <link:https://ultrasmp.gitbook.io/wiki/aggiornamenti-e-novita/changelog/2026/novembre-2026>&e&nqui&r." to player
-        send " &6● &rPuoi controllare la &btabella dei progressi &rcliccando <link:https://github.com/users/XedoIT/projects/1/views/1>&b&nqui&r." to player
-        send "" to player
-        send "----------------------------" to player
+        if player is online:
+            betaWarning(player)
 
+# I singoli script annullano i click sulla GUI; qui si bloccano quelli fatti dal PROPRIO inventario
+# che toccano comunque la GUI: shift-click (l'oggetto andrebbe perso) e doppio click (copierebbe gli oggetti mostrati)
+on inventory click:
+    set {_action} to event-inventoryaction.name()
+    if {_action} is "MOVE_TO_OTHER_INVENTORY" or "COLLECT_TO_CURSOR":
+        if event-inventory is not player's current inventory:
+            if guiLocked(player) is true:
+                cancel event
 
-# NASCONDI NOMI NEI PANNELLI DI VETRO DI SFONDO GUI
-function hideTip(i: item) :: item:
-    apply tooltip display component to {_i}:
-        hide_tooltip: true
-    # se l'opzione hide_tooltip non viene riconosciuta, usare questa riga:
-    # set {_i} to {_i} with nbt from "{""minecraft:tooltip_display"":{hide_tooltip:1b}}"
-    return {_i}
-
-
-# AGGIORNA LO SLOT SOLO SE L'OGGETTO È CAMBIATO
-function setGuiSlot(gui: inventory, s: integer, i: itemtype):
-    set {_old} to slot {_s} of {_gui}
-    if {_old} is {_i}:
-        if item amount of {_old} is item amount of {_i}:
-            stop
-    set slot {_s} of {_gui} to {_i}
-
+on inventory drag:
+    if guiLocked(player) is true:
+        cancel event
 
 # DEEPSLATE RINFORZATA OTTENIBILE
 on break of reinforced deepslate:
@@ -293,20 +774,18 @@ on break of reinforced deepslate:
         if player's tool is a netherite pickaxe:
             chance of 25%:
                 drop 1 reinforced deepslate at event-block
-every tick:
+
+every 3 ticks:
     loop all players:
-        if loop-player's target block is reinforced deepslate:
-            if loop-player's gamemode is survival:
-                if "%type of loop-player's tool%" contains "pickaxe":
-                    apply haste 256 to loop-player for 5 ticks:
+        # Il blocco osservato è il controllo più pesante: si fa solo a chi ha un piccone in mano
+        if loop-player's gamemode is survival:
+            if "%type of loop-player's tool%" contains "pickaxe":
+                if loop-player's target block is reinforced deepslate:
+                    apply haste 256 to loop-player for 7 ticks:
                         hide the particles
                         hide the icon
 
-
 # RISOLUZIONE DIMENSIONE GIOCATORE E AGGIORNAMENTO CAMBIO DI DIMENSIONE
-options:
-    dimension: {playerinfo.dimension.%player%}
-
 on join:
     if world of player is "smp":
         set {@dimension} to "&aOverworld"
@@ -329,22 +808,22 @@ on player world change:
         set {@dimension} to "&dEnd"
         #set {world.marker.%player%} to end stone
 
-
 # MESSAGGI PREDEFINITI DI INGRESSO E USCITA DAL SERVER (PRIMA DEL PERSONALIZATION UPDATE)
+# Il messaggio predefinito è unico per tutti: viene tolto e inviato a ognuno nella propria lingua
 on join:
+    set join message to ""
     if {@genre} is not set:
-        set join message to "&c&k00 &eL'%{-server.name}% ti dà il benvenuto, &6%player%&e! &c&k00"
+        joinAnnounce(player, true)
         launch ball large coloured red, purple and white fading to light green and black at player's location with duration 3
     else:
-        if {@genre} is {-server.genre.male}:
-            set {_g} to "unito"
-        if {@genre} is {-server.genre.female}:
-            set {_g} to "unita"
-        set join message to "&6%player% &esi è %{_g}% alla %{-server.name}%!"
+        joinAnnounce(player, false)
 
 on quit:
-    set quit message to "&6%player% &eha lasciato la %{-server.name}%!"
-
+    set quit message to ""
+    loop all players:
+        if loop-player is not player:
+            send quitText(loop-player, player) to loop-player
+    send quitText(console, player) to console
 
 # ANTI-GRIEFING ENDERMAN
 on enderman pickup:
@@ -353,305 +832,30 @@ on enderman pickup:
 on enderman place:
     cancel event
 
-
-# COMANDI (CON FUNZIONI, EVENTI, OPZIONI ANNESSI)
-
-# BROADCAST
-command /broadcast <text:text>:
-    aliases: /annuncio
-    usage: &e[&6BROADCAST&e] &cCosa vuoi annunciare?
-    description: Annuncia qualcosa nel server.
-    permission: broadcast.use
-    trigger:
-        broadcast "&c[&aAnnuncio&c]&r %{_text}%"
-        play sound "entity.experience_orb.pickup" with volume 1 and pitch 0 at all players
-
-# MODPACK, TEXTURE E MAPPA
-function sendLinkMsg(p: player, before: text, label: text, url: text, after: text):
-    set {_a} to text component from {_before}
-    set {_l} to mini message from "<click:open_url:'%{_url}%'><aqua><u>%{_label}%</u></click>"
-    set {_z} to mini message from "<yellow>%{_after}%"
-    set {_msg} to merge components {_a}, {_l}, {_z}
-    send component {_msg} to {_p}
-
-command /texture:
-    executable by: player and console
-    trigger:
-        if sender is player:
-            sendLinkMsg(player, "%{-server.prefix::main}% &eScarica la %{-server.name}% Pack ", "qui", "https://site.ultrasmp.org/UltraSMP/Packs/texture-pack/", ".")
-        else:
-            send "%{-server.prefix::main}% &eLink della texture&f: https://site.ultrasmp.org/UltraSMP/Packs/texture-pack/"
-
-command /modpack:
-    executable by: player and console
-    trigger:
-        if sender is player:
-            sendLinkMsg(player, "%{-server.prefix::main}% &eScarica il modpack della %{-server.name}% ", "qui", "https://site.ultrasmp.org/UltraSMP/Packs/mod-pack/", ".")
-        else:
-            send "%{-server.prefix::main}% &eLink del modpack&f: https://site.ultrasmp.org/UltraSMP/Packs/mod-pack/"
-
-command /mappa:
-    permission: command.mappa
-    trigger:
-        send formatted "%{-server.prefix::map}% &aPuoi visualizzare la mappa dell'%{-server.name}% cliccando <link:http://map.ultrasmp.org:1401>&b&nqui&a."
-
-# MOTD PERSONALIZZABILE IN-GAME
-#command /motd [<integer>] [<text>]: # COMANDO CHE PERMETTE LA CREAZIONE E IL SALVATAGGIO DI RIGHE PER IL MOTD MOSTRATO NELLA LISTA DEI SERVER
-
-# PING
-options:
-    prefix_ping: &8[&2&lPING&8]
-
-command /ping <target: offline player>:
-    usage: {@prefix_ping} &cUtilizzo: &6/ping <&egiocatore&6>
-    description: Visualizza il ping dei giocatori.
-    suggestions:
-        set the suggestions for the offline player argument to all players
-    executable by: console
-    trigger:
-        if {_target} is not online:
-            send "{@prefix_ping} &c%{_target}% &6è offline."
-            stop
-        else:
-            send "{@prefix_ping} &fIl ping di &c%{_target}% &fè &a%{_target}'s ping% ms&f."
-            stop
-
-# IP
-options:
-    ip_prefix: &b[&6&lIP&b]
-
-command /ip:
-    description: Visualizza l'IP del server.
-    executable by: player
-    trigger:
-        send "{@ip_prefix} &eL'IP del server è &a%{@server_ip}%&e."
-
-command /checkip <target: offline player>:
-    usage: {@ip_prefix} &cUtilizzo: &6/checkip <giocatore>
-    description: Visualizza l'IP di un giocatore.
-    permission: admin.checkip
-    suggestions:
-        set the suggestions for the offline player argument to all players
-    trigger:
-        if {_target} is not online:
-            send "{@ip_prefix} &6%{_target}% &cè offline."
-        else if {_target} is player:
-            execute player command "/myip"
-        else:
-            send "{@ip_prefix} &eL'IP di &b%{_target}% &eè &a%{_target}'s ip%&e."
-
-command /myip:
-    description: Visualizza l'IP del giocatore che esegue il comando.
-    executable by: player and console
-    trigger:
-        if sender is player:
-            send "{@ip_prefix} &eIl tuo IP è &a%player's ip%&e." to player
-        else:
-            send "{@ip_prefix} &eL'IP del server è &a%{@server_ip}%" to console
-
 # KILL
-command /kill [<target: offline player>]:
-    description: "Uccide un giocatore."
-    permission: command.kill
-    executable by: player and console
-    suggestions:
-        set the suggestions for the offline player argument to all players
-    trigger:
-        if {_target} is not set:
-            if sender is not a player:
-                send "%{-server.prefix::main}% &cSpecifica il nome di un giocatore!"
-                stop
-            set {_target} to player
-        if {_target} is not online:
-            send "%{-server.prefix::main}% &6%{_target}% &cè offline."
-            stop
-        if {_target} is player:
-            set {_who} to "ucciso da solo"
-            if {@genre_arg} is {-server.genre.female}:
-                set {_who} to "uccisa da sola"
-            broadcast "%{_target}% si è %{_who}%"
-        else:
-            set {_who} to "stato ucciso"
-            if {@genre_arg} is {-server.genre.female}:
-                set {_who} to "stata uccisa"
-            set {_by} to "dalla console"
-            if sender is a player:
-                set {_by} to "da %player%"
-            broadcast "%{_target}% è %{_who}% %{_by}%"
-        set {kill.silent.%{_target}%} to true
-        set health of {_target} to 0
-        delete {kill.silent.%{_target}%}
-        stop
-
 on death of player:
     if {kill.silent.%victim%} is set:
         set the death message to ""
 
-# RINOMINA OGGETTO IN MANO
-options:
-    confirm_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
-    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
-
-command /renitem [<name: text>]:
-    #usage: %{-server.prefix::main}% &cComando incompleto.%nl%%{-server.prefix::main}% &cUtilizzo: &6/renitem <nome>
-    permission: renitem.use
-    executable by: player
-    trigger:
-        if player's tool is not air:
-            if {_name} is set:
-                if {_name} is not the name of player's tool:
-                    set name of player's tool to uncolored {_name}
-                    send "%{-server.prefix::main}% &aOggetto rinominato in &f%{_name}%&a."
-                    {@confirm_sound} at player for player
-                else:
-                    send "%{-server.prefix::main}% &cQuest'oggetto ha già quel nome!"
-                    {@error_sound} at player for player
-            else:
-                if the name of player's tool is set:
-                    reset name of player's tool
-                    send "%{-server.prefix::main}% &aHai tolto il nome da quest'oggetto."
-                    {@confirm_sound} at player for player
-                else:
-                    send "%{-server.prefix::main}% &cQuest'oggetto non ha un nome personalizzato."
-                    {@error_sound} at player for player
-            stop
-        else:
-            send "%{-server.prefix::main}% &cPer modificare il nome di un oggetto devi prima tenerlo in mano!"
-            {@error_sound} at player for player
-        stop
-
-
-# RIPARA OGGETTO IN MANO
-command /repairitem [<target: player>]:
-    #usage: %{-server.prefix::main}% &cUtilizzo: &6/repairitem [giocatore]
-    description: Ripara l'oggetto in mano
-    permission: repairitem.use
-    executable by: player
-    trigger:
-        set {_p} to {_target} ? player
-        if {_p} is not player:
-            if player doesn't have permission "repairitem.use.others":
-                send "%{-server.prefix::main}% &cNon hai il permesso di riparare l'oggetto di altri giocatori."
-                {@error_sound} at player for player
-                stop
-        if {_p}'s tool is air:
-            if {_p} is player:
-                send "%{-server.prefix::main}% &cPer riparare un oggetto devi prima tenerlo in mano!"
-            else:
-                send "%{-server.prefix::main}% &f%{_p}% &cnon ha nessun oggetto in mano."
-            {@error_sound} at player for player
-            stop
-        if max durability of {_p}'s tool is 0:
-            send "%{-server.prefix::main}% &cQuest'oggetto non può essere riparato."
-            {@error_sound} at player for player
-            stop
-        if damage of {_p}'s tool is 0:
-            send "%{-server.prefix::main}% &cQuest'oggetto è già al massimo della durabilità."
-            {@error_sound} at player for player
-            stop
-        set damage of {_p}'s tool to 0
-        if {_p} is player:
-            send "%{-server.prefix::main}% &aOggetto riparato!"
-            {@confirm_sound} at player for player
-        else:
-            send "%{-server.prefix::main}% &aHai riparato l'oggetto di &f%{_p}%&a."
-            {@confirm_sound} at player for player
-            send "%{-server.prefix::main}% &aIl tuo oggetto è stato riparato da &f%player%&a." to {_p}
-            {@confirm_sound} at {_p} for {_p}
-            
-
-# SKULLS
-command /skull [<target: offline player>]:
-    usage: %{-server.prefix::main}% &cUtilizzo: &6/skull <giocatore>!
-    description: Ottieni in modo facile la testa di qualsiasi giocatore che ha acquistato Minecraft.
-    permission: skull.use
-    executable by: player
-    trigger:
-        if player has enough space for 1 player head:
-            give {_target}'s skull to player
-            send "%{-server.prefix::main}% &aHai ottenuto la testa di &b%{_target}%&a."
-            log "[SKULL] %player% ha richiesto la testa di ""%{_target}%"" (UUID: %{_target}'s uuid%)" to "Skull.log"
-            stop
-        else:
-            send "%{-server.prefix::main}% &cÈ necessario almeno uno slot di spazio libero nel tuo inventario per richiedere una testa!"
-            stop
-
-# (/stop) E SISTEMA DI STOP/RIPRESA TEMPO DI GIOCO IN BASE AI GIOCATORI ONLINE
-command /stop:
-    permission: minecraft.command.stop
-    executable by: player and console
-    trigger:
-        kick all players due to "&c--- %{-server.prefix::main}% &c---%nl%%nl%%nl%&6&lLa &e&l%{-server.name}% &6&lverrà chiusa a momenti,%nl%&6&lpertanto, &c&lho anticipato la tua uscita&6&l."
-        wait 3 seconds
-        stop server
+# TEMPO DI GIOCO (vedi worldTimeSync)
 on join:
-    if size of all players = 1:
-        wait 5 ticks
-        execute console command "/rs pausetime smp"
-        send "&aAlmeno un giocatore online: il tempo sta andando avanti." to console
+    wait 5 ticks
+    worldTimeSync()
+
 on quit:
-    if size of all players = 1:
-        wait 5 ticks
-        execute console command "/rs pausetime smp"
-        send "&cNon ci sono giocatori online: il tempo è ora bloccato." to console
+    wait 5 ticks
+    worldTimeSync()
 
-# GIOCATORI ONLINE
-command /list:
-    executable by: player and console
-    trigger:
-        set {_online} to size of all players
-        set {_max} to max player count
-        set {_names} to join names of all players with ", "
-        if {_online} > 1:
-            send "", "%{-server.prefix::main}% &7Ci sono &c%{_online}% giocatori &7su &c%{_max}% &7online.", " &6Giocatori: &f%{_names}%" and ""
-        else if {_online} is 1:
-            send "", "%{-server.prefix::main}% &7Al momento c'è &c1 giocatore &7su &c%{_max}% &7all'interno del server.", " &6Giocatore: &f%{_names}%" and ""
-        else:
-            send "%{-server.prefix::main}% &7Al momento non ci sono giocatori online."
+# All'avvio corregge anche lo stato rimasto da una chiusura improvvisa (crash, processo interrotto)
+on load:
+    delete {-server.closing}
+    wait 1 second
+    worldTimeSync()
 
+# SALVATAGGIO DEL NOME DEI GIOCATORI
 on join:
     set {_uuid} to "%uuid of player%"
     set {players::%{_uuid}%} to player's name
 
-function nomeDaUUID(u: text) :: text:
-    if {players::%{_u}%} is set:
-        return {players::%{_u}%}
-    return "Sconosciuto"
-    
-# VELOCITÀ GIOCATORE (fly e walk)
-options:
-    flyspeed_prefix: &a[&2&lFS&a]
-    flyspeed_prefix_error: &6[&c&lFS&6]
-    walkspeed_prefix: &a[&2&lWS&a]
-    walkspeed_prefix_error: &6[&c&lWS&6]
-
-command /flyspeed <target: offline player> <speed: integer>:
-    usage: {@flyspeed_prefix_error}&cUtilizzo: &e/flyspeed <giocatore> <numero>
-    permission: flyspeed.set
-    description: Cambia la velocità di volo di un giocatore.
-    suggestions:
-        set the suggestions for the offline player argument to all players
-    trigger:
-        if {_target} is not online:
-            send "{@flyspeed_prefix_error} &c%{_target}% è offline."
-            stop
-        set flyspeed of {_target} to max(-10, min(10, {_speed})) / 10
-        send "{@flyspeed_prefix} Velocità di volo impostata su &6%{_speed}% &aper &e%{_target}%&a."
-
-command /walkspeed <target: offline player> <speed: integer>:
-    usage: {@walkspeed_prefix_error}&cUtilizzo: &e/walkspeed <giocatore> <numero>
-    permission: walkspeed.set
-    description: Cambia la velocità del passo di un giocatore.
-    suggestions:
-        set the suggestions for the offline player argument to all players
-    trigger:
-        if {_target} is not online:
-            send "{@walkspeed_prefix_error} &c%{_target}% è offline."
-            stop
-        if {_speed} < 0:
-            send "{@walkspeed_prefix} &cLa velocità del passo deve essere superiore a 0."
-            stop
-        set walkspeed of {_target} to min(10, {_speed}) / 10
-        if {_speed} > 10:
-            set {_speed} to 11
-        send "{@walkspeed_prefix} Velocità del passo impostata su &6%{_speed}% &aper &e%{_target}%&a."
+# MOTD PERSONALIZZABILE IN-GAME
+#command /motd [<integer>] [<text>]: # COMANDO CHE PERMETTE LA CREAZIONE E IL SALVATAGGIO DI RIGHE PER IL MOTD MOSTRATO NELLA LISTA DEI SERVER

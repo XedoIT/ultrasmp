@@ -1,0 +1,86 @@
+hidden_commands:
+  already_hidden: "The {command} command is already hidden."
+  now_hidden: "The {command} command is now hidden."
+  not_in_list: "The {command} command is not in the list."
+  now_visible: "The {command} command is now visible again."
+  list_empty: "There are no hidden commands."
+  list: "Hidden commands: {commands}"
+# Shown when a player runs /plugins
+plugins_command:
+  title: "INFORMATION"
+  no_plugins_to_show: "Many of this server's features were designed and developed by Xedo, so there are no plugins to show."
+  # {here} = clickable word "here"
+  plugin_list: "Given the number of features on {server}, a list of all the plugins and scripts developed and used has been created for convenience. Click {here} to view it."
+  have_fun: "Have fun on {server}!"
+join_message:
+  first_time: "{server} welcomes you, {player}!"
+  joined:
+    male: "{player} has joined {server}!"
+    female: "{player} has joined {server}!"
+quit_message: "{player} has left {server}!"
+broadcast:
+  label: "Announcement"
+  ask: "What do you want to announce?"
+# {link} = clickable word "here"
+link:
+  texture: "Download the {server} Pack {link}."
+  texture_console: "Texture pack link: {url}"
+  modpack: "Download the {server} modpack {link}."
+  modpack_console: "Modpack link: {url}"
+  map: "You can view the {server} map by clicking {link}."
+ping:
+  player_ping: "{player}'s ping is {ping}."
+ip:
+  server: "The server IP is {ip}."
+  player: "{player}'s IP is {ip}."
+  own: "Your IP is {ip}."
+# Chat message shown to everyone when /kill is used
+kill:
+  self:
+    male: "{player} killed himself"
+    female: "{player} killed herself"
+  by_player:
+    male: "{player} was killed by {killer}"
+    female: "{player} was killed by {killer}"
+  by_console:
+    male: "{player} was killed by the console"
+    female: "{player} was killed by the console"
+rename_item:
+  renamed: "Item renamed to {name}."
+  name_removed: "You have removed this item's name."
+  error:
+    same_name: "This item already has that name!"
+    no_custom_name: "This item doesn't have a custom name."
+    hold_item: "To change an item's name, you must hold it first!"
+repair_item:
+  repaired: "Item repaired!"
+  you_repaired: "You have repaired {player}'s item."
+  repaired_by: "Your item has been repaired by {player}."
+  error:
+    no_permission_others: "You don't have permission to repair other players' items."
+    hold_item: "To repair an item, you must hold it first!"
+    target_empty_hand: "{player} isn't holding any item."
+    not_repairable: "This item can't be repaired."
+    already_repaired: "This item is already at full durability."
+player_head:
+  received: "You have received {player}'s head."
+  no_space: "You need at least one free slot in your inventory to request a head!"
+# Console only
+world_time:
+  running: "At least one player online: time is moving forward."
+  paused: "There are no players online: time is now frozen."
+online_players:
+  # {players} = "players_count" below, {max} = maximum number of players
+  many: "There are {players} out of {max} online."
+  one: "There is currently {players} out of {max} on the server."
+  none: "There are currently no players online."
+  players_count:
+    one: "{count} player"
+    many: "{count} players"
+  list:
+    one: "Player: {names}"
+    many: "Players: {names}"
+speed:
+  fly_set: "Flight speed set to {speed} for {player}."
+  walk_set: "Walking speed set to {speed} for {player}."
+  walk_too_low: "The walking speed must be greater than 0."

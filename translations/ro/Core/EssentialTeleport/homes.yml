@@ -1,0 +1,134 @@
+argument:
+  home: "casă"
+
+bed:
+  name: "Pat"
+  word: "pat"
+
+name:
+  no_spaces: "Numele casei nu poate conține spații! Încearcă din nou."
+  invalid_characters: "Numele casei introdus conține caractere nepermise. Încearcă din nou."
+  too_long: "Numele casei nu poate avea mai mult de {max} de caractere! Încearcă din nou."
+  already_used: "Ai deja o casă cu acel nume!"
+  reserved_for_bed: 'Nu poți folosi numele "{home}": va fi folosit imediat ce îți vei seta spawnul la un pat!'
+
+error:
+  world_not_loaded: "Lumea acestei case nu este încărcată!"
+  not_found: "Nu ai o casă cu acel nume!"
+  other_not_found: "{player} nu are o casă cu acel nume!"
+  no_bed: "Nu ai încă un pat!"
+  other_no_bed: "{player} nu are încă un pat!"
+  home_name_required: "Specifică numele unei case!"
+  no_homes: "Nu ai case. Creează una cu {command}."
+  other_no_homes: "{player} nu are case."
+  create_failed: "Casa nu a putut fi creată. Încearcă din nou."
+  cannot_delete_bed: "Nu poți șterge poziția patului tău!"
+  cannot_move_bed: "Nu poți muta poziția patului tău!"
+  cannot_rename_bed: "Nu poți redenumi poziția patului tău!"
+  same_position: "Poziția ta coincide cu cea a casei pe care încerci să o muți!"
+  same_name: "Introdu un nume diferit de cel al casei pe care vrei să o redenumești!"
+  info_owner_only: "Doar jucătorul căruia îi aparține această casă îi poate vedea informațiile!"
+
+message:
+  created: "Ai creat casa {home}!"
+  deleted: "Ai șters casa {home}."
+  moved: "Casa {home} a fost mutată la poziția ta."
+  renamed: "Ai redenumit casa {old_name} în {new_name}."
+
+teleport:
+  bed:
+    male: "Te-am dus la patul tău."
+    female: "Te-am dus la patul tău."
+  main:
+    male: "Te-am dus la casa ta principală {home}."
+    female: "Te-am dus la casa ta principală {home}."
+  home:
+    male: "Te-am dus la casa {home}."
+    female: "Te-am dus la casa {home}."
+
+main_home:
+  bed_already: "Patul tău este deja casa ta principală!"
+  already: "Casa {home} este deja casa ta principală!"
+  # {bed} = bed.word
+  bed_set: "Ai setat ca principală: {bed}."
+  set: "Ai setat casa {home} ca principală."
+
+list:
+  own:
+    one: "Ai {count} casă: {homes}"
+    many: "Casele tale ({count}): {homes}"
+  other:
+    one: "{player} are {count} casă: {homes}"
+    many: "Casele lui {player} ({count}): {homes}"
+
+info:
+  title: "INFO CASĂ"
+  automatic: "AUTOMATĂ"
+  main: "Principală"
+
+help:
+  title: "LISTA COMENZILOR PENTRU CASE"
+  sethome: "Creează o casă."
+  delhome: "Șterge o casă."
+  movehome: "Mută o casă la poziția ta."
+  renhome: "Redenumește o casă."
+  setmainhome: "Setează una dintre casele tale ca principală."
+  home: "Te duce la una dintre casele tale."
+  homes: "Afișează toate casele tale."
+  homeinfo: "Afișează informațiile unei case."
+  homeinfo_admin: "Afișează informațiile unei case ale tale sau ale altui jucător."
+  console_homes: "Afișează toate casele unui jucător."
+  console_homeinfo: "Afișează informațiile unei case a unui jucător."
+
+debug:
+  reloaded:
+    one: "Cache-ul caselor a fost reîncărcat: {count} casă."
+    many: "Cache-ul caselor a fost reîncărcat: {count}."
+  all_deleted: "Toate casele tuturor jucătorilor au fost șterse."
+  player_deleted: "Toate casele lui {player} și datele aferente au fost șterse."
+
+gui:
+  title: "Casele tale"
+  warps_button:
+    line_1: "Aruncă o privire la warpurile"
+    line_2: "serverului și teleportează-te."
+    hint: "Click pentru a deschide warpurile."
+    ghost: "Nu le poți folosi ca fantomă!"
+  empty:
+    name: "Nicio casă disponibilă"
+    line_1: "Nu ai nicio casă."
+    line_2: "Creează una cu {command}."
+  main_home: "Casa principală: {home}"
+  info:
+    name: "Case: {count}"
+    line_1: "Dă click pe casele disponibile"
+    # {star} = ★ symbol
+    star_line_1: "Casa cu {star} este"
+    star_line_2: "casa ta principală."
+  clear_favorites:
+    name: "Elimină favoritele"
+    count:
+      one: "Ai {count} casă favorită."
+      many: "Case favorite: {count}."
+    hint: "Click pentru a le elimina pe toate."
+  sort_title: "Sortează casele după:"
+  item:
+    created: "Creată"
+    bed_note_line_1: "Această casă este legată de patul"
+    bed_note_line_2: "tău și este mereu în capul listei."
+    # {click} = left / right
+    set_main: "Shift + click {click}: setează ca principală."
+    favorite_add: "Click {click}: adaugă la favorite."
+    favorite_remove: "Click {click}: elimină din favorite."
+  message:
+    ghost: "Nu poți folosi warpurile dacă ești o fantomă!"
+    all_favorites_removed: "Ți-ai eliminat {all} casele favorite."
+    all_word: "toate"
+    favorites_removed:
+      one: "Ai eliminat {count} casă din favorite."
+      many: "Case eliminate din favorite: {count}."
+    not_existing: "Această casă nu mai există!"
+    bed_pinned: "Patul tău este mereu fixat în capul listei!"
+    favorite_limit: "Ai prea multe case favorite! Fă loc pentru a adăuga altele."
+    favorite_added: "Ai adăugat casa {home} la favorite."
+    favorite_removed: "Ai eliminat casa {home} din favorite."

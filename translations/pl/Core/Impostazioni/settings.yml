@@ -1,0 +1,147 @@
+gui:
+  title: "Ustawienia: {tab_name}"
+
+tab:
+  quick:
+    name: "Szybkie"
+    lore:
+      line_1: "Zarządzaj tutaj najczęściej"
+      line_2: "używanymi ustawieniami, aby"
+      line_3: "nie tracić czasu."
+  customization:
+    name: "Personalizacja"
+    lore:
+      line_1: "Ustaw je według własnego uznania!"
+  alerts:
+    name: "Powiadomienia"
+    lore:
+      line_1: "Unikaj rozproszeń i kłopotów!"
+  privacy:
+    name: "Prywatność"
+    lore:
+      line_1: "Bezpieczeństwo przede wszystkim!"
+
+setting:
+  gui_background:
+    name: "Tło GUI"
+    lore:
+      line_1: "Puste sloty w niektórych menu"
+      line_2: "zostaną wypełnione ciemnymi"
+      line_3: "szklanymi szybami."
+  wb_message:
+    name: "Wiadomość powitalna"
+    lore:
+      line_1: "Po powrocie otrzymasz na czacie"
+      line_2: "przydatne informacje o graczach"
+      line_3: "i o świecie gry."
+      note_line_1: "Jeśli scoreboard jest ukryty,"
+      note_line_2: "wiadomość będzie zawierać również"
+      note_line_3: "jego informacje oraz możliwość"
+      note_line_4: "włączenia go jednym kliknięciem."
+  scoreboard:
+    name: "Scoreboard"
+    lore:
+      line_1: "Pokaż lub ukryj scoreboard."
+      note_line_1: "Jeśli scoreboard jest ukryty i masz"
+      note_line_2: 'włączoną opcję "{setting_name}",'
+      note_line_3: "przeczytasz jego informacje na czacie"
+      note_line_4: "za każdym razem, gdy wrócisz na serwer."
+      see_more_line_1: 'Kliknij "{tab_name}" na górnym'
+      see_more_line_2: "pasku, aby dowiedzieć się więcej."
+  view_other_profiles:
+    name: "Podgląd profili innych"
+    lore:
+      line_1: "Przeglądaj profile innych"
+      line_2: "graczy i rywalizuj swoimi"
+      line_3: "statystykami z ich wynikami."
+      note_line_1: "Niektórzy gracze mogą"
+      note_line_2: "uniemożliwić Ci przeglądanie"
+      note_line_3: "swojego profilu przez"
+      note_line_4: "ustawienie prywatności."
+      see_more_line_1: "Aby dowiedzieć się więcej, sprawdź"
+      see_more_line_2: '"{setting_name}", klikając'
+      see_more_line_3: '"{tab_name}" na górnym pasku.'
+  compare_own_stats:
+    name: "Porównanie statystyk"
+  damage_indicator_players:
+    name: "Wskaźnik obrażeń graczy"
+    lore:
+      line_1: "Wyświetla liczbę obrażeń"
+      line_2: "zadanych graczowi przy"
+      line_3: "każdym trafionym ciosie."
+  damage_indicator_mobs:
+    name: "Wskaźnik obrażeń mobów"
+    lore:
+      line_1: "Wyświetla liczbę obrażeń"
+      line_2: "zadanych mobowi przy"
+      line_3: "każdym trafionym ciosie."
+  damage_indicator_note:
+    line_1: "Włączenie tej opcji"
+    line_2: "wyświetli liczbę obrażeń"
+    line_3: "zadawanych przez"
+    line_4: "wszystkich graczy."
+  inventory_full:
+    name: "Ekwipunek pełny"
+    lore:
+      line_1: "Otrzymasz wiadomość na czacie"
+      line_2: "oraz na ekranie, gdy Twój"
+      line_3: "ekwipunek nie będzie mógł już"
+      line_4: "pomieścić więcej przedmiotów."
+      reminder_line_1: "Powiadomienia będą wysyłane"
+      reminder_line_2: "co minutę, jeśli Twój"
+      reminder_line_3: "ekwipunek nadal będzie pełny."
+  scoreboard_reminder:
+    name: "Przypomnienie o scoreboardzie"
+    lore:
+      line_1: "Otrzymasz przypomnienie"
+      line_2: "o ponownym włączeniu"
+      line_3: "scoreboardu."
+      reminder_line_1: "Przypomnienie będzie"
+      reminder_line_2: "wysyłane co godzinę."
+  can_others_view_self_profile:
+    name: "Widoczność profilu"
+    lore:
+      line_1: "Pozwól innym graczom na"
+      line_2: "przeglądanie Twojego profilu."
+      note_line_1: "Po wyłączeniu natychmiast"
+      note_line_2: "zamknie Twój profil"
+      note_line_3: "graczom, którzy go"
+      note_line_4: "obecnie przeglądają."
+  tp_requests:
+    name: "Prośby o teleportację"
+    lore:
+      line_1: "Pozwól innym graczom"
+      line_2: "na wysyłanie Ci próśb"
+      line_3: "o teleportację."
+  duel_requests:
+    name: "Prośby o pojedynki"
+    lore:
+      line_1: "Pozwól innym graczom na"
+      line_2: "wysyłanie Ci wyzwań na pojedynek."
+  trade_requests:
+    name: "Prośby o wymianę"
+    lore:
+      line_1: "Pozwól innym graczom na"
+      line_2: "rozpoczynanie wymian z Tobą."
+
+toggle_message:
+  privacy:
+    can_others_view_self_profile:
+      enabled: "Podgląd Twojego profilu dozwolony."
+      disabled: "Podgląd Twojego profilu zablokowany."
+
+error:
+  setting_not_registered: "Niezarejestrowane ustawienie: {setting_id}"
+  numeric_setting_not_registered: "Niezarejestrowane ustawienie liczbowe: {setting_id}"
+
+debug:
+  reload_all_done: "Przeładowano ustawienia z plików (gracze online: {count})."
+  # male/female = gender of {player}
+  reload_player_offline:
+    male: "{player} jest offline: ustawienia tego gracza zostaną wczytane przy następnym wejściu."
+    female: "{player} jest offline: ustawienia tego gracza zostaną wczytane przy następnym wejściu."
+  reload_player_done: "Przeładowano ustawienia gracza {player} z pliku."
+  reset_all_done: "Przywrócono domyślne ustawienia gracza {player}."
+  reset_customization_done: "Przywrócono ustawienia personalizacji gracza {player} ({count})."
+  reset_alerts_done: "Przywrócono ustawienia powiadomień gracza {player} ({count})."
+  reset_privacy_done: "Przywrócono ustawienia prywatności gracza {player} ({count})."

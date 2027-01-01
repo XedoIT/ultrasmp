@@ -1,10 +1,9 @@
 common:
-  feature_unavailable:
-    line_1: "Funkcja niedostępna."
-    line_2: "Spróbuj ponownie później."
   available_with_update: "Dostępne w {update}."
+  feature_not_available: "Funkcja niedostępna."
+
 hint:
-  view_more_info: "Kliknij po więcej informacji."
+  view_more_info: "Kliknij, aby zobaczyć więcej informacji."
   open_warps: "{click} klik, aby zobaczyć warpy."
   open_homes: "{click} klik, aby zobaczyć domy."
   view_homes: "Kliknij, aby wyświetlić."
@@ -12,96 +11,40 @@ hint:
   reputation_list: "{click} klik: lista Reputacji."
   open_wiki: "{click} klik: otwórz Wiki."
   visit_wiki: "Kliknij, aby odwiedzić Wiki SMP."
+
 message:
   feature_unavailable: "Ta funkcja nie jest jeszcze dostępna."
   enderchest_locked: "Twój Enderchest jest nadal zablokowany. Zdobądź go, aby go odblokować."
-  reputation_info: "Kliknij {link}, aby dowiedzieć się więcej o Punktach i Reputacjach."
+  reputation_info: "Kliknij {link}, aby dowiedzieć się więcej o Sławie i Reputacjach."
+
 stats:
   label:
+    real_name: "Prawdziwa nazwa"
     health: "Życie"
     extra_health: "Dodatkowe życie"
-    strength: "Siła"
-    regeneration: "Regeneracja"
-    luck: "Szczęście"
     wisdom: "Mądrość"
     toughness: "Wytrwałość"
     crit_chance: "Szansa na kryt."
     crit_damage: "Obrażenia krytyczne"
-    speed: "Prędkość"
     bugs_reported: "Zgłoszone błędy"
     feedback_sent: "Wysłane opinie"
     satiety: "Sytość"
     exp: "EXP"
-    kills: "Zabójstwa"
-    deaths: "Śmierci"
     kill_death_ratio: "Współczynnik Z/Ś"
     damage_dealt: "Zadane obrażenia"
     damage_taken: "Otrzymane obrażenia"
-    killstreak: "Killstreak'i"
-    arena_wins: "Wygrane areny"
-    arena_assists: "Asysty"
-    duels_won: "Pojedynki wygrane"
+    killstreak: "Serie zabójstw"
+    duels_won: "Wygrane pojedynki"
     duels_lost: "Przegrane pojedynki"
     win_loss_ratio: "Współczynnik W/P"
-    blocks_broken: "Zniszczone Bloki"
-    blocks_placed: "Postawione Bloki"
+    blocks_broken: "Zniszczone bloki"
+    blocks_placed: "Postawione bloki"
     fished_loot: "Wyłowione łupy"
   value:
-    exp: "{levels} poziomów ({points} punktów)"
+    exp: "Poziomy: {levels} (punkty: {points})"
     inventory_free: "{free}/{total} wolnych"
-  first_login: "Pierwszy raz na serwerze"
-ranks:
-  minus_5:
-    male: "Perfido"
-    female: "Perfida"
-  minus_4:
-    male: "Malvagio"
-    female: "Malvagia"
-  minus_3:
-    male: "Vile"
-    female: "Vile"
-  minus_2:
-    male: "Spregevole"
-    female: "Spregevole"
-  minus_1:
-    male: "Aggressivo"
-    female: "Aggressiva"
-  zero:
-    male: "Neutrale"
-    female: "Neutrale"
-  plus_1:
-    male: "Perbene"
-    female: "Perbene"
-  plus_2:
-    male: "Gentile"
-    female: "Gentile"
-  plus_3:
-    male: "Affidabile"
-    female: "Affidabile"
-  plus_4:
-    male: "Altruista"
-    female: "Altruista"
-  plus_5:
-    male: "Affabile"
-    female: "Affabile"
-  plus_6:
-    male: "Puro"
-    female: "Pura"
-  plus_7:
-    male: "Migliore"
-    female: "Migliore"
-  plus_8:
-    male: "Speciale"
-    female: "Speciale"
-  plus_9:
-    male: "Strepitoso"
-    female: "Strepitosa"
-  plus_10:
-    male: "Stupendo"
-    female: "Stupenda"
-  plus_11:
-    male: "Nerd"
-    female: "Nerd"
+  first_login: "Pierwszy raz na serwerze:"
+
 profile_gui:
   objectives:
     name: "Osiągnięcia SMP"
@@ -109,11 +52,11 @@ profile_gui:
       line_1: "Wyświetl osiągnięcia"
       line_2: "do zdobycia na SMP."
   warps_and_homes:
-    name: "Warpy & Domy"
+    name: "Warpy i domy"
     lore:
-      line_1: "Wyświetl warpy serwera"
-      line_2: "lub swoje domy i przenieś się w"
-      line_3: "szybki sposób."
+      line_1: "Wyświetl warpy serwera lub"
+      line_2: "swoje domy i szybko się"
+      line_3: "przenieś."
   homes_only:
     name: "Domy"
     lore:
@@ -128,8 +71,8 @@ profile_gui:
       line_1: "Awansuj na wyższy poziom, grając na"
       line_2: "serwerze {server}, odblokowując"
       line_3: "nowe kosmetyki, przywileje i funkcje,"
-      line_4: "które wzbogacą Twoje wrażenia"
-      line_5: "z rozgrywki."
+      line_4: "które wzbogacą Twoje doświadczenia"
+      line_5: "z gry."
   wiki:
     name: "Wiki SMP"
     lore:
@@ -147,10 +90,9 @@ profile_gui:
       line_1: "Wyrzuć tutaj rzeczy, których"
       line_2: "już nie potrzebujesz."
   server_utility:
-    name: "Utilità Server"
     lore:
-      line_1: "Gestisci difficoltà, ora di gioco e"
-      line_2: "modalità di gioco dei giocatori."
+      line_1: "Zarządzaj serwerem, graczami, Spy,"
+      line_2: "poziomem trudności, porą dnia i trybem gry."
   settings:
     lore:
       line_1: "Zmień ustawienia SMP"
@@ -168,10 +110,10 @@ profile_gui:
       line_2: "przetrwania, zdobywając"
       line_3: "i dominując w rankingu"
       line_4: "ogólnym serwera {server}."
-    current_position: "Obecnie zajmujesz {position}° miejsce."
+    current_position: "Obecnie zajmujesz {position}. miejsce."
     click_for_more:
-      line_1: "Kliknij, aby wyświetlić swoje umiejętności"
-      line_2: "i ich pełne szczegóły."
+      line_1: "Kliknij, aby zobaczyć"
+      line_2: "pełne szczegóły umiejętności."
   enderchest:
     name: "Enderchest"
     locked_tag: "ZABLOKOWANY"
@@ -179,7 +121,11 @@ profile_gui:
       line_1: "Otwórz swój Enderchest."
     locked_info:
       line_1: "Musisz zebrać przynajmniej"
-      line_2: "jedną, aby otworzyć ją stąd."
+      line_2: "jeden, aby otworzyć go stąd."
+
+enderchest_gui:
+  title: "Twój Enderchest"
+
 equipment_gui:
   title: "Ekwipunek i Statystyki"
   helmet:
@@ -189,36 +135,36 @@ equipment_gui:
   chestplate:
     name: "Slot na napierśnik"
     line_1: "Nie masz na sobie żadnego napierśnika."
-    line_2: "Załóż jeden, aby wyświetlić go tutaj."
+    line_2: "Załóż go, aby wyświetlić go tutaj."
   leggings:
     name: "Slot na nogawice"
     line_1: "Nie masz na sobie żadnych nogawic."
-    line_2: "Załóż jedne, aby wyświetlić je tutaj."
+    line_2: "Załóż je, aby wyświetlić je tutaj."
   boots:
     name: "Slot na buty"
     line_1: "Nie masz na sobie żadnych butów."
-    line_2: "Załóż jedne, aby wyświetlić je tutaj."
+    line_2: "Załóż je, aby wyświetlić je tutaj."
   off_hand:
     name: "Druga ręka"
-    line_1: "Nie trzymasz żadnych przedmiotów w drugiej ręce."
-    line_2: "Trzymaj coś, aby wyświetlić to tutaj."
+    line_1: "Nie trzymasz niczego w drugiej ręce."
   main_hand:
     name: "Główna ręka"
-    line_1: "W twojej ręce nic nie ma."
-    line_2: "Trzymaj coś, aby wyświetlić to tutaj."
+    line_1: "Nie trzymasz niczego w ręce."
   fame_and_reputation:
-    name: "Punkty & Reputacja"
+    name: "Sława i Reputacja"
     next_reputation:
-      line_1: "Brakuje ci jeszcze {fame_needed}"
+      line_1: "Potrzebujesz jeszcze {fame_needed},"
       line_2: "aby móc zdobyć rangę {reputation}."
     max_reached:
-      line_1: "Osiągnąłeś maksymalną"
-      line_2: "Reputację. {congratulations}"
+      line_1: "To już najwyższa możliwa"
+      line_2: "Reputacja. {congratulations}"
       congratulations: "Brawo!"
   bloody_stats:
     name: "Krwawe statystyki"
   gathering_stats:
     name: "Statystyki zbieractwa"
+  empty_hand_hint: "Weź coś do ręki, aby wyświetlić to tutaj."
+
 trash_gui:
   emptied: "Kosz opróżniony!"
   from_inventory:
@@ -227,7 +173,7 @@ trash_gui:
       line_1: "Przenieś wszystkie przedmioty ze"
       line_2: "swojego ekwipunku do kosza."
     note:
-      line_1: "Hotbar jest wykluczony."
+      line_1: "Pasek szybkiego dostępu jest pominięty."
       line_2: "Jeśli są założone, zbroja oraz"
       line_3: "druga ręka nie zostaną"
       line_4: "przeniesione."
@@ -249,29 +195,32 @@ trash_gui:
       line_1: "Po opróżnieniu wszystkie"
       line_2: "przedmioty zostaną"
       line_3: "utracone na zawsze."
+
 wiki_gui:
   under_construction: "GUI jest w trakcie tworzenia."
   coming_soon:
     name: "Wiki w trakcie tworzenia!"
     lore:
       line_1: "To GUI jest w trakcie tworzenia,"
-      line_2: "dlatego musisz poczekać, zanim"
-      line_3: "będziesz mógł z niego korzystać."
+      line_2: "dlatego musisz jeszcze poczekać,"
+      line_3: "zanim z niego skorzystasz."
   message:
-    waiting_for_gui: "Podczas oczekiwania na GUI możesz zajrzeć na Wiki SMP {link}."
+    waiting_for_gui: "Czekając na GUI, możesz zajrzeć na Wiki SMP {link}."
+
 wiki_command:
   title: "WIKI SMP"
   intro: "Kliknij temat, który Cię interesuje, aby otworzyć odpowiednią stronę."
   section:
     server: "Serwer"
-    updates: "Aktualizacje i Nowości"
+    updates: "Aktualizacje i nowości"
   page:
     introduction: "Wprowadzenie"
-    fame_and_reputations: "Punkty & Reputacja"
+    fame_and_reputations: "Sława i Reputacje"
     changelog: "Changelog"
+
 debug:
   enderchest:
-    own_already_locked: "La tua Enderchest è già bloccata."
-    own_locked_again: "La tua Enderchest è di nuovo bloccata."
-    target_already_locked: "L'Enderchest di {player} è già bloccata."
-    target_locked_again: "L'Enderchest di {player} è di nuovo bloccata."
+    own_already_locked: "Twój Enderchest jest już zablokowany."
+    own_locked_again: "Twój Enderchest jest znowu zablokowany."
+    target_already_locked: "Enderchest gracza {player} jest już zablokowany."
+    target_locked_again: "Enderchest gracza {player} jest znowu zablokowany."

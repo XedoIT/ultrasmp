@@ -8,9 +8,6 @@ bed:
 name:
   no_spaces: "Il nome della casa non può contenere spazi! Riprova."
   invalid_characters: "Il nome della casa che hai inserito contiene caratteri non supportati. Riprova."
-  # {not} = the "not_word" below, underlined
-  allowed_characters: "Puoi usare soltanto lettere {not} accentate, numeri, trattini e trattini bassi."
-  not_word: "NON"
   too_long: "Il nome della casa non può contenere più di {max} caratteri! Riprova."
   already_used: "Hai già una casa con quel nome!"
   reserved_for_bed: "Non puoi usare il nome \"{home}\": verrà utilizzato non appena imposterai il tuo spawn su un letto!"
@@ -80,13 +77,10 @@ help:
   homes: "Mostra tutte le tue case."
   homeinfo: "Mostra le informazioni di una casa."
   homeinfo_admin: "Mostra le informazioni di una tua casa o di quella di un altro giocatore."
-  homehelp: "Mostra questa lista."
   console_homes: "Mostra tutte le case di un giocatore."
   console_homeinfo: "Mostra le informazioni di una casa di un giocatore."
 
 debug:
-  renamed: "Rinominata: {old_name} in {new_name}."
-  skipped: "Saltata (variabili): {home} (nome o posizione non validi, oppure già presente)."
   reloaded:
     one: "Cache delle case ricaricata: {count} casa."
     many: "Cache delle case ricaricata: {count} case."
@@ -103,7 +97,7 @@ gui:
   empty:
     name: "Nessuna casa disponibile"
     line_1: "Non possiedi nessuna casa."
-    line_2: "Creane una con {command}"
+    line_2: "Creane una con {command}."
   main_home: "Casa principale: {home}"
   info:
     name: "Case: {count}"
@@ -120,7 +114,6 @@ gui:
   sort_title: "Ordina le case per:"
   item:
     created: "Creata"
-    unknown_dimension: "Sconosciuta"
     bed_note_line_1: "Questa casa è collegata al tuo"
     bed_note_line_2: "letto ed è sempre in cima."
     # {click} = left / right

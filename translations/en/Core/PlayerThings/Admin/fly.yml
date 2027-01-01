@@ -1,0 +1,68 @@
+self:
+  enabled: "Flight enabled."
+  disabled: "Flight disabled."
+  still_can_fly: "You can still fly!"
+  cannot_fly_anymore: "You can no longer fly."
+  lost_on_rejoin: "You could fly before leaving the server. Now you no longer can."
+  lost_on_world_change: "You changed dimension with flight enabled! You can no longer fly."
+other:
+  enabled: "You have given {player} a pair of wings."
+  disabled: "You have taken {player}'s wings away."
+# {console} = label.console
+enabled:
+  by_player: "{player} has given you a pair of wings. You can fly now!"
+  by_console: "The {console} has given you a pair of wings. You can fly now!"
+disabled:
+  by_player: "{player} has taken your wings away. You can no longer fly!"
+  by_console: "The {console} has taken your wings away. You can no longer fly!"
+error:
+  # {gamemode} = creative / spectator
+  locked_in_gamemode: "You can't manage your flight mode while you are in {gamemode}."
+  # male/female = gender of {player}
+  target_locked_in_gamemode:
+    male: "You can't manage {player}'s flight mode while he is in {gamemode}."
+    female: "You can't manage {player}'s flight mode while she is in {gamemode}."
+  players_only: "Only players can fly."
+action_bar:
+  flying: "FLYING"
+  on_ground: "ON THE GROUND"
+  fly_speed: "Flight speed: {speed}"
+  walk_speed: "Walking speed: {speed}"
+# "Free Flight" event: every player can use /fly for a limited time
+event:
+  # Used as title and as {event} in the other strings
+  name: "Free Flight"
+  announcement:
+    started: "The \"{event}\" event has started!"
+    ended: "The \"{event}\" event has ended!"
+    in_progress: "The \"{event}\" event is still active!"
+  subtitle:
+    start: "Fly with {command}!"
+    end: "Event ended."
+  instructions:
+    # {time} = e.g. "2 giorni e 3 ore"
+    duration: "For {time} you will be able to fly."
+    how_to_fly: "You can fly by running {command} or clicking {here}."
+    check_bossbar: "You can also check whether the event is active from the boss bar at the top."
+    have_fun: "Have a good flight!"
+  # Shown to players who cannot use the event, followed by the time left
+  bossbar_ghost: "{event} for another"
+  finished:
+    interrupted: "Event stopped! From now on, you can no longer run the {command} command."
+    time_expired: "Flight time is over! From now on, you can no longer run the {command} command."
+    do_not_worry: "Don't worry! There will be more chances to flutter around the world again."
+    until_then: "Until then, have fun on {server}!"
+  time:
+    added: "I have added {time} to the event. Time left: {time_left}."
+    removed: "I have removed {time} from the event. Time left: {time_left}."
+    still_active_for: "\"{event}\" will remain active for another {time}."
+    expected_end: "Expected end: {date}."
+  error:
+    already_active: "The event is already active! Use {change_command} to change the time or {stop_command} to stop it."
+    permissions_failed: "I couldn't assign the temporary permissions. Check the console."
+    invalid_duration: "Invalid duration. Examples: {examples}."
+    duration_zero: "The duration must be greater than zero."
+    not_active: "The \"{event}\" event is not active!"
+    too_much_time: "The time to remove is greater than or equal to the time left. To end the event, use {command}."
+    nothing_to_stop: "There is no active event to stop."
+    usage: "Use {command} or {stop_command}."

@@ -1,0 +1,144 @@
+error:
+  no_back_location: "I couldn't find a location to teleport you to!"
+  blocked_you: "{player} has blocked your teleport requests."
+  cannot_receive: "{player} can't receive teleport requests."
+  recently_asked_to_come: "You recently asked {player} to come to you."
+  # male/female = gender of {player}
+  recently_asked_to_go:
+    male: "You recently asked {player} if you could go to him."
+    female: "You recently asked {player} if you could go to her."
+  wait_before_new_request: "Wait before sending another teleport request!"
+  already_sent: "You have already sent a teleport request to {player}!"
+  no_request_from: "{player} hasn't sent you any teleport requests recently."
+  no_request_to: "You haven't sent any teleport requests to {player} recently."
+  already_blocked: "You have already blocked {player}'s teleport requests!"
+  not_blocked: "You haven't blocked {player}'s teleport requests!"
+  no_last_location: "I couldn't find {player}'s last location!"
+  no_known_location: "I couldn't find {player}'s last known location!"
+  # male/female = gender of the other player
+  maybe_online:
+    male: "Maybe it doesn't exist yet, or he is online."
+    female: "Maybe it doesn't exist yet, or she is online."
+  target_is_online: "You can't run this command while {player} is online!"
+  self_teleport:
+    male: "You can't teleport to yourself!"
+    female: "You can't teleport to yourself!"
+back:
+  done:
+    male: "I have taken you to your last location."
+    female: "I have taken you to your last location."
+  # Shown when the last location is dangerous (lava, void, fire...) and there is no safe place within 10 blocks
+  searching: "There is no safe place close to that spot: looking for one farther away..."
+  # Shown instead of "done"
+  moved:
+    male: "Your last location was dangerous: I have taken you to the closest safe place."
+    female: "Your last location was dangerous: I have taken you to the closest safe place."
+  no_safe_place: "There is no safe place near your last location: you are staying here."
+  # Shown when going back to where the player died. {time} = e.g. "10 secondi"
+  protected: "You won't take any damage for {time}, unless you attack."
+  # Same as above, during the Arena
+  protected_arena: "For {time}, only the other Arena participants can hurt you."
+request:
+  sent: "You have sent a teleport request to {player}."
+  sent_here: "You have asked {player} to come to you."
+  wants_to_come: "{player} would like to come to you."
+  # male/female = gender of {player}
+  wants_you_there:
+    male: "{player} would like you to go to him."
+    female: "{player} would like you to go to her."
+  expired_sender: "{player} didn't accept your teleport request in time."
+  expired_target: "The teleport request from {player} has expired."
+button:
+  ignore: "IGNORE"
+  message: "MESSAGE"
+hover:
+  ignore: "Click to ignore this request"
+  message: "Click to message {player}"
+  teleport: "Click here to teleport"
+message:
+  accepted: "{player} has accepted your teleport request."
+  you_denied: "You have denied {player}'s request."
+  denied: "{player} has denied your teleport request."
+  you_cancelled: "You have cancelled the teleport request to {player}."
+  # male/female = gender of {player}
+  cancelled:
+    male: "{player} has cancelled the teleport request he sent you."
+    female: "{player} has cancelled the teleport request she sent you."
+  ignored: "You have ignored {player}'s teleport request."
+  blocked: "From now on, {player} can no longer send you teleport requests."
+  unblocked: "From now on, {player} can send you teleport requests."
+toggle:
+  console_enabled: "You have enabled receiving teleport requests for {player}."
+  console_disabled: "You have disabled receiving teleport requests for {player}."
+  enabled: "From now on, other players can send you teleport requests."
+  disabled: "From now on, other players can no longer send you teleport requests."
+info:
+  title: "TP INFO"
+  active_requests: "Active requests ({command})"
+  last_location: "Last location"
+teleport:
+  last_location:
+    male: "I have taken you to {player}'s last location."
+    female: "I have taken you to {player}'s last location."
+  known_location:
+    male: "I have taken you to {player}'s last known location."
+    female: "I have taken you to {player}'s last known location."
+  brought_to_you: "You have brought {player} to you."
+  # First level = gender of the reader, second level = gender of {player}
+  brought_by:
+    male:
+      male: "{player} has brought you to him."
+      female: "{player} has brought you to her."
+    female:
+      male: "{player} has brought you to him."
+      female: "{player} has brought you to her."
+  offline_moved: "You have moved {player}'s last known location to your location."
+random:
+  already_searching: "I'm already looking for a place for you, wait a moment!"
+  wrong_world: "You can't use this command in this world!"
+  cooldown: "You must wait {time} before using {command} again."
+  searching: "I'm looking for a safe place..."
+  done:
+    male: "I have taken you to a random place {coordinates}."
+    female: "I have taken you to a random place {coordinates}."
+  failed: "I couldn't find a safe place, please try again!"
+top:
+  already_you: "You are already at the top!"
+  already_player: "{player} is already at the top!"
+  done:
+    male: "I have taken you to the top."
+    female: "I have taken you to the top."
+  done_other: "I have taken {player} to the top."
+  by_player:
+    male: "{player} has taken you to the top."
+    female: "{player} has taken you to the top."
+  # {console} = global label.console
+  by_console:
+    male: "The {console} has taken you to the top."
+    female: "The {console} has taken you to the top."
+  flying_you: "This feature is disabled while you are flying."
+  flying_player: "This feature is disabled while {player} is flying."
+help:
+  title: "TELEPORT COMMAND LIST"
+  back: "Go back to your previous location, if you have one."
+  tpa: "Ask a player if you can teleport to them."
+  tpahere: "Ask a player to come to your location."
+  tpaccept: "Accept a player's teleport request."
+  tpdeny: "Deny a player's teleport request."
+  tpcancel: "Cancel one of your teleport requests."
+  tpignore: "Ignore a player's teleport request."
+  tpblock: "Prevent a player from sending you teleport requests."
+  tpunblock: "Allow a player to send you teleport requests again."
+  tprandom: "Teleport to a random location in the world."
+  tpinfo_admin: "View teleport information (yours or a player's)."
+  tpinfo: "View your teleport information."
+  tphere: "Instantly teleport a player to your location."
+  top_admin: "Teleport yourself or a player to the highest block above their location."
+  tpoffline: "Teleport to a player's last known location (offline only)."
+  tpofflinehere: "Move a player's last known location to your location."
+  console_top: "Teleport a player to the highest block above their location."
+  console_tptoggle: "Enable or disable receiving teleport requests for a player."
+  console_tpinfo: "View a player's teleport information."
+debug:
+  own_deleted: "All your teleport data has been deleted."
+  player_deleted: "All of {player}'s teleport data has been deleted."

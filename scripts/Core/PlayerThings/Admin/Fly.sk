@@ -8,7 +8,7 @@ options:
     prefix_error: &7[&c&lFly&7]
     warn: &6[&c&l!&6]
 
-    error_sound: entity.enderman.teleport
+    error_sound: play sound "entity.enderman.teleport" with volume 1 and pitch 0
 
     genre: {genre.%{_p}%}
     fly_p: {playerinfo.fly::%{_p}%}
@@ -16,23 +16,33 @@ options:
     fly_ab: {settings.actionbar.fly.%loop-player%}
 
   # EVENTO FLY
-    start_sound: entity.player.levelup
-    stop_sound: entity.ender_dragon.shoot
-
-    event_on: "&b>> &aL'evento ""&eVolo Libero&a"" è iniziato! &b<<"
-    event_off: "&6>> &cL'evento ""&7Volo Libero&c"" è terminato! &6<<"
-    event_in_progress: "&b>> &aL'evento ""&eVolo Libero&a"" è ancora attivo! &b<<"
-
-    title: "&e&lVolo Libero"
-    subtitle_start: "&aVola con &b/fly&a!"
-    subtitle_end: "&cEvento terminato."
-
-    bossbar_title: "&e&lVolo libero &a(&b/fly&a)"
-    bossbar_title_hardcore: "&e&lVolo libero &aper ancora"
+    start_sound: play sound "entity.player.levelup" with volume 1 and pitch 0
+    stop_sound: play sound "entity.ender_dragon.shoot" with volume 1 and pitch 0
+    end_sound: play sound "block.note_block.pling" with volume 1 and pitch 2
 
     #event_seconds: 60 # 1814400 # 21 giorni (per i test metti 60)
 
+# ---------------------- FUNZIONI ----------------------
+
 # ---------- FLY: FUNZIONI ----------
+
+# Avviso tra due righe vuote. warn = true mette il simbolo di avviso ai lati, altrimenti il prefisso
+function FlyNotice(p: player, k: string, base: string, warn: boolean):
+    set {_t} to tr({_p}, "fly", {_k}, {_base})
+    send "" to {_p}
+    if {_warn} is true:
+        send "{@warn} %{_t}% {@warn}" to {_p}
+    else:
+        send "{@prefix_enabled} %{_t}%" to {_p}
+    send "" to {_p}
+
+# La modalità di volo non si può gestire in creativa e spettatore
+function FlyLockedGamemode(p: player) :: string:
+    if {_p}'s gamemode is creative:
+        return "creative"
+    if {_p}'s gamemode is spectator:
+        return "spectator"
+    return ""
 
 function ApplyFlyState(p: player):
     if {_p}'s gamemode is survival or adventure:
@@ -46,12 +56,14 @@ function CheckFlyOnLogin(p: player):
                 if {_p} does not have permission "admin.fly.keep" or "admin.fly.*":
                     set {_p}'s flight mode to false
                     delete {@fly_p}
-                    set {_m} to "{@warn} &7Prima di uscire dal server potevi volare. Adesso non puoi più. {@warn}"
+                    set {_lost} to true
                 else:
                     set {_p}'s flight mode to true
-                    set {_m} to "{@prefix_enabled} &aPuoi ancora volare!"
                 wait 30 ticks
-                send "" and {_m} and "" to {_p}
+                if {_lost} is true:
+                    FlyNotice({_p}, "self.lost_on_rejoin", "&7", true)
+                else:
+                    FlyNotice({_p}, "self.still_can_fly", "&a", false)
 
 function CheckFlyOnDeath(p: player):
     if {difficulty.info.hardcore_death::%{_p}%} is not true:
@@ -60,10 +72,10 @@ function CheckFlyOnDeath(p: player):
                 if {_p} does not have permission "admin.fly.keep" or "admin.fly.*":
                     set {_p}'s flight mode to false
                     delete {@fly_p}
-                    send "" and "{@warn} &cNon puoi più volare. {@warn}" and "" to {_p}
+                    FlyNotice({_p}, "self.cannot_fly_anymore", "&c", true)
                 else:
                     set {_p}'s flight mode to true
-                    send "" and "{@prefix_enabled} &aPuoi ancora volare!" and "" to {_p}
+                    FlyNotice({_p}, "self.still_can_fly", "&a", false)
 
 function CheckFlyOnWorldChange(p: player):
     if {difficulty.info.hardcore_death::%{_p}%} is not true:
@@ -73,55 +85,62 @@ function CheckFlyOnWorldChange(p: player):
                     set {_p}'s flight mode to false
                     delete {@fly_p}
                     wait 1 second
-                    send "" and "{@warn} &cHai cambiato dimensione con il volo abilitato! Non puoi più volare. {@warn}" and "" to {_p}
+                    FlyNotice({_p}, "self.lost_on_world_change", "&c", true)
+
+# Toglie il volo a chi non ha più il permesso (fine dell'evento o reputazione scesa)
+function FlyRevoke(p: player):
+    if {@fly_p} is not true:
+        stop
+    if {_p} has permission "admin.fly.toggle" or "admin.fly.*":
+        stop
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        stop
+    if {_p}'s gamemode is creative or spectator:
+        stop
+    # Chi è in aria non deve morire per la caduta
+    if {_p} is flying:
+        apply slow falling to {_p} for 30 seconds
+    set {_p}'s flight mode to false
+    delete {@fly_p}
+    FlyNotice({_p}, "self.cannot_fly_anymore", "&c", true)
 
 function ToggleFlySelf(p: player):
-    if {_p}'s gamemode is creative:
-        send "{@prefix_error} &cNon puoi gestire la tua modalità di volo mentre sei in &6creativa&c." to {_p}
-        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
-        stop
-    else if {_p}'s gamemode is spectator:
-        send "{@prefix_error} &cNon puoi gestire la tua modalità di volo mentre sei in &6spettatore&c." to {_p}
-        play sound "{@error_sound}" with volume 1 and pitch 0 at {_p} for {_p}
+    set {_gm} to FlyLockedGamemode({_p})
+    if {_gm} is not "":
+        tr_sendv({_p}, "{@prefix_error}", "fly", "error.locked_in_gamemode", "&c", "gamemode", gmWord({_p}, {_gm}, "&6"))
+        {@error_sound} at {_p} for {_p}
         stop
     if {@fly_p} is true:
         set {_p}'s flight mode to false
         delete {@fly_p}
-        send "{@prefix_disabled} &cVolo disabilitato." to {_p}
+        tr_send({_p}, "{@prefix_disabled}", "fly", "self.disabled", "&c")
     else:
         set {_p}'s flight mode to true
         set {@fly_p} to true
-        send "{@prefix_enabled} &aVolo abilitato." to {_p}
+        tr_send({_p}, "{@prefix_enabled}", "fly", "self.enabled", "&a")
 
 function ToggleFlyOthers(s: commandsender, p: player):
     if {_s} is {_p}:
         ToggleFlySelf({_p})
         stop
-    set {_whoOff} to "&cLa &6console"
-    set {_whoOn} to "&aLa &econsole"
     if {_s} is a player:
-        if {_s} has permission "admin.fly.toggle.other":
-            set {_whoOff} to "&6%{_s}%"
-            set {_whoOn} to "&e%{_s}%"
-        else:
-            send "{@prefix_error} &cQuesto comando non richiede parametri aggiuntivi." to {_s}
+        if {_s} does not have permission "admin.fly.toggle.other":
+            tr_send({_s}, "{@prefix_error}", "global", "error.no_extra_parameters", "&c")
             stop
-    if {_p}'s gamemode is creative:
-        send "{@prefix_error} &cNon puoi gestire la modalità di volo di &6%{_p}% &cmentre è in &ecreativa&c." to {_s}
-        stop
-    else if {_p}'s gamemode is spectator:
-        send "{@prefix_error} &cNon puoi gestire la modalità di volo di &6%{_p}% &cmentre è in &espettatore&c." to {_s}
+    set {_gm} to FlyLockedGamemode({_p})
+    if {_gm} is not "":
+        tg_sendv({_s}, "{@prefix_error}", {_p}, "fly", "error.target_locked_in_gamemode", "&c", ("player", "gamemode"), ("&6%nick({_p})%", gmWord({_s}, {_gm}, "&e")))
         stop
     if {@fly_p} is true:
         set {_p}'s flight mode to false
         delete {@fly_p}
-        send "{@prefix_disabled} &cHai tolto le ali a &6%{_p}%&c." to {_s}
-        send "{@prefix_disabled} %{_whoOff}% &cti ha tolto le ali. Da adesso non potrai più volare!" to {_p}
+        tr_sendv({_s}, "{@prefix_disabled}", "fly", "other.disabled", "&c", "player", "&6%nick({_p})%")
+        send "{@prefix_disabled} %tc_by({_p}, {_s}, "fly", "disabled", "&c", "&6")%" to {_p}
     else:
         set {_p}'s flight mode to true
         set {@fly_p} to true
-        send "{@prefix_enabled} &aHai donato un paio d'ali a &e%{_p}%&a." to {_s}
-        send "{@prefix_enabled} %{_whoOn}% &ati ha donato un paio di ali. Adesso puoi volare!" to {_p}
+        tr_sendv({_s}, "{@prefix_enabled}", "fly", "other.enabled", "&a", "player", "&e%nick({_p})%")
+        send "{@prefix_enabled} %tc_by({_p}, {_s}, "fly", "enabled", "&a", "&e")%" to {_p}
 
 function ToggleNoFlyGM(p: player):
     set {_p}'s flight mode to false
@@ -131,69 +150,73 @@ function ToggleFlyGM(p: player):
     set {_p}'s flight mode to true
     set {@fly_p} to true
 
-# ---------- FLY: COMANDO ----------
-
-command /fly [<target: offline player>]:
-    description: "Perché camminare quando puoi volare?"
-    permission: admin.fly.toggle
-    executable by: player and console
-    suggestions:
-        set the suggestions for the offline player argument to all players
-    trigger:
-        if {_target} is not set:
-            if sender is not a player:
-                send "{@prefix_error} &cSolo i giocatori possono volare."
-                stop
-            ToggleFlySelf(player)
-            stop
-        if {_target} is not online:
-            send "{@prefix_error} &6%{_target}% &cè offline."
-            if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
-            stop
-        ToggleFlyOthers(sender, {_target})
-
-# ---------- FLY: EVENTI ----------
-
-on join:
-    wait 5 ticks
-    CheckFlyOnLogin(player)
-
-on respawn:
-    wait 1 tick
-    CheckFlyOnDeath(player)
-
-on player world change:
-    CheckFlyOnWorldChange(player)
-
-every second:
-    loop all players:
-        if gamemode of loop-player is not creative or spectator:
-            if {@fly_ab} is true:
-                if loop-player is flying:
-                    send action bar "&c&lIN VOLO &7| &aVelocità di volo: &6%flyspeed of loop-player%" to loop-player
-                else if {@fly_lp} is true:
-                    send action bar "&a&lA TERRA &7| &bVelocità del passo: &e%walkspeed of loop-player%" to loop-player
-
-# ZONA DEBUG
-#every second:
-    #loop all players:
-        #if loop-player has permission "debug.commands":
-            #if loop-player's flight mode is true:
-                #set {_flm} to "true"
-            #else:
-                #set {_flm} to "false"
-            #if loop-player is invulnerable:
-                #set {_inv} to "true"
-            #else:
-                #set {_inv} to "false"
-            #send action bar "Fly: %{playerinfo.fly::%loop-player%}% | Stato di volo: %{_flm}% | God: %{playerinfo.god::%loop-player%}% | Invulnerabile: %{_inv}%" to loop-player
-
 # ---------- FLYEVENT: FUNZIONI ----------
+
+# Nome dell'evento ("Volo Libero") nella lingua di p
+function FlyEventName(p: object, color: string) :: string:
+    return tr({_p}, "fly", "event.name", {_color})
+
+# Annuncio di inizio, fine o evento in corso. k = "started", "ended" o "in_progress"
+function FlyEventAnnouncement(p: object, k: string) :: string:
+    if {_k} is "ended":
+        set {_t} to trv({_p}, "fly", "event.announcement.ended", "&c", "event", FlyEventName({_p}, "&7"))
+        return "&6>> %{_t}% &6<<"
+    set {_t} to trv({_p}, "fly", "event.announcement.%{_k}%", "&a", "event", FlyEventName({_p}, "&e"))
+    return "&b>> %{_t}% &b<<"
+
+# Titolo della bossbar, nella lingua di p. I fantasmi non possono volare: niente "/fly" per loro
+function FlyEventBarTitle(p: player, left: number) :: string:
+    set {_c} to "&e"
+    if {_left} <= 86400:
+        set {_c} to "&c"
+    set {_time} to "%{_c}%%FlyEventTimeText({_left})%"
+    set {_name} to FlyEventName({_p}, "&e&l")
+    if {difficulty.info.hardcore_death::%{_p}%} is true:
+        set {_t} to trv({_p}, "fly", "event.bossbar_ghost", "&a", "event", {_name})
+        return colored "%{_t}% %{_time}%"
+    return colored "%{_name}% &a(&b/fly&a) &f- %{_time}%"
+
+# Istruzioni e titolo mostrati all'inizio dell'evento
+function FlyEventInstructions(p: player, secs: number):
+    set {_name} to FlyEventName({_p}, "") in uppercase
+    set {_title} to tc({_p}, "label.instructions", "&6&l")
+    set {_duration} to trv({_p}, "fly", "event.instructions.duration", "&a", "time", tc_duration({_p}, {_secs}, "&e", "&a"))
+    set {_word} to tc({_p}, "common.here")
+    set {_here} to "<click:run_command:'/fly'>&a&n%{_word}%</click>"
+    set {_how} to trv({_p}, "fly", "event.instructions.how_to_fly", "&e", ("command", "here"), ("&b/fly", {_here}))
+    set {_bar} to tr({_p}, "fly", "event.instructions.check_bossbar", "&e")
+    set {_fun} to tr({_p}, "fly", "event.instructions.have_fun", "&e")
+    send "" to {_p}
+    send "&a&l%{_name}% &f- %{_title}%" to {_p}
+    send " %{_duration}%" to {_p}
+    send formatted " %{_how}%" to {_p}
+    send "" to {_p}
+    send " %{_bar}%" to {_p}
+    send "" to {_p}
+    send " %{_fun}%" to {_p}
+    send "" to {_p}
+    set {_big} to FlyEventName({_p}, "&e&l")
+    set {_sub} to trv({_p}, "fly", "event.subtitle.start", "&a", "command", "&b/fly")
+    send title {_big} with subtitle {_sub} to {_p} for 5 seconds
+
+# Messaggi di fine evento. k = "interrupted" o "time_expired"
+function FlyEventFinished(p: player, k: string):
+    tr_sendv({_p}, "{@prefix_error}", "fly", "event.finished.%{_k}%", "&c", "command", "&6/fly")
+    send "" to {_p}
+    tr_send({_p}, "%{-server.prefix::main}%", "fly", "event.finished.do_not_worry", "&a")
+    tr_sendv({_p}, "%{-server.prefix::main}%", "fly", "event.finished.until_then", "&b", "server", "&e%{-server.name}%")
+
+# Testo di "usage:" per /flyevent
+function FlyEventUsage(s: object) :: string:
+    set {_arg} to tc({_s}, "argument.duration")
+    set {_cmd} to "&6/flyevent <&eset &6| &eadd &6| &eremove&6> <&e%{_arg}%&6>"
+    set {_a} to tc({_s}, "error.incomplete_command", "&c")
+    set {_b} to trv({_s}, "fly", "event.error.usage", "&c", ("command", "stop_command"), ({_cmd}, "&6/flyevent &estop"))
+    return "{@prefix_error} %{_a}%%nl%{@prefix_error} %{_b}%"
 
 function StartFlyEvent(s: commandsender, secs: number):
     if FlyEventSecondsLeft() > 0:
-        send "{@prefix_error} &cL'evento è già attivo! Usa &6/flyevent add&c/&6remove &cper cambiare il tempo o &6/flyevent stop &cper fermarlo." to {_s}
+        tr_sendv({_s}, "{@prefix_error}", "fly", "event.error.already_active", "&c", ("change_command", "stop_command"), ("&6/flyevent add&c/&6remove", "&6/flyevent stop"))
         stop
     execute console command "lp group default permission settemp admin.fly.toggle true %{_secs}%s"
     wait 2 ticks
@@ -203,62 +226,50 @@ function StartFlyEvent(s: commandsender, secs: number):
     while FlyEventSecondsLeft() <= 0:
         add 1 to {_tries}
         if {_tries} > 20:
-            send "{@prefix_error} &cNon sono riuscito ad assegnare i permessi temporanei. Controlla la console." to {_s}
+            tr_send({_s}, "{@prefix_error}", "fly", "event.error.permissions_failed", "&c")
             stop
         wait 2 ticks
     set {-event.fly} to true
     set {flyevent.total} to {_secs}
-    set {_words} to FlyEventTimeWords({_secs})
     send "" to console
-    send {@event_on} to console
+    send FlyEventAnnouncement(console, "started") to console
     send "" to console
-    send "" to all players
-    send "&a&lVOLO LIBERO &f- &6&lISTRUZIONI" to all players
-    send " &aPer i prossimi %{_words}%&a potrai utilizzare la fly." to all players
-    send " &ePuoi volare eseguendo &b/fly &eo cliccando <click:run_command:/fly>&a&nqui</click>&e." to all players
-    send "" to all players
-    send " &ePuoi, inoltre, controllare se l'evento è attivo dalla bossbar in alto." to all players
-    send "" to all players
-    send " &eBuon volo!" to all players
-    send "" to all players
-    send title {@title} with subtitle {@subtitle_start} to all players for 5 seconds
     # Bossbar già col tempo rimasto, senza aspettare il timer
-    set {_c} to "&e"
-    if floor(FlyEventSecondsLeft()) <= 86400:
-        set {_c} to "&c"
-    set {_bt} to {@bossbar_title}
-    set {_bt} to "%{_bt}% &f- %{_c}%%FlyEventTimeText(floor(FlyEventSecondsLeft()))%"
+    set {_left} to floor(FlyEventSecondsLeft())
     loop all players:
-        create bossbar titled colored {_bt} and id "event.fly.bossbar.%loop-player's uuid%" for loop-player with progress 100 with colors white
-    play sound "{@start_sound}" with volume 1 and pitch 0 for all players
+        FlyEventInstructions(loop-player, {_secs})
+        set {_bt} to FlyEventBarTitle(loop-player, {_left})
+        barShow(loop-player, "event.fly.bossbar.%loop-player's uuid%", {_bt}, 100)
+    {@start_sound} for all players
 
 function EndFlyEvent(manual: boolean):
     delete {-event.fly}
-    delete {-event.fly.title}
     delete {-event.fly.pct}
     delete {flyevent.total}
+    execute console command "lp group default permission unsettemp admin.fly.toggle"
+    wait 2 ticks
+    execute console command "lp group default permission unsettemp admin.fly.keep"
+    set {_k} to "time_expired"
     if {_manual} is true:
-        execute console command "lp group default permission unsettemp admin.fly.toggle"
-        wait 2 ticks
-        execute console command "lp group default permission unsettemp admin.fly.keep"
-        send title {@title} with subtitle {@subtitle_end} to all players for 5 seconds
-        broadcast ""
-        broadcast {@event_off}
-        broadcast ""
-        set {_m} to "{@prefix_error} &cEvento interrotto! Da adesso non potrai più eseguire il comando &6/fly&c."
-    else:
-        execute console command "lp group default permission unsettemp admin.fly.toggle"
-        wait 2 ticks
-        execute console command "lp group default permission unsettemp admin.fly.keep"
-        send "" to console
-        send {@event_off} to console
-        send "" to console
-        set {_m} to "{@prefix_error} &cTempo per il volo scaduto! Da adesso non potrai più eseguire il comando &6/fly&c."
+        set {_k} to "interrupted"
+        loop all players:
+            set {_big} to FlyEventName(loop-player, "&e&l")
+            set {_sub} to tr(loop-player, "fly", "event.subtitle.end", "&c")
+            send title {_big} with subtitle {_sub} to loop-player for 5 seconds
+            send "" to loop-player
+            send FlyEventAnnouncement(loop-player, "ended") to loop-player
+            send "" to loop-player
+    send "" to console
+    send FlyEventAnnouncement(console, "ended") to console
+    send "" to console
     loop all players:
-        remove bossbar "event.fly.bossbar.%loop-player's uuid%"
-        remove bossbar "event.fly.%loop-player's uuid%"
-        send {_m}, "", "%{-server.prefix::main}% &aNon temere! Ci saranno altre occasioni per tornare a svolazzare per il mondo." and "%{-server.prefix::main}% &bFino ad allora, ti auguro un buon divertimento nella &e%{-server.name}%&b!" to loop-player
-        play sound "block.note_block.pling" with volume 1 and pitch 2 at loop-player for loop-player
+        barHide(loop-player, "event.fly.bossbar.%loop-player's uuid%")
+        FlyEventFinished(loop-player, {_k})
+        {@end_sound} at loop-player for loop-player
+    # Dopo che LuckPerms ha aggiornato la cache: chi sta ancora volando grazie all'evento torna a terra
+    wait 1 second
+    loop all players:
+        FlyRevoke(loop-player)
 
 # Secondi rimanenti dell'evento (0 se non attivo), letti dal permesso temporaneo di LuckPerms
 function FlyEventSecondsLeft() :: number:
@@ -275,7 +286,7 @@ function FlyEventSecondsLeft() :: number:
         return 0
     return {_left}
 
-# Formato che si accorcia col tempo: "21:00:00:00" → "23:59:59" → "59:59" → "45s"
+# Formato che si accorcia col tempo: "21:00:00:00" → "23:59:59" → "59:59" → "00:45"
 function FlyEventTimeText(s: number) :: text:
     set {_s} to floor({_s})
     set {_d} to floor({_s} / 86400)
@@ -286,8 +297,6 @@ function FlyEventTimeText(s: number) :: text:
         set {_parts::*} to {_d}, {_h}, {_m} and {_sec}
     else if {_h} > 0:
         set {_parts::*} to {_h}, {_m} and {_sec}
-    else if {_m} > 0:
-        set {_parts::*} to {_m} and {_sec}
     else:
         set {_parts::*} to {_m} and {_sec}
     loop {_parts::*}:
@@ -324,59 +333,24 @@ function FlyEventParseDuration(t: text) :: number:
 function FlyEventGetSeconds(s: commandsender, t: text) :: number:
     set {_secs} to FlyEventParseDuration({_t})
     if {_secs} < 0:
-        send "{@prefix_error} &cDurata non valida. Esempi: &630s&c, &690m&c, &62h&c, &62d&c." to {_s}
+        tr_sendv({_s}, "{@prefix_error}", "fly", "event.error.invalid_duration", "&c", "examples", "&630s&c, &690m&c, &62h&c, &62d")
         return -1
     if {_secs} is 0:
-        send "{@prefix_error} &cLa durata deve essere maggiore di zero." to {_s}
+        tr_send({_s}, "{@prefix_error}", "fly", "event.error.duration_zero", "&c")
         return -1
     return {_secs}
-
-# Tempo rimanente in parole (es. "20 giorni, 3 ore e 45 secondi"), senza unità a zero
-function FlyEventTimeWords(s: number) :: text:
-    set {_s} to floor({_s})
-    set {_d} to floor({_s} / 86400)
-    set {_h} to floor(({_s} - ({_d} * 86400)) / 3600)
-    set {_m} to floor(({_s} - ({_d} * 86400) - ({_h} * 3600)) / 60)
-    set {_sec} to {_s} - ({_d} * 86400) - ({_h} * 3600) - ({_m} * 60)
-    if {_d} > 0:
-        if {_d} is 1:
-            add "&e1 giorno&a" to {_out::*}
-        else:
-            add "&e%{_d}% giorni&a" to {_out::*}
-    if {_h} > 0:
-        if {_h} is 1:
-            add "&e1 ora&a" to {_out::*}
-        else:
-            add "&e%{_h}% ore&a" to {_out::*}
-    if {_m} > 0:
-        if {_m} is 1:
-            add "&e1 minuto&a" to {_out::*}
-        else:
-            add "&e%{_m}% minuti&a" to {_out::*}
-    if {_sec} > 0:
-        if {_sec} is 1:
-            add "&e1 secondo&a" to {_out::*}
-        else:
-            add "&e%{_sec}% secondi&a" to {_out::*}
-    set {_n} to size of {_out::*}
-    if {_n} is 1:
-        return {_out::1}
-    set {_last} to {_out::%{_n}%}
-    delete {_out::%{_n}%}
-    set {_first} to join {_out::*} with "&a, "
-    return "%{_first}% &ae %{_last}%"
 
 function ChangeFlyEventTime(s: commandsender, secs: number, add: boolean):
     set {_left} to floor(FlyEventSecondsLeft())
     if {_left} <= 0:
-        send "{@prefix_error} &cL'evento ""&6Volo Libero&c"" non è attivo!" to {_s}
+        tr_sendv({_s}, "{@prefix_error}", "fly", "event.error.not_active", "&c", "event", FlyEventName({_s}, "&6"))
         stop
     if {_add} is true:
         set {_new} to {_left} + {_secs}
     else:
         set {_new} to {_left} - {_secs}
         if {_new} <= 0:
-            send "{@prefix_error} &cIl tempo da togliere è maggiore o uguale a quello rimasto. Per terminare l'evento usa &6/flyevent stop&c." to {_s}
+            tr_sendv({_s}, "{@prefix_error}", "fly", "event.error.too_much_time", "&c", "command", "&6/flyevent stop")
             stop
 
     # Durata totale usata solo per la percentuale della bossbar
@@ -416,76 +390,159 @@ function ChangeFlyEventTime(s: commandsender, secs: number, add: boolean):
         wait 2 ticks
     delete {-event.fly.busy}
 
-    set {_words} to FlyEventTimeWords({_secs})
-    set {_total} to FlyEventTimeWords(floor(FlyEventSecondsLeft()))
+    set {_words} to tc_duration({_s}, {_secs}, "&e", "&a")
+    set {_total} to tc_duration({_s}, FlyEventSecondsLeft(), "&e", "&a")
+    set {_k} to "removed"
     if {_add} is true:
-        send "{@prefix_enabled} &aHo aggiunto %{_words}%&a all'evento. Tempo rimasto: %{_total}%&a." to {_s}
-    else:
-        send "{@prefix_enabled} &aHo tolto %{_words}%&a all'evento. Tempo rimasto: %{_total}%&a." to {_s}
+        set {_k} to "added"
+    tr_sendv({_s}, "{@prefix_enabled}", "fly", "event.time.%{_k}%", "&a", ("time", "time_left"), ({_words}, {_total}))
+
+# ---------------------- COMANDI ----------------------
+
+# ---------- FLY: COMANDO ----------
+command /fly [<target: offline player>]:
+    description: "Perché camminare quando puoi volare?"
+    permission: admin.fly.toggle
+    executable by: player and console
+    suggestions:
+        set the suggestions for the offline player argument to suggestOnline(sender)
+    trigger:
+        if {_target} is not set:
+            if sender is not a player:
+                tr_send(sender, "{@prefix_error}", "fly", "error.players_only", "&c")
+                stop
+            ToggleFlySelf(player)
+            stop
+        if {_target} is not online:
+            tc_offline(sender, "{@prefix_error}", {_target})
+            if sender is a player:
+                {@error_sound} at player for player
+            stop
+        ToggleFlyOthers(sender, {_target})
 
 # ---------- FLYEVENT: COMANDO ----------
-
 command /flyevent:
-    usage: {@prefix_error} &cComando incompleto.%nl%{@prefix_error} &cUtilizza &6/flyevent <&eset &6| &eadd &6| &eremove&6> <&edurata&6> &coppure &6/flyevent &estop&6.
     permission: event.fly
     executable by: player and console
+    trigger:
+        send colored FlyEventUsage(sender) to sender
+
     subcommand stop:
         trigger:
             if FlyEventSecondsLeft() <= 0:
-                send "{@prefix_error} &cNon c'è nessun evento attivo da fermare."
+                tr_send(sender, "{@prefix_error}", "fly", "event.error.nothing_to_stop", "&c")
                 stop
             EndFlyEvent(true)
-            play sound "{@stop_sound}" with volume 1 and pitch 0 for all players
-    subcommand set <duration: text>:
+            {@stop_sound} for all players
+    subcommand set [<duration: text>]:
         suggestions:
             set the suggestions for the text argument to "30s", "10m", "1h", "1d", "7d"
         trigger:
+            if {_duration} is not set:
+                send colored FlyEventUsage(sender) to sender
+                stop
             set {_secs} to FlyEventGetSeconds(sender, {_duration})
             if {_secs} < 0:
                 stop
             StartFlyEvent(sender, {_secs})
-    subcommand add <duration: text>:
+    subcommand add [<duration: text>]:
         suggestions:
             set the suggestions for the text argument to "30s", "10m", "30m", "1h", "1d"
         trigger:
+            if {_duration} is not set:
+                send colored FlyEventUsage(sender) to sender
+                stop
             set {_secs} to FlyEventGetSeconds(sender, {_duration})
             if {_secs} < 0:
                 stop
             ChangeFlyEventTime(sender, {_secs}, true)
-    subcommand remove <duration: text>:
+    subcommand remove [<duration: text>]:
         suggestions:
             set the suggestions for the text argument to "30s", "10m", "30m", "1h", "1d"
         trigger:
+            if {_duration} is not set:
+                send colored FlyEventUsage(sender) to sender
+                stop
             set {_secs} to FlyEventGetSeconds(sender, {_duration})
             if {_secs} < 0:
                 stop
             ChangeFlyEventTime(sender, {_secs}, false)
+
+    subcommand <unknown: text>:
+        trigger:
+            send colored FlyEventUsage(sender) to sender
 
 command /flytimer:
     executable by: player and console
     trigger:
         set {_left} to FlyEventSecondsLeft()
         if {_left} <= 0:
-            send "{@prefix_error} &cL'evento ""&6Volo Libero&c"" non è attivo! Riprova più tardi."
+            set {_a} to trv(sender, "fly", "event.error.not_active", "&c", "event", FlyEventName(sender, "&6"))
+            set {_b} to tc(sender, "error.try_later", "&c")
+            send "{@prefix_error} %{_a}% %{_b}%"
             if sender is a player:
-                play sound "{@error_sound}" with volume 1 and pitch 0 at player for player
+                {@error_sound} at player for player
             stop
-        set {_text} to FlyEventTimeWords({_left})
-        send "" and "{@warn} &a""&eVolo libero&a"" rimarrà attivo ancora per %{_text}%&a."
+        set {_text} to tc_duration(sender, {_left}, "&e", "&a")
+        send ""
+        tr_sendv(sender, "{@warn}", "fly", "event.time.still_active_for", "&a", ("event", "time"), (FlyEventName(sender, "&e"), {_text}))
         set {_epoch} to floor(unix timestamp of now) + floor({_left})
         set {_end} to unix date of {_epoch}
         set {_endtxt} to {_end} formatted as "dd/MM/yyyy, HH:mm:ss"
-        send "{@warn} &aFine prevista: &e%{_endtxt}%&a." and ""
+        tr_sendv(sender, "{@warn}", "fly", "event.time.expected_end", "&a", "date", "&e%{_endtxt}%")
+        send ""
+
+# ---------------------- EVENTI ----------------------
+
+# ---------- FLY: EVENTI ----------
+on join:
+    wait 5 ticks
+    CheckFlyOnLogin(player)
+
+on respawn:
+    wait 1 tick
+    CheckFlyOnDeath(player)
+
+on player world change:
+    CheckFlyOnWorldChange(player)
+
+every second:
+    loop all players:
+        if gamemode of loop-player is not creative or spectator:
+            if {@fly_ab} is true:
+                if loop-player is flying:
+                    set {_a} to tr(loop-player, "fly", "action_bar.flying", "&c&l")
+                    set {_b} to trv(loop-player, "fly", "action_bar.fly_speed", "&a", "speed", "&6%flyspeed of loop-player%")
+                    send action bar "%{_a}% &7| %{_b}%" to loop-player
+                else if {@fly_lp} is true:
+                    set {_a} to tr(loop-player, "fly", "action_bar.on_ground", "&a&l")
+                    set {_b} to trv(loop-player, "fly", "action_bar.walk_speed", "&b", "speed", "&e%walkspeed of loop-player%")
+                    send action bar "%{_a}% &7| %{_b}%" to loop-player
+
+# ZONA DEBUG
+#every second:
+    #loop all players:
+        #if loop-player has permission "debug.commands":
+            #if loop-player's flight mode is true:
+                #set {_flm} to "true"
+            #else:
+                #set {_flm} to "false"
+            #if loop-player is invulnerable:
+                #set {_inv} to "true"
+            #else:
+                #set {_inv} to "false"
+            #send action bar "Fly: %{playerinfo.fly::%loop-player%}% | Stato di volo: %{_flm}% | God: %{playerinfo.god::%loop-player%}% | Invulnerabile: %{_inv}%" to loop-player
 
 # ---------- FLYEVENT: EVENTI ----------
-
 on join:
     wait 2 seconds
+    if player is not online:
+        stop
     if {-event.fly} is set:
-        send {@event_in_progress} to player
-        if bossbar with id "event.fly.bossbar.%player's uuid%" is not set:
-            if {-event.fly.title} is set:
-                create bossbar titled colored {-event.fly.title} and id "event.fly.bossbar.%player's uuid%" for player with progress {-event.fly.pct} with colors white
+        send FlyEventAnnouncement(player, "in_progress") to player
+        if {-event.fly.pct} is set:
+            set {_title} to FlyEventBarTitle(player, floor(FlyEventSecondsLeft()))
+            barShow(player, "event.fly.bossbar.%player's uuid%", {_title}, {-event.fly.pct})
 
 # Ricostruisce lo stato dopo un riavvio o un reload dello script
 on load:
@@ -502,15 +559,6 @@ every second:
     if {_left} <= 0:
         EndFlyEvent(false)
         stop
-    set {_c} to "&e"
-    if {_left} <= 86400:
-        set {_c} to "&c"
-    set {_t} to FlyEventTimeText({_left})
-    set {_title} to {@bossbar_title}
-    set {_title} to "%{_title}% &f- %{_c}%%{_t}%"
-    set {_title_hardcore} to {@bossbar_title_hardcore}
-    set {_title_hardcore} to "%{_title_hardcore}% %{_c}%%{_t}%"
-    set {-event.fly.title} to {_title}
     if {flyevent.total} is not set:
         set {flyevent.total} to {_left}
     else if {flyevent.total} < {_left}:
@@ -518,19 +566,13 @@ every second:
     set {-event.fly.pct} to min(100, ({_left} / {flyevent.total}) * 100)
     loop all players:
         if isInDuel(loop-player) is true:
-            remove bossbar "event.fly.bossbar.%loop-player's uuid%"
+            barHide(loop-player, "event.fly.bossbar.%loop-player's uuid%")
             continue
         if arenaIn(loop-player) is true:
-            remove bossbar "event.fly.bossbar.%loop-player's uuid%"
+            barHide(loop-player, "event.fly.bossbar.%loop-player's uuid%")
             continue
-        if {difficulty.info.hardcore_death::%loop-player%} is not true:
-            remove bossbar "event.fly.bossbar.%loop-player's uuid%"
-            create bossbar titled colored {_title} and id "event.fly.bossbar.%loop-player's uuid%" for loop-player with progress {-event.fly.pct} with colors white
-        else:
-            remove bossbar "event.fly.bossbar.%loop-player's uuid%"
-            create bossbar titled colored {_title_hardcore} and id "event.fly.bossbar.%loop-player's uuid%" for loop-player with progress {-event.fly.pct} with colors white
-
+        set {_title} to FlyEventBarTitle(loop-player, {_left})
+        barShow(loop-player, "event.fly.bossbar.%loop-player's uuid%", {_title}, {-event.fly.pct})
 
 on quit:
-    if bossbar with id "event.fly.bossbar.%player's uuid%" is set:
-        remove bossbar "event.fly.bossbar.%player's uuid%"
+    barHide(player, "event.fly.bossbar.%player's uuid%")

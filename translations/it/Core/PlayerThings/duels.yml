@@ -17,7 +17,6 @@ problem:
     in_duel: "Sei già in un duello!"
     in_arena: "Sei nell'Arena!"
     gamemode: "Sei in una modalità di gioco che non permette i duelli!"
-    ghost: "Sei un fantasma!"
     god: "Sei in modalità Dio!"
   other:
     in_duel: "{player} è già in un duello!"
@@ -32,14 +31,15 @@ request:
   safety: "Durante il duello nessuno perderà durabilità degli oggetti, inventario, esperienza o Fama."
   accept_hover: "Clicca per accettare la sfida di {player}"
   deny_hover: "Clicca per rifiutare la sfida di {player}"
-  block_button: "BLOCCA"
-  block_hover: "Clicca per bloccare {player}"
   expired_sender: "{player} non ha accettato la tua sfida entro il tempo limite."
   expired_receiver: "La sfida a duello da parte di {player} è scaduta."
   you_denied: "Hai rifiutato la sfida di {player}."
   player_denied: "{player} ha rifiutato la tua sfida a duello."
   you_cancelled: "Hai annullato la sfida a {player}."
-  player_cancelled: "{player} ha annullato la sfida che ti aveva inviato."
+  # male/female = gender of {player}
+  player_cancelled:
+    male: "{player} ha annullato la sfida che ti aveva inviato."
+    female: "{player} ha annullato la sfida che ti aveva inviato."
 
 toggle:
   enabled: "Hai attivato la ricezione di sfide a duello per {player}."
@@ -58,7 +58,7 @@ help:
   duel: "Sfida un giocatore."
   accept: "Accetta la sfida a duello di un giocatore."
   deny: "Rifiuta la sfida a duello di un giocatore."
-  cancel: "Annulla una tua sfida a duello a un giocatore."
+  cancel: "Annulla la sfida a duello inviata a un giocatore."
   block: "Impedisci a un giocatore di sfidarti a duello."
   unblock: "Permetti nuovamente a un giocatore di sfidarti a duello."
   toggle: "Attiva o disattiva la ricezione di sfide a duello per un giocatore."
@@ -68,11 +68,14 @@ start:
   countdown_subtitle: "Preparati al duello!"
   go_title: "VIA!"
   go_subtitle: "Che vinca il migliore!"
+  # Shown when the challenge is accepted outside Survival or in God mode. {gamemode} = Survival
+  gamemode_reset: "Per il duello sei di nuovo in {gamemode}."
+  god_disabled: "Per il duello la tua modalità Dio è stata disattivata."
 
 protection:
   # {time} = e.g. "8 secondi"
   started: "Sei immune ai danni e luminescente per {time}."
-  ended: "Immunità e luminescenza terminati."
+  ended: "Immunità e luminescenza terminate."
 
 result:
   ko:
@@ -86,15 +89,16 @@ result:
     loser: "Hai lasciato la {server} durante il duello contro {player}."
   duration: "Durata del duello: {duration}."
   victory_title: "VITTORIA!"
-  victory_subtitle: "Hai vinto il duello contro {player}"
   defeat_title: "SCONFITTA"
-  defeat_subtitle: "Hai perso il duello contro {player}"
   broadcast: "{winner} ha vinto il duello contro {loser}!"
 
 combat:
   blocked_interaction: "Non puoi interagire con quel blocco durante un duello."
   only_opponent: "Puoi attaccare soltanto il tuo sfidante."
-  target_in_duel: "Non puoi attaccare {player}: è in un duello."
+  # male/female = gender of {player}
+  target_in_duel:
+    male: "Non puoi attaccare {player}: è in un duello."
+    female: "Non puoi attaccare {player}: è in un duello."
   no_commands: "Non puoi eseguire comandi durante un duello!"
 
 bossbar:
